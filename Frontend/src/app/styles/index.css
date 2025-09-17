@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* *{
+*{
   outline: 1px solid grey !important;
-} */
+}
 
 html, body, #root {
   height: 100vh;
@@ -40,5 +40,7 @@ body {
 .sidebar_link {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 800;
 }

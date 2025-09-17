@@ -32,7 +32,7 @@ export function SidebarMenu() {
 					>
 						<div className="p-4 border-b">
 							<div className="w-12 h-12 bg-blue-500 rounded-full mb-2" />
-							<p className="font-semibold">Матвей Гончаров</p>
+							<p className="font-extrabold ">Матвей Гончаров</p>
 						</div>
 
 						<nav className="flex flex-col gap-4 p-4">
@@ -68,9 +68,9 @@ export function SidebarMenu() {
 							</Link>
 						</nav>
 
-						<div className="mt-auto py-4 pl-3 pr-4 border-t flex items-center justify-between">
+						<div className="mt-auto p-4 border-t flex items-center">
 							<span><ThemeChangeIcon/></span>
-							<span>Ночной режим</span>
+							<span className='ml-[10px] mr-10 text-sm font-extrabold'>Ночной режим</span>
 							<Switch />
 						</div>
 					</motion.aside>
