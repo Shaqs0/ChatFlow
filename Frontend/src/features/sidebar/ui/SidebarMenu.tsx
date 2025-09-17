@@ -4,6 +4,7 @@ import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
+import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
 
 export function SidebarMenu() {
 	const [isOpen, close] = useUnit([$isSidebarOpen, sidebarClosed]);
@@ -35,24 +36,40 @@ export function SidebarMenu() {
 						</div>
 
 						<nav className="flex flex-col gap-4 p-4">
-							<Link to={ROUTES.profile} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.profile} onClick={close} className="sidebar_link">
+								<span>
+									<ProfileIcon/>
+								</span>
       Профиль
 							</Link>
-							<Link to={ROUTES.group_create} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.group_create} onClick={close} className="sidebar_link">
+								<span>
+									<GroupIcon/>
+								</span>
       Создать группу
 							</Link>
-							<Link to={ROUTES.calls} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.calls} onClick={close} className="sidebar_link">
+								<span>
+									<CallIcon/>
+								</span>
       Звонки
 							</Link>
-							<Link to={ROUTES.favorites} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.favorites} onClick={close} className="sidebar_link">
+								<span>
+									<FavoriteIcon/>
+								</span>
       Избранное
 							</Link>
-							<Link to={ROUTES.settings} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.settings} onClick={close} className="sidebar_link">
+								<span>
+									<SettingsIcon/>
+								</span>
       Настройки
 							</Link>
 						</nav>
 
-						<div className="mt-auto p-4 border-t flex items-center justify-between">
+						<div className="mt-auto py-4 pl-3 pr-4 border-t flex items-center justify-between">
+							<span><ThemeChangeIcon/></span>
 							<span>Ночной режим</span>
 							<Switch />
 						</div>

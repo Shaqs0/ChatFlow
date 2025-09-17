@@ -35,3 +35,10 @@ body {
   border-bottom-color: #878c96; 
   outline: none;
 }
+
+
+.sidebar_link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
