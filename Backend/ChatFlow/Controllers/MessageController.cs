@@ -37,8 +37,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         [FromQuery] int offset = 0)
     {
         logger.LogInformation("Начало обработки запроса: (все сообщения чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetMessagesChatAsync(token, chatId, limit, offset);
 
@@ -68,8 +67,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     public async Task<IActionResult> GetMessageLast([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (последнее сообщение)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetLastMessageAsync(token, chatId);
 
@@ -94,8 +92,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     public async Task<IActionResult> GetMessage([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (данные сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetMessageDataAsync(token, chatId, messageId);
 
@@ -131,8 +128,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         [Required] [FromRoute] string messageId, [Required] [FromBody] UpdateMessage message)
     {
         logger.LogInformation("Начало обработки запроса: (изменение сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.UpdateMessageAsync(token, chatId, messageId, message);
 
@@ -163,8 +159,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.DeleteMessageAsync(token, chatId, messageId);
 
@@ -195,8 +190,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         logger.LogInformation("Начало обработки запроса: (отправка сообщения)");
         try
         {
-            var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-            var token = authHeader.Substring("Bearer ".Length);
+            var token = HttpContext.Request.Cookies["access_token"]!;
 
             var response = await service.SendMessageAsync(token, chatId, message, cancellationToken);
 
@@ -233,8 +227,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         logger.LogInformation("Начало обработки запроса: (отправка сообщения c ответом)");
         try
         {
-            var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-            var token = authHeader.Substring("Bearer ".Length);
+            var token = HttpContext.Request.Cookies["access_token"]!;
 
             var response = await service.SendReplyMessageAsync(token, chatId, messageId, message, cancellationToken);
 
@@ -274,8 +267,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         logger.LogInformation("Начало обработки запроса: (отправка пересылаемого сообщения)");
         try
         {
-            var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-            var token = authHeader.Substring("Bearer ".Length);
+            var token = HttpContext.Request.Cookies["access_token"]!;
 
             var response = await service.SendForwardMessageAsync(token, chatId, messageId, request, cancellationToken);
 
@@ -308,8 +300,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     public async Task<IActionResult> SetMessageTheView([Required] [FromRoute] string chatId, [Required]  [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (прочтение сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.ReadTheMessage(token, chatId, messageId);
 
@@ -337,8 +328,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     public async Task<IActionResult> GetMessageTheView([Required] [FromRoute] string chatId, [Required]  [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (выдача просмотров для сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetTheReadMessage(token, chatId, messageId);
 
@@ -367,8 +357,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (выдача кол-ва просмотров для сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetTheCountReadMessage(token, chatId, messageId);
 

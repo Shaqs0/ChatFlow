@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using ChatFlow.Models.Response;
+using ChatFlow.Scripts;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,20 +30,18 @@ public class TokenController(ILogger<TokenController> logger, ITokenService serv
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status423Locked)]
-    public async Task<IActionResult> RefreshToken()
+    public async Task<IActionResult> RefreshToken([Required] [FromQuery] string refreshToken)
     {
         logger.LogInformation("Начало обработки запроса: (обновление токена)");
         if (!Request.Headers.TryGetValue("User-Agent", out var userAgent) || string.IsNullOrWhiteSpace(userAgent))
             return BadRequest("User-Agent header is missing.");
-
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
-
-        var response = await service.RefreshAccessToken(token);
+        
+        var response = await service.RefreshAccessToken(refreshToken);
 
         if (!response.Successfully)
             return StatusCode(response.Status, response);
 
+        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken);
         return Ok(response);
     }
 }

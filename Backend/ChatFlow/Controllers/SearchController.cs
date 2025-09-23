@@ -28,8 +28,7 @@ public class SearchController(ILogger<SearchController> logger, ISearchService s
     public async Task<IActionResult> Search([FromQuery] string query)
     {
         logger.LogInformation("Начало обработки запроса: (поиск)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.SearchAsync(token, query);
 

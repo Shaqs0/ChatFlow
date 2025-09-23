@@ -31,8 +31,7 @@ public class AccountController(ILogger<AuthController> logger, AccountService se
     public async Task<IActionResult> UpdatePhoneNumber([Required] [FromBody] UpdatePhoneRequest request)
     {
         logger.LogInformation("Начало обработки запроса: (обновление номера телефона)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
             
         var response = await service.UpdateNumberPhone(token, request.PhoneNumber);
             
@@ -77,8 +76,7 @@ public class AccountController(ILogger<AuthController> logger, AccountService se
         }
 
             
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.UpdatePassword(token, requests.OldPassword, requests.NewPassword, userIpAddress);
             
@@ -102,14 +100,14 @@ public class AccountController(ILogger<AuthController> logger, AccountService se
     public async Task<IActionResult> Exit()
     {
         logger.LogInformation("Начало обработки запроса: (выход из аккаунта)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
             
         var response = await service.ExitTheSession(token);
             
         if (!response.Successfully)
             return StatusCode(response.Status, response);
         
+        Response.Cookies.Delete("access_token");
         return Ok(response);
     }
 }
