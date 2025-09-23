@@ -116,7 +116,7 @@ public class AuthController(ILogger<AuthController> logger, IAuthService service
         if (!response.Successfully)
             return StatusCode(response.Status, response);
         
-        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken);
+        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken, response.Data!.RefreshToken);
         return Ok(response);
     }
 }

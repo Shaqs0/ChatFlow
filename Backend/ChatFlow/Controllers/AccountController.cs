@@ -108,6 +108,7 @@ public class AccountController(ILogger<AuthController> logger, AccountService se
             return StatusCode(response.Status, response);
         
         Response.Cookies.Delete("access_token");
+        Response.Cookies.Delete("refresh_token");
         return Ok(response);
     }
 }

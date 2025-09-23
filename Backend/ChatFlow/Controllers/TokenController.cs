@@ -30,18 +30,19 @@ public class TokenController(ILogger<TokenController> logger, ITokenService serv
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, AuthTokens>), StatusCodes.Status423Locked)]
-    public async Task<IActionResult> RefreshToken([Required] [FromQuery] string refreshToken)
+    public async Task<IActionResult> RefreshToken()
     {
         logger.LogInformation("Начало обработки запроса: (обновление токена)");
         if (!Request.Headers.TryGetValue("User-Agent", out var userAgent) || string.IsNullOrWhiteSpace(userAgent))
             return BadRequest("User-Agent header is missing.");
         
+        var refreshToken = Request.Cookies["refresh_token"]!;
         var response = await service.RefreshAccessToken(refreshToken);
 
         if (!response.Successfully)
             return StatusCode(response.Status, response);
 
-        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken);
+        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken, response.Data!.RefreshToken);
         return Ok(response);
     }
 }
