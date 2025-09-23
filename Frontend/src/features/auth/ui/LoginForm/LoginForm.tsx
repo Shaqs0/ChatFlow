@@ -14,24 +14,25 @@ export function LoginForm() {
 	} = useForm<ILoginInput>();
 
 	const navigate = useNavigate();
-
 	const { mutate, isPending, isSuccess, error } = useLoginMutation();
 
 	const onSubmit: SubmitHandler<ILoginInput> = (formData) => {
 		mutate(formData, {
-			onSuccess: () => reset(),
+			onSuccess: () => {
+				reset();
+				navigate({ to: ROUTES.chats });
+			},
 		});
-		setTimeout(() => navigate({ to: ROUTES.chats }), 1500);
 	};
 
 	return (
 		<form
 			onSubmit={handleSubmit(onSubmit)}
-			className={`flex flex-col justify-center gap-5 w-[400px] rounded-2xl shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] px-7 py-5 ${
-				isPending ? 'opacity-70 pointer-events-none' : ''
+			className={`flex w-[400px] flex-col justify-center gap-5 rounded-2xl px-7 py-5 shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] ${
+				isPending ? 'pointer-events-none opacity-70' : ''
 			}`}
 		>
-			<p className="text-2xl font-extrabold text-center">Авторизация</p>
+			<p className="text-center text-2xl font-extrabold">Авторизация</p>
 
 			<div className="mt-3">
 				<input
@@ -42,7 +43,7 @@ export function LoginForm() {
 					disabled={isPending}
 				/>
 				{errors.login && (
-					<span className="text-red-500 text-sm">{errors.login.message}</span>
+					<span className="text-sm text-red-500">{errors.login.message}</span>
 				)}
 			</div>
 
@@ -59,31 +60,27 @@ export function LoginForm() {
 					disabled={isPending}
 				/>
 				{errors.password && (
-					<span className="text-red-500 text-sm">{errors.password.message}</span>
+					<span className="text-sm text-red-500">{errors.password.message}</span>
 				)}
 			</div>
 
-			<div className="flex items-center justify-center mt-4">
+			<div className="mt-4 flex items-center justify-center">
 				<Button variant="primary" disabled={isPending}>
 					{isPending ? 'Загрузка...' : 'Войти'}
 				</Button>
 			</div>
 
 			{isSuccess && (
-				<p className="font-semibold text-sm text-center">
-					Успешный вход!
-				</p>
+				<p className="text-center text-sm font-semibold">Успешный вход!</p>
 			)}
 
 			{error instanceof Error && (
-				<p className="text-red-500 text-sm text-center">
-					❌ {error.message}
-				</p>
+				<p className="text-center text-sm text-red-500">❌ {error.message}</p>
 			)}
 
-			<div className="flex justify-between text-sm text-blue-600 mt-1">
+			<div className="mt-1 flex justify-between text-sm text-blue-600">
 				<Link to={ROUTES.register} className="hover:underline">
-					Нет аккаунта?
+          Нет аккаунта?
 				</Link>
 				<span className="cursor-pointer hover:underline">Вход по QR-коду</span>
 			</div>

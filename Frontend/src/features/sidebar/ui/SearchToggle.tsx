@@ -7,7 +7,7 @@ export function SearchToggle() {
 	const [isOpen, toggle] = useUnit([$isSearchSidebarOpen, searchSidebarToggled]);
 
 	return (
-		<div className="cursor-pointer size-[20px]" onClick={toggle}>
+		<div className="size-[20px] cursor-pointer" onClick={toggle}>
 			<AnimatePresence mode="wait" initial={false}>
 				{isOpen ? (
 					<motion.div

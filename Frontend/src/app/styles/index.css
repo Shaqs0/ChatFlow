@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
-*{
+@source "./src/**/*.{html,js,ts,jsx,tsx}";
+
+/* *{
   outline: 1px solid grey !important;
-}
+} */
 
 html, body, #root {
   height: 100vh;
@@ -19,7 +21,7 @@ body {
 
 
 .input_border {
-  border: none;
+  border: none;                               
   border-bottom: 1px solid #9ca3af; 
   width: 100%;
   padding: 0.25rem 0.5rem; 
@@ -43,4 +45,8 @@ body {
   gap: 10px;
   font-size: 14px;
   font-weight: 800;
+}
+
+@theme {
+  --color-primary-blue: theme(colors.blue.500);
 }

@@ -15,7 +15,7 @@ export function SidebarMenu() {
 				<>
 					{/* Overlay */}
 					<motion.div
-						className="fixed inset-0 bg-black/40 z-40"
+						className="fixed inset-0 z-40 bg-black/40"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -23,15 +23,15 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed top-0 left-0 h-[93vh] mt-[7vh] w-[291px] bg-white shadow-lg z-50 flex flex-col 
-             mr-[8px]  rounded-r-xl"
+						className="fixed top-0 left-0 z-50 mt-[7vh] mr-[8px] flex h-[93vh] w-[291px] flex-col rounded-r-xl 
+             bg-white  shadow-lg"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '-100%' }}
 						transition={{ type: 'tween', duration: 0.3 }}
 					>
-						<div className="p-4 border-b">
-							<div className="w-12 h-12 bg-blue-500 rounded-full mb-2" />
+						<div className="border-b border-[#cecece] p-4">
+							<div className="mb-2 h-12 w-12 rounded-full bg-[var(--color-primary-blue)]" />
 							<p className="font-extrabold ">Матвей Гончаров</p>
 						</div>
 
@@ -68,9 +68,11 @@ export function SidebarMenu() {
 							</Link>
 						</nav>
 
-						<div className="mt-auto p-4 border-t flex items-center">
-							<span><ThemeChangeIcon/></span>
-							<span className='ml-[10px] mr-10 text-sm font-extrabold'>Ночной режим</span>
+						<div className="mt-auto flex items-center border-t border-[#cecece] p-4">
+							<div className='mr-[65px] flex items-center gap-[10px]'>
+								<span><ThemeChangeIcon/></span>
+								<span className='text-sm font-extrabold text-nowrap'>Ночной режим</span>
+							</div>
 							<Switch />
 						</div>
 					</motion.aside>

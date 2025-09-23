@@ -9,10 +9,10 @@ export function Sidebar() {
 	const toggle = useUnit(sidebarToggled);
 
 	return (
-		<div className="bg-[#E9EEF5] h-[100vh] relative">
-			<div className="flex justify-between items-center p-3">
+		<div className="relative h-[100vh] bg-[#E9EEF5]">
+			<div className="flex items-center justify-between p-3">
 				<BurgerMenu className="cursor-pointer" onClick={toggle} />
-				<Logo className="w-[153px] h-[37px] mx-2" />
+				<Logo className="mx-2 h-[37px] w-[153px]" />
 				<SearchToggle />
 			</div>
 

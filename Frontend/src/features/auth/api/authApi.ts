@@ -1,19 +1,41 @@
-import axios from 'axios';
-import type { AuthData } from '../model/types';
+import { api } from '../../../shared/api/baseQuery';
 
-const BASE_URL = 'https://api.chatflowonline.ru/v1';
+export interface AuthorizationRequest {
+  login: string;
+  password: string;
+  publicKey: string;
+  refreshToken?: string;
+}
 
-export async function refreshTokenApi(refreshToken: string): Promise<AuthData> {
-	const { data } = await axios.post(
-		`${BASE_URL}/token/refresh`,
-		{},
-		{
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${refreshToken}`, 
-			},
-		}
-	);
+export interface AuthorizationResponse {
+  personId: string;
+  deviceId: string;
+  accessExpiresAt: string;
+}
 
-	return data.data;
+export async function authorizationApi(
+	payload: AuthorizationRequest
+): Promise<AuthorizationResponse> {
+	const { data } = await api.post('/auth/authorization', payload, {
+
+	});
+
+	return {
+		personId: data.data.personId,
+		deviceId: data.data.deviceId,
+		accessExpiresAt: data.data['access-expires-at'],
+	};
+}
+
+export interface Profile {
+  name: string;
+  surname: string;
+  tag: string;
+  description: string;
+  images: { imageId: string; url: string }[];
+}
+
+export async function profilesApi(): Promise<Profile> {
+	const { data } = await api.get('/profiles');
+	return data.data; 
 }
