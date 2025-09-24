@@ -24,7 +24,7 @@ public class AuthService: IAuthService
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
 
-    private const int MaxDevice = 3;
+    private const int MaxDevice = 10;
     
     public AuthService(IAuthRepository authRepository, IEncryptionService encryptionService, ISearchRepository searchRepository,  IOtherPersonDataRepository otherPersonDataRepository, IJwtTokenService jwtTokenService)
     {
