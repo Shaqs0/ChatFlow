@@ -1,17 +1,6 @@
 import { api } from '../../../shared/api/baseQuery';
-
-export interface AuthorizationRequest {
-  login: string;
-  password: string;
-  publicKey: string;
-  refreshToken?: string;
-}
-
-export interface AuthorizationResponse {
-  personId: string;
-  deviceId: string;
-  accessExpiresAt: string;
-}
+import type { AuthorizationRequest, AuthorizationResponse } from '../types/auth.types';
+import type { Profile } from '../types/profile.types';
 
 export async function authorizationApi(
 	payload: AuthorizationRequest
@@ -25,14 +14,6 @@ export async function authorizationApi(
 		deviceId: data.data.deviceId,
 		accessExpiresAt: data.data['access-expires-at'],
 	};
-}
-
-export interface Profile {
-  name: string;
-  surname: string;
-  tag: string;
-  description: string;
-  images: { imageId: string; url: string }[];
 }
 
 export async function profilesApi(): Promise<Profile> {

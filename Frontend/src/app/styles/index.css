@@ -2,9 +2,9 @@
 
 @source "./src/**/*.{html,js,ts,jsx,tsx}";
 
-/* *{
+ /* *{
   outline: 1px solid grey !important;
-} */
+}  */
 
 html, body, #root {
   height: 100vh;

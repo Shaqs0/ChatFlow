@@ -1,5 +1,7 @@
 import { createEvent, createStore } from 'effector';
-import type { AuthorizationResponse, Profile } from '../api/authApi';
+import type { AuthorizationResponse } from '../types/auth.types';
+import type { Profile } from '../types/profile.types';
+
 
 export const setSession = createEvent<AuthorizationResponse>();
 export const clearSession = createEvent();

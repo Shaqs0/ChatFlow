@@ -1,18 +1,24 @@
-import { ChatArea } from '../../features/chatarea/ChatArea';
 import { Sidebar } from '../../widgets/sidebar/ui/Sidebar';
-import { useParams } from '@tanstack/react-router';
+import { ChatArea } from '../../widgets/chatarea/ChatArea';
+import { useSearch } from '@tanstack/react-router';
 
 export function MainPage() {
-	const params = useParams({ strict: false });
-	const chatId = params.chatId;
+	const search = useSearch({ from: '/' });
+	const chatId = search.chatId as string | undefined;
 
 	return (
 		<div className="flex h-[100vh]">
-			<div className="w-[350px]">
+			<div className="w-[350px] border-r">
 				<Sidebar />
 			</div>
-			<div className="w-full">
-				<ChatArea chatId={chatId} />
+			<div className="flex-1">
+				{chatId ? (
+					<ChatArea chatId={chatId} />
+				) : (
+					<div className="flex h-full items-center justify-center text-gray-500">
+            Выберите чат
+					</div>
+				)}
 			</div>
 		</div>
 	);

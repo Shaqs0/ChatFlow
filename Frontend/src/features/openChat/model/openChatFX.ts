@@ -1,8 +1,6 @@
 import { createEffect } from 'effector';
-import { ROUTES } from '../../../shared/config/routes';
 import { router } from '../../../app/providers/router.instance';
-import { createChat, getChats } from '../../chat/api/chatApi';
-
+import { createChat, getChats } from '../../../shared/api/chat';
 
 export const openChatFx = createEffect<{ personId: string }, void>(async ({ personId }) => {
 	const chatsResponse = await getChats();
@@ -13,9 +11,9 @@ export const openChatFx = createEffect<{ personId: string }, void>(async ({ pers
 	if (!chat) {
 		const created = await createChat({ participantId: personId });
 		chat = { chatId: created.data.chatId, targetPersonId: personId };
+
+		window.dispatchEvent(new CustomEvent('chats:refresh'));
 	}
 
-	router.navigate({ 
-		to: ROUTES.chat(chat.chatId),
-	});
+	router.navigate({ to: '/', search: { chatId: chat.chatId } });
 });
