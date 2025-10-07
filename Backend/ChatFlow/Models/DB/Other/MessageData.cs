@@ -42,7 +42,7 @@ public class MessageData: ICloneable
     /// <summary>
     /// Идентификатор автора сообщения
     /// </summary>
-    public required string OwnerId { get; set; }
+    public required string SenderId { get; set; }
     
     /// <summary>
     /// Тип сообщения
