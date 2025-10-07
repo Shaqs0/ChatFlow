@@ -1,23 +1,10 @@
 import { createEffect, createEvent, createStore, sample } from 'effector';
 import { api } from '../../../shared/api/baseQuery';
-
-export interface ChatInfo {
-  chatId: string;
-  title: string;
-  imageUrl: string;
-}
-
-export interface ChatInfoResponse {
-  message: string;
-  successfully: boolean;
-  status: number;
-  type: string;
-  errors?: string;
-  data: ChatInfo;
-}
+import type { ChatInfo, ChatInfoResponse } from '../types/chat.types';
 
 export const fetchChatInfoFx = createEffect(async (chatId: string) => {
 	const { data } = await api.get<ChatInfoResponse>(`/chats/${chatId}/info`);
+	console.log('[fetchChatInfoFx] response:', data.data);
 	return data.data;
 });
 

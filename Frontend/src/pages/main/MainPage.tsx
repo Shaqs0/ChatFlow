@@ -1,10 +1,13 @@
 import { Sidebar } from '../../widgets/sidebar/ui/Sidebar';
 import { ChatArea } from '../../widgets/chatarea/ChatArea';
 import { useSearch } from '@tanstack/react-router';
+import { fetchChatInfoFx } from '../../features/chat/model/chatInfo';
 
 export function MainPage() {
 	const search = useSearch({ from: '/' });
-	const chatId = search.chatId as string | undefined;
+	const chatId = search.chatId;
+	console.log(`Sender Id from MainPage ${chatId}`);
+	fetchChatInfoFx(chatId);
 
 	return (
 		<div className="flex h-[100vh]">

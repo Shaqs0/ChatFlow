@@ -1,8 +1,9 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { sendChatMessage, type SendMessageRequest } from '../../../shared/api/chat';
 import { addMessage, updateMessage } from '../../../entities/message/model/store';
 import { nanoid } from 'nanoid';
-import { $chatInfo } from '../../chatInfo/model/store';
+import { sendChatMessage } from '../../../shared/api/chat';
+import { $chatInfo } from '../../chat/model/chatInfo';
+import type { Message } from '../../../entities/message/types/message.types';
 
 export const sendMessage = createEvent<{ text: string; senderId: string }>();
 
@@ -15,12 +16,27 @@ export const tempMessagePrepared = createEvent<{
 
 export const sendMessageFx = createEffect<
   { chatId: string; text: string; tempId: string },
-  { chatId: string; tempId: string; message: Awaited<ReturnType<typeof sendChatMessage>> }
+  { chatId: string; tempId: string; message: Message }
 >(async ({ chatId, text, tempId }) => {
-	console.log('Calling sendMessageFx with chatId =', chatId, 'text =', text);
-	const message = await sendChatMessage(chatId, { text } as SendMessageRequest);
+	const response = await sendChatMessage(chatId, { text });
+
+	const message: Message =
+		response?.data?.data?.messages?.[0] || 
+		response?.data?.messages?.[0] ||      
+		response?.data ||                       
+		response ||                             
+		null;
+
+	if (!message) {
+		console.warn('⚠️ sendMessageFx: unexpected API response', response);
+		throw new Error('Message not returned from API');
+	}
+
 	return { chatId, tempId, message };
 });
+
+
+
 
 sample({
 	clock: sendMessage,
@@ -56,13 +72,14 @@ sample({
 		chatId,
 		text: message.text,
 		created: message.created,
-		senderId: message.ownerId,
+		senderId: message.senderId,
 		pending: false,
 		error: false,
 		serverId: message.messageId,
 	}),
 	target: updateMessage,
 });
+
 
 sample({
 	clock: sendMessageFx.fail,
@@ -73,3 +90,4 @@ sample({
 	}),
 	target: updateMessage,
 });
+

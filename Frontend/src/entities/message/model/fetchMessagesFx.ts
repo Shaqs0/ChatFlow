@@ -1,6 +1,6 @@
 import { createEffect } from 'effector';
-import { getChatMessages, type FetchMessagesResponse } from '../../../shared/api/chat';
-
+import { getChatMessages } from '../../../shared/api/chat';
+import type { FetchMessagesResponse } from '../../../entities/message/types/message.types';
 
 export const fetchMessagesFx = createEffect<
   { chatId: string; limit?: number; offset?: number },
@@ -24,3 +24,4 @@ export const fetchMessagesFx = createEffect<
 		throw err;
 	}
 });
+

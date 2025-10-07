@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { useUnit } from 'effector-react';
 import { sendMessage } from '../model/sendMessageFx';
 
-type Props = {
-  senderId: string;
-};
 
-export function SendMessageForm({ senderId }: Props) {
+export function SendMessageForm(senderId: string) {
 	const [text, setText] = useState('');
 	const send = useUnit(sendMessage);
 
@@ -19,7 +16,7 @@ export function SendMessageForm({ senderId }: Props) {
 	};
 
 	return (
-		<form onSubmit={handleSend} className="flex items-center gap-2 border-t p-2">
+		<form onSubmit={handleSend} className="flex items-center gap-2 py-2 pb-2">
 			<input
 				type="text"
 				value={text}

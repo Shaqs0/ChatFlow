@@ -5,9 +5,12 @@ import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
 import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
+import { $auth } from '../../auth/model/auth';
+
 
 export function SidebarMenu() {
 	const [isOpen, close] = useUnit([$isSidebarOpen, sidebarClosed]);
+	const userInfo = useUnit($auth);
 
 	return (
 		<AnimatePresence>
@@ -32,7 +35,7 @@ export function SidebarMenu() {
 					>
 						<div className="border-b border-[#cecece] p-4">
 							<div className="mb-2 h-12 w-12 rounded-full bg-[var(--color-primary-blue)]" />
-							<p className="font-extrabold ">Матвей Гончаров</p>
+							<p className="font-extrabold ">{userInfo.name} {userInfo.surname}</p>
 						</div>
 
 						<nav className="flex flex-col gap-4 p-4">

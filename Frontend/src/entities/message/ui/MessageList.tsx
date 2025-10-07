@@ -13,11 +13,13 @@ export function MessageList({ messages, containerRef, endRef, onScroll }: Props)
 	return (
 		<div
 			ref={containerRef}
-			className="flex h-[87.5vh] flex-col-reverse space-y-2 overflow-y-auto"
 			onScroll={onScroll}
+			className="flex flex-col-reverse gap-2 overflow-y-auto pb-1"
 		>
-			{messages.map(msg => <MessageItem key={msg.messageId} {...msg} />)}
 			<div ref={endRef} />
+			{messages.map((msg) => (
+				<MessageItem key={msg.messageId} {...msg} />
+			))}
 		</div>
 	);
 }

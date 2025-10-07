@@ -25,24 +25,26 @@ export function useChatMessages(chatId?: string) {
 
 		try {
 			const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
-			const normalized = res.messages.map((msg: any) => ({
+			const normalized = res.messages.map((msg) => ({
 				messageId: msg.messageId,
 				chatId: msg.chatId,
 				text: msg.text,
-				senderId: msg.senderId ?? msg.ownerId,
+				senderId: msg.senderId,
 				created: msg.created,
 				pending: false,
 				error: false,
 			}));
 
+
 			totalCountRef.current = res.pagination.totalCount;
 
 			if (replace) {
 				setMessages(normalized);
-				endRef.current?.scrollIntoView({ behavior: 'smooth' });
+				scrollToBottom?.(); // плавно вниз
 			} else {
-				prependMessages(normalized);
+				prependMessages(normalized); // для истории
 			}
+
 
 			offsetRef.current = newOffset + normalized.length;
 		} finally {
