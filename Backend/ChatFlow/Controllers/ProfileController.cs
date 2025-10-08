@@ -3,6 +3,7 @@ using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChatFlow.Controllers;
@@ -49,6 +50,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <response code="404">Пользователь не найден</response>
     [Authorize]
     [ApiVersion("1.0")]
+    [EnableCors("AllowFrontend")]
     [HttpGet("{personId?}/summary")]
     [ProducesResponseType(typeof(BaseResponse<string, SummaryDataPerson>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, SummaryDataPerson>), StatusCodes.Status403Forbidden)]
