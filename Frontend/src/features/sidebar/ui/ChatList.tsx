@@ -3,6 +3,7 @@ import { $chats, chatsRefreshed } from '../../../entities/chat/model/store';
 import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import { $messagesLoading } from '../../../entities/message/model/store';
+import { DialogCard } from '../../../entities/dialog/DialogCard';
 
 type PrivateChat = { chatId: string; targetPersonId: string };
 type GroupChat = { chatId: string; title: string; imageUrl?: string };
@@ -29,6 +30,7 @@ export function ChatsList() {
 		);
 	}
 
+	
 	if (!chats.length) {
 		return <div className="p-3 text-gray-500">Чатов нет</div>;
 	}
@@ -56,7 +58,7 @@ export function ChatsList() {
 							<span className="font-medium">{chat.title}</span>
 						</>
 					) : (
-						<span className="text-gray-700">Диалог {chat.targetPersonId}</span>
+						<DialogCard personId={chat.targetPersonId} />
 					)}
 				</Link>
 			))}

@@ -6,7 +6,6 @@ import { fetchChatInfoFx } from '../../features/chat/model/chatInfo';
 export function MainPage() {
 	const search = useSearch({ from: '/' });
 	const chatId = search.chatId;
-	console.log(`Sender Id from MainPage ${chatId}`);
 	fetchChatInfoFx(chatId);
 
 	return (

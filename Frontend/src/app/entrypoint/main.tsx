@@ -1,4 +1,4 @@
-import { attachLogger } from 'effector-logger';
+// import { attachLogger } from 'effector-logger';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -16,7 +16,7 @@ declare module '@tanstack/react-router' {
 	}
 }
 
-attachLogger();
+// attachLogger();
 
 
 async function initApp() {

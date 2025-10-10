@@ -61,6 +61,7 @@ export function ChatArea() {
 					messages={messages}
 					containerRef={containerRef}
 					endRef={endRef}
+					chatId={chatId}
 					onScroll={handleScroll}
 				/>
 			</div>

@@ -1,4 +1,3 @@
-// message.types.ts
 export interface Message {
 	messageId: string;
 	replyMessageId?: string | null;
@@ -15,9 +14,9 @@ export interface Message {
 	updated: string;
 	signature?: string;
 	keys?: Record<string, string>;
-	pending?: boolean; // локальное поле для UI
-	error?: boolean; // локальное поле для UI
-	serverId?: string; // если временное сообщение заменяется реальным
+	pending?: boolean;
+	error?: boolean; 
+	serverId?: string;
 }
 
 export interface Pagination {

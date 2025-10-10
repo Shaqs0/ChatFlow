@@ -3,13 +3,14 @@ import type { Message } from '../types/message.types';
 import type { RefObject } from 'react';
 
 type Props = {
-	messages: Message[];
-	containerRef: RefObject<HTMLDivElement>;
-	endRef: RefObject<HTMLDivElement>;
-	onScroll: () => void;
+  messages: Message[];
+  chatId: string;
+  containerRef: RefObject<HTMLDivElement>;
+  endRef: RefObject<HTMLDivElement>;
+  onScroll: () => void;
 };
 
-export function MessageList({ messages, containerRef, endRef, onScroll }: Props) {
+export function MessageList({ messages, chatId, containerRef, endRef, onScroll }: Props) {
 	return (
 		<div
 			ref={containerRef}
@@ -18,7 +19,7 @@ export function MessageList({ messages, containerRef, endRef, onScroll }: Props)
 		>
 			<div ref={endRef} />
 			{messages.map((msg) => (
-				<MessageItem key={msg.messageId} {...msg} />
+				<MessageItem key={msg.messageId} chatId={chatId} {...msg} />
 			))}
 		</div>
 	);

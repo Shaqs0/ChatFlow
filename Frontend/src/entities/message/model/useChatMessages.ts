@@ -18,33 +18,31 @@ export function useChatMessages(chatId?: string) {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const endRef = useRef<HTMLDivElement | null>(null);
 
+	const scrollToBottom = () => {
+		endRef.current?.scrollIntoView({ behavior: 'smooth' });
+	};
+
 	const loadMessages = async (newOffset: number, replace = false) => {
 		if (!chatId || loading) return;
 
 		setMessagesLoading(true);
-
 		try {
 			const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
+
 			const normalized = res.messages.map((msg) => ({
-				messageId: msg.messageId,
-				chatId: msg.chatId,
-				text: msg.text,
-				senderId: msg.senderId,
-				created: msg.created,
+				...msg,
 				pending: false,
 				error: false,
 			}));
-
 
 			totalCountRef.current = res.pagination.totalCount;
 
 			if (replace) {
 				setMessages(normalized);
-				scrollToBottom?.(); // плавно вниз
+				scrollToBottom();
 			} else {
-				prependMessages(normalized); // для истории
+				prependMessages(normalized);
 			}
-
 
 			offsetRef.current = newOffset + normalized.length;
 		} finally {
@@ -56,7 +54,10 @@ export function useChatMessages(chatId?: string) {
 		const container = containerRef.current;
 		if (!container || loading) return;
 
-		if (container.scrollTop < 100 && (!totalCountRef.current || messages.length < totalCountRef.current)) {
+		if (
+			container.scrollTop < 100 &&
+			(!totalCountRef.current || messages.length < totalCountRef.current)
+		) {
 			const prevHeight = container.scrollHeight;
 			loadMessages(offsetRef.current, false).then(() => {
 				const newHeight = container.scrollHeight;
@@ -73,5 +74,12 @@ export function useChatMessages(chatId?: string) {
 		loadMessages(0, true);
 	}, [chatId]);
 
-	return { messages, loading, containerRef, endRef, handleScroll, scrollToBottom: () => endRef.current?.scrollIntoView({ behavior: 'smooth' }) };
+	return {
+		messages,
+		loading,
+		containerRef,
+		endRef,
+		handleScroll,
+		scrollToBottom,
+	};
 }

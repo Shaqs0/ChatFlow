@@ -10,15 +10,18 @@ export const $messages = createStore<Message[]>([])
 	.on(setMessages, (_, messages) => messages)
 	.on(prependMessages, (state, messages) => [...state, ...messages])
 	.on(addMessage, (state, message) => {
+		if (!message || !message.messageId) return state; 
 		if (state.some((m) => m.messageId === message.messageId)) return state;
-		return [message, ...state]; 
+		return [message, ...state];
 	})
 
-	.on(updateMessage, (state, patch) =>
-		state.map((msg) =>
+	.on(updateMessage, (state, patch) => {
+		if (!patch?.messageId) return state;
+		return state.map((msg) =>
 			msg.messageId === patch.messageId ? { ...msg, ...patch } : msg
-		)
-	);
+		);
+	});
+
 
 export const $messagesLoading = createStore(false);
 export const setMessagesLoading = createEvent<boolean>();

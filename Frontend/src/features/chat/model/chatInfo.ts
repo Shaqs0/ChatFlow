@@ -4,7 +4,6 @@ import type { ChatInfo, ChatInfoResponse } from '../types/chat.types';
 
 export const fetchChatInfoFx = createEffect(async (chatId: string) => {
 	const { data } = await api.get<ChatInfoResponse>(`/chats/${chatId}/info`);
-	console.log('[fetchChatInfoFx] response:', data.data);
 	return data.data;
 });
 
