@@ -93,7 +93,6 @@ public class JwtTokenService: IJwtTokenService
     
     public JwtTokenData GetJwtTokenData(string token)
     {
-        _logger.LogError("Token: ({@token})", token);
         var handler = new JwtSecurityTokenHandler();
         
         if (!handler.CanReadToken(token))
