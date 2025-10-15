@@ -65,20 +65,6 @@ public interface IAuthRepository
     /// <param name="sessionId">Идентификатор сессии</param>
     /// <returns>True - токен не валиден</returns>
     public Task<bool> IsBannedTokenAsync(string personId, string token, string sessionId);
-
-    /// <summary>
-    /// Проверка не заблокирован ли ip адрес за частый перебор пароля
-    /// </summary>
-    /// <param name="ip">IP адрес пользователя</param>
-    /// <returns>true - ip адрес заблокирован</returns>
-    public Task<bool> IsBlockedAsync(string ip);
-
-    /// <summary>
-    ///  Увеличиваем счетчик неправильных попыток ввода пароля
-    /// </summary>
-    /// <param name="ip">IP адрес пользователя</param>
-    /// <returns></returns>
-    public Task IncrementLoginAttemptsAsync(string ip);
     
     /// <summary>
     /// Сохраняет данные в БД

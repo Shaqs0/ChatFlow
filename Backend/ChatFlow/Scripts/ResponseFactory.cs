@@ -60,8 +60,53 @@ public static class ResponseFactory
     /// </summary>
     /// <typeparam name="TData"></typeparam>
     /// <returns></returns>
-    public static BaseResponse<string, TData> TooManyRequests<TData>() =>
-        new() { Status = 429, Message = "Слишком много попыток. Попробуйте еще раз позже.", Type = ResponseType.TooManyRequests, Errors = "Too Many Requests", Successfully = false };
+    public static BaseResponse<string, TData> TooManyRequests<TData>(DateTime? nextAllowed = null, TimeSpan? remaining = null) 
+    {
+        string message = "Слишком много попыток. Попробуйте позже.";
+        
+        if (nextAllowed.HasValue && remaining.HasValue)
+        {
+            var r = remaining.Value;
+            string timeLeft;
+
+            if (r.TotalDays >= 1)
+            {
+                int days = (int)r.TotalDays;
+                int hours = r.Hours;
+                int minutes = r.Minutes;
+                timeLeft = $"{days} дн. {hours} ч. {minutes} мин.";
+            }
+            else if (r.TotalHours >= 1)
+            {
+                int hours = (int)r.TotalHours;
+                int minutes = r.Minutes;
+                timeLeft = $"{hours} ч. {minutes} мин.";
+            }
+            else if (r.TotalMinutes >= 1)
+            {
+                int minutes = r.Minutes;
+                int seconds = r.Seconds;
+                timeLeft = $"{minutes} мин. {seconds} сек.";
+            }
+            else
+            {
+                int seconds = (int)Math.Max(1, r.TotalSeconds);
+                timeLeft = $"{seconds} сек.";
+            }
+
+            message = $"Слишком много попыток. Попробуйте снова через {timeLeft}";
+        }
+
+        return new()
+        {
+            Status = 429,
+            Message = message,
+            Type = ResponseType.TooManyRequests,
+            Errors = "Too Many Requests",
+            Successfully = false,
+            Data = default
+        };
+    }
 
     /// <summary>
     /// Успешно

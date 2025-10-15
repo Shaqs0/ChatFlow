@@ -5,6 +5,7 @@ using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using Microsoft.AspNetCore.Identity;
 
 namespace ChatFlow.Service;
@@ -15,13 +16,20 @@ public class AccountService
     private readonly ITokenValidator _tokenValidator;
     private readonly PasswordHasher<Persons> _passwordHasher;
     private readonly ISessionService _sessionService;
+    private readonly LoginAttemptService _loginAttemptService;
     private readonly ILogger<AccountService> _logger;
     
-    public AccountService(IAuthRepository authRepository, ITokenValidator tokenValidator, ISessionService sessionService, ILogger<AccountService> logger)
+    public AccountService(
+        IAuthRepository authRepository, 
+        ITokenValidator tokenValidator, 
+        ISessionService sessionService, 
+        LoginAttemptService loginAttemptService,
+        ILogger<AccountService> logger)
     {
         _authRepository = authRepository;
         _tokenValidator = tokenValidator;
         _sessionService = sessionService;
+        _loginAttemptService = loginAttemptService;
         _logger = logger;
         _passwordHasher = new PasswordHasher<Persons>();
     }
@@ -63,8 +71,12 @@ public class AccountService
     /// <returns></returns>
     public async Task<BaseResponse<string, string>> UpdatePassword(string accessToken, string oldPassword, string newPassword, string userIpAddress)
     {
-        if (await _authRepository.IsBlockedAsync(userIpAddress))
-            return ResponseFactory.TooManyRequests<string>();
+        var (isBlocked, nextAllowed) = await _loginAttemptService.CheckBlockStatusAsync(userIpAddress);
+        if (isBlocked)
+        {
+            var remaining = nextAllowed.Value - DateTime.UtcNow;
+            return ResponseFactory.TooManyRequests<string>(nextAllowed.Value, remaining);
+        }
         
         var (isValid, dataToken) = await _tokenValidator.TryValidateTokenAsync(accessToken);
         if (!isValid)
@@ -85,7 +97,7 @@ public class AccountService
         
         if (_passwordHasher.VerifyHashedPassword(person, person.PasswordHash, oldPassword) != PasswordVerificationResult.Success)
         {
-            await _authRepository.IncrementLoginAttemptsAsync(userIpAddress);
+            await _loginAttemptService.RegisterFailedAttemptAsync(userIpAddress);
             Metrics.TrackFailedLogin(userIpAddress);
             return ResponseFactory.InvalidPassword<string>("Данный пароль не верен");
         }
