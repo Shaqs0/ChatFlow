@@ -591,13 +591,8 @@ public class MessageService: IMessageService
 
         return (encryptedText, ivBase64, hmac);
     }
-
-    /// <summary>
-    /// Проверяет подпись и расшифровывает сообщение
-    /// </summary>
-    /// <param name="messageData">Данные сообщения</param>
-    /// <returns></returns>
-    private MessageData? DecryptAndVerify(MessageData messageData)
+    
+    public MessageData? DecryptAndVerify(MessageData messageData)
     {
         IHmacService hmacService = new HmacService(_hmacKey);
         var result = hmacService.VerifyHmac(messageData.Text, messageData.HMAC!);
@@ -615,7 +610,7 @@ public class MessageService: IMessageService
         return messageData;
     }
     
-    private List<MessageData> DecryptAndVerifyMany(List<MessageData> messages)
+    public List<MessageData> DecryptAndVerifyMany(List<MessageData> messages)
     {
         return messages
             .Select(DecryptAndVerify)

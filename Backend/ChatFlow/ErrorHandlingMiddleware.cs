@@ -16,7 +16,6 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         
         if (context.Response.StatusCode >= 500)
         {
-            // проверим, что тело ещё не отправлено
             if (!context.Response.HasStarted)
             {
                 var requestId = context.Items["RequestId"]?.ToString();

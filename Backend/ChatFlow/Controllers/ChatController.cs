@@ -361,7 +361,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     /// <response code="404">Чат не найден</response>
     [Authorize]
     [ApiVersion("1.0")]
-    [HttpGet("{chatId}/messages/{messageId}/pinned")]
+    [HttpGet("{chatId}/messages/pinned")]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status404NotFound)]

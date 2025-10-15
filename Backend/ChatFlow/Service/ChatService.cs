@@ -17,9 +17,18 @@ public class ChatService: IChatService
     private readonly IProfileRepository _profileRepository;
     private readonly IWebSocketConnectionManager _manager;
     private readonly IMessageRepository _messageRepository;
+    private readonly IMessageService _messageService;
     private readonly IWebSocketConnectionManager _webSocketConnectionManager;
 
-    public ChatService(ILogger<ChatService> logger, IChatRepository chatRepository, IJwtTokenService jwtTokenService, IProfileRepository profileRepository, IWebSocketConnectionManager manager, IMessageRepository messageRepository,  IWebSocketConnectionManager webSocketConnectionManager)
+    public ChatService(
+        ILogger<ChatService> logger, 
+        IChatRepository chatRepository, 
+        IJwtTokenService jwtTokenService, 
+        IProfileRepository profileRepository, 
+        IWebSocketConnectionManager manager, 
+        IMessageRepository messageRepository,  
+        IMessageService messageService,
+        IWebSocketConnectionManager webSocketConnectionManager)
     {
         _logger = logger;
         _chatRepository = chatRepository;
@@ -27,6 +36,7 @@ public class ChatService: IChatService
         _jwtTokenService = jwtTokenService;
         _manager = manager;
         _messageRepository = messageRepository;
+        _messageService = messageService;
         _webSocketConnectionManager = webSocketConnectionManager;
     }
     
@@ -446,12 +456,42 @@ public class ChatService: IChatService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, PinnedMessage>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (chat.PinnedMessages.TryGetValue(dataToken.PersonId, out var pinnedList))
+        if (chat.PinnedMessages.TryGetValue(dataToken.PersonId, out var pinnedList) && pinnedList.Count > 0)
         {
+            var messageIds = pinnedList.Select(p => p.MessageId).ToList();
+            
+            var messages = await _messageRepository.GetMessagesByIdsAsync(chatId, messageIds, dataToken.PersonId);
+            
+            var resultMessages = new List<PinnedMessageData>();
+            
+            if (chat.Type == ChatType.Private)
+            {
+                var encryptMessages = _messageService.DecryptAndVerifyMany(messages);
+                foreach (var messageData in encryptMessages)
+                {
+                    resultMessages.Add(new PinnedMessageData
+                    {
+                        MessageId = messageData.MessageId,
+                        Text = messageData.Text
+                    });
+                }
+            }
+            else
+            {
+                foreach (var messageData in messages)
+                {
+                    resultMessages.Add(new PinnedMessageData
+                    {
+                        MessageId = messageData.MessageId,
+                        Text = messageData.Text
+                    });
+                }
+            }
+            
             PinnedMessage message = new PinnedMessage
             {
                 CountPinnedMessage = pinnedList.Count,
-                Messages = pinnedList.Select(p => p.MessageId).ToList(),
+                Messages = resultMessages
             };
             
             return new BaseResponse<string, PinnedMessage>
@@ -473,7 +513,7 @@ public class ChatService: IChatService
             Data = new PinnedMessage
             {
                 CountPinnedMessage = 0,
-                Messages = new List<string>()
+                Messages = new List<PinnedMessageData>()
             }
         };
     }
