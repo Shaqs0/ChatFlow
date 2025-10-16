@@ -15,7 +15,7 @@ export function MainPage() {
 			</div>
 			<div className="flex-1">
 				{chatId ? (
-					<ChatArea chatId={chatId} />
+					<ChatArea/>
 				) : (
 					<div className="flex h-full items-center justify-center text-gray-500">
             Выберите чат

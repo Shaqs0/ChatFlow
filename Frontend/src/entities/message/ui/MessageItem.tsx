@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { $session } from '../../../features/auth/model/auth';
 import { startEditing } from '../../../features/edit-message/model/editing';
-import type { Message } from '../types/message.types';
+import { deleteMessageFx } from '../../../features/delete-message/model/deleteMessageFx';
+import { $chatInfo } from '../../../features/chat/model/chatInfo';
 import { MessageContextMenu } from './MessageContextMenu';
-import { deleteMessageFx } from '../../../features/delit-message/model/deleteMessageFx';
+import type { Message } from '../types/message.types';
 
 type Props = Message & { chatId: string };
 
 export function MessageItem({
-	chatId,
 	messageId,
 	text,
 	created,
@@ -21,10 +23,16 @@ export function MessageItem({
 }: Props) {
 	const session = useUnit($session);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
-	const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+	const chatInfo = useUnit($chatInfo);
+	const chatId = chatInfo?.chatId;
 
 	const personId = session?.personId;
 	const isMine = pending || personId === senderId;
+
+	const [menuVisible, setMenuVisible] = useState(false);
+	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
+	const messageRef = useRef<HTMLDivElement>(null);
+
 
 	const formatTime = (dateStr: string) => {
 		const date = new Date(dateStr);
@@ -34,26 +42,38 @@ export function MessageItem({
 			.padStart(2, '0')}`;
 	};
 
-	const handleContextMenu = (e: React.MouseEvent) => {
-		e.preventDefault();
-		if (!isMine) return;
-		setMenu({ x: e.clientX, y: e.clientY });
+	const handleClick = () => {
+		if (!messageRef.current) return;
+		const rect = messageRef.current.getBoundingClientRect();
+		setMenuPos({
+			x: rect.left + rect.width / 2 - 80, 
+			y: rect.top - 60, 
+		});
+		setMenuVisible(true);
 	};
 
 	const handleEdit = () => start({ chatId, messageId, text });
 	const handleDelete = () => delFx({ chatId, messageId });
 
+	useEffect(() => {
+		const handleOutside = (e: MouseEvent) => {
+			if (!messageRef.current?.contains(e.target as Node)) setMenuVisible(false);
+		};
+		if (menuVisible) document.addEventListener('mousedown', handleOutside);
+		return () => document.removeEventListener('mousedown', handleOutside);
+	}, [menuVisible]);
+
 	return (
 		<>
 			<div
-				onContextMenu={handleContextMenu}
+				ref={messageRef}
+				onClick={handleClick}
 				className={`mb-1 flex max-w-[70%] cursor-pointer flex-col px-3 py-2 text-sm transition-all
-					${isMine
+          ${isMine
 			? 'ml-auto rounded-l-lg rounded-tr-lg bg-blue-500 text-white'
 			: 'mr-auto rounded-tl-lg rounded-r-lg bg-gray-200 text-gray-900'}
-					${pending ? 'italic opacity-70' : ''} 
-					${error ? 'border border-red-500' : ''}`}
-				title={isMine ? 'ПКМ — меню действий' : ''}
+          ${pending ? 'italic opacity-70' : ''} 
+          ${error ? 'border border-red-500' : ''}`}
 			>
 				<span>{text}</span>
 				<span
@@ -66,14 +86,32 @@ export function MessageItem({
 				</span>
 			</div>
 
-			{menu && (
-				<MessageContextMenu
-					x={menu.x}
-					y={menu.y}
-					onEdit={handleEdit}
-					onDelete={handleDelete}
-					onClose={() => setMenu(null)}
-				/>
+			{createPortal(
+				<AnimatePresence>
+					{menuVisible && menuPos && (
+						<motion.div
+							initial={{ opacity: 0, y: 8, scale: 0.95 }}
+							animate={{ opacity: 1, y: 0, scale: 1 }}
+							exit={{ opacity: 0, y: 8, scale: 0.95 }}
+							transition={{ duration: 0.18, ease: 'easeOut' }}
+							style={{
+								position: 'fixed',
+								top: menuPos.y,
+								left: menuPos.x,
+								zIndex: 9999,
+							}}
+						>
+							<MessageContextMenu
+								messageId={messageId}
+								onEdit={handleEdit}
+								onDelete={handleDelete}
+								onClose={() => setMenuVisible(false)}
+								isOpen={menuVisible}
+							/>
+						</motion.div>
+					)}
+				</AnimatePresence>,
+				document.body
 			)}
 		</>
 	);

@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { MessageList } from '../../entities/message/ui/MessageList';
 import { SendMessageForm } from '../../features/send-message/ui/SendMessageForm';
 import { $chatInfo, loadChatInfo } from '../../features/chat/model/chatInfo';
+import { PinnedMessagesPanel } from '../../features/pin-message/ui/PinnedMessagesPanel';
 
 export function ChatArea() {
 	const chatInfo = useUnit($chatInfo);
@@ -65,6 +66,8 @@ export function ChatArea() {
 					onScroll={handleScroll}
 				/>
 			</div>
+
+			{chatId && <PinnedMessagesPanel chatId={chatId} />}
 
 			<div className="flex-shrink-0 border-t bg-white p-4">
 				<SendMessageForm text={text} setText={setText} onSend={handleSend} />
