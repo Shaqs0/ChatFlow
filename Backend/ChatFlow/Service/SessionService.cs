@@ -46,6 +46,16 @@ public class SessionService: ISessionService
         var sessions = _authRepository.GetSessionsAsync(dataToken!.PersonId).ToList();
         if (sessions.Count == 0)
             return ResponseFactory.SessionNotFound<List<RevokeSession>>();
+        
+        var data = await _authRepository.GetSessionByIdAsync(dataToken.PersonId, dataToken.SessionId);
+
+        if (data is null)
+        {
+            _logger.LogWarning("У пользователя ({personId}) отсутствует сессия: ({sessionId})", dataToken.PersonId, dataToken.SessionId);
+            return ResponseFactory.PersonNotFound<List<RevokeSession>>();
+        }
+        if (data.CreatedAt + TimeSpan.FromDays(1) > DateTime.UtcNow)
+            return ResponseFactory.AccountCooldown<List<RevokeSession>>("Отзыв сессий нельзя выполнять в течение 24 часов после входа.");
 
         return sessionId != null
             ? await RevokeSingleSessionAsync(sessionId, sessions, dataToken.PersonId)

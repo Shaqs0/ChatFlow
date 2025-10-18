@@ -22,17 +22,25 @@ public class AuthService: IAuthService
     private readonly PasswordHasher<Persons> _passwordHasher;
     private readonly ISearchRepository _searchRepository;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly LoginAttemptService _loginAttemptService;
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
 
     private const int MaxDevice = 10;
     
-    public AuthService(IAuthRepository authRepository, IEncryptionService encryptionService, ISearchRepository searchRepository,  IOtherPersonDataRepository otherPersonDataRepository, IJwtTokenService jwtTokenService)
+    public AuthService(
+        IAuthRepository authRepository, 
+        IEncryptionService encryptionService, 
+        ISearchRepository searchRepository,  
+        LoginAttemptService loginAttemptService,
+        IOtherPersonDataRepository otherPersonDataRepository, 
+        IJwtTokenService jwtTokenService)
     {
         _authRepository = authRepository;
         _encryptionService = encryptionService;
         _passwordHasher = new PasswordHasher<Persons>();
         _searchRepository = searchRepository;
         _otherPersonDataRepository = otherPersonDataRepository;
+        _loginAttemptService = loginAttemptService;
         _jwtTokenService = jwtTokenService;
     }
     
@@ -66,8 +74,12 @@ public class AuthService: IAuthService
     
     public async Task<BaseResponse<string, AuthTokens>> AuthorizationUserAsync(string login, string password, string userIpAddress, string publicKey, string userAgent, string? refreshToken = null)
     {
-        if (await _authRepository.IsBlockedAsync(userIpAddress))
-            return ResponseFactory.TooManyRequests<AuthTokens>();
+        var (isBlocked, nextAllowed) = await _loginAttemptService.CheckBlockStatusAsync(userIpAddress);
+        if (isBlocked)
+        {
+            var remaining = nextAllowed.Value - DateTime.UtcNow;
+            return ResponseFactory.TooManyRequests<AuthTokens>(nextAllowed.Value, remaining);
+        }
 
         if (login.IsNumberPhone())
             return await AuthorizeByPhoneAsync(login, password, userIpAddress, publicKey, userAgent, refreshToken);
@@ -102,7 +114,7 @@ public class AuthService: IAuthService
 
         if (!IsPasswordValid(person, password))
         {
-            await _authRepository.IncrementLoginAttemptsAsync(userIpAddress);
+            await _loginAttemptService.RegisterFailedAttemptAsync(userIpAddress);
             Metrics.TrackFailedLogin(userIpAddress);
             return ResponseFactory.InvalidPassword<AuthTokens>("Данный пароль не верен");
         }

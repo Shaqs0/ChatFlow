@@ -10,6 +10,7 @@ using ChatFlow.Scripts;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service;
 using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -74,6 +75,7 @@ builder.Services.AddScoped<WebSocketService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IOtherPersonDataRepository, OtherPersonDataRepository>();
 
+builder.Services.AddScoped<LoginAttemptService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<ISearchRepository, SearchRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
