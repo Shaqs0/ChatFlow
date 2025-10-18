@@ -97,7 +97,7 @@ public class AccountService
             return ResponseFactory.PersonNotFound<string>();
         }
         if (data.CreatedAt + TimeSpan.FromDays(1) > DateTime.UtcNow)
-            return ResponseFactory.AccountCooldown<string>();
+            return ResponseFactory.AccountCooldown<string>("Смену пароля нельзя выполнять в течение 24 часов после входа.");
         
         if (person.PasswordHash is null)
         {

@@ -55,7 +55,7 @@ public class SessionService: ISessionService
             return ResponseFactory.PersonNotFound<List<RevokeSession>>();
         }
         if (data.CreatedAt + TimeSpan.FromDays(1) > DateTime.UtcNow)
-            return ResponseFactory.AccountCooldown<List<RevokeSession>>();
+            return ResponseFactory.AccountCooldown<List<RevokeSession>>("Отзыв сессий нельзя выполнять в течение 24 часов после входа.");
 
         return sessionId != null
             ? await RevokeSingleSessionAsync(sessionId, sessions, dataToken.PersonId)
