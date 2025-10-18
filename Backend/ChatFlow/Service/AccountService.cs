@@ -88,10 +88,7 @@ public class AccountService
         
         if (person.AccountState == AccountState.Blocked)
             return ResponseFactory.AccountBlocked<string>();
-
         
-        // TODO: Вот тут добавить проверку на время входа в аккаунт
-        // Получается тут нужно сделать запрос к Базе на проверку сессии
         var data = await _authRepository.GetSessionByIdAsync(dataToken.PersonId, dataToken.SessionId);
 
         if (data is null)

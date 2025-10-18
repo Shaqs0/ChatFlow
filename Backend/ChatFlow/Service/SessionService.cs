@@ -47,7 +47,6 @@ public class SessionService: ISessionService
         if (sessions.Count == 0)
             return ResponseFactory.SessionNotFound<List<RevokeSession>>();
         
-        // TODO: Вот тут добавить проверку на время входа в аккаунт
         var data = await _authRepository.GetSessionByIdAsync(dataToken.PersonId, dataToken.SessionId);
 
         if (data is null)
