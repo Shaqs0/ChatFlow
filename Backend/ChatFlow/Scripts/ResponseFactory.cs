@@ -39,6 +39,15 @@ public static class ResponseFactory
         new() { Message = message, Type = ResponseType.AccessDenied, Errors = "Forbidden", Status = 403, Successfully = false };
     
     /// <summary>
+    /// Отказано в доступе
+    /// </summary>
+    /// <param name="message"></param>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
+    public static BaseResponse<string, T> AccountCooldown<T>(string message = "Данное действие нельзя выполнять в течение 24 часов после входа.") =>
+        new() { Message = message, Type = ResponseType.AccountCooldown, Errors = "Forbidden", Status = 403, Successfully = false };
+    
+    /// <summary>
     /// Неверный пароль
     /// </summary>
     /// <param name="message">Подробная информация</param>

@@ -89,6 +89,19 @@ public class AccountService
         if (person.AccountState == AccountState.Blocked)
             return ResponseFactory.AccountBlocked<string>();
 
+        
+        // TODO: Вот тут добавить проверку на время входа в аккаунт
+        // Получается тут нужно сделать запрос к Базе на проверку сессии
+        var data = await _authRepository.GetSessionByIdAsync(dataToken.PersonId, dataToken.SessionId);
+
+        if (data is null)
+        {
+            _logger.LogWarning("У пользователя ({personId}) отсутствует сессия: ({sessionId})", person.PersonId, dataToken.SessionId);
+            return ResponseFactory.PersonNotFound<string>();
+        }
+        if (data.CreatedAt + TimeSpan.FromDays(1) > DateTime.UtcNow)
+            return ResponseFactory.AccountCooldown<string>();
+        
         if (person.PasswordHash is null)
         {
             _logger.LogWarning("У пользователя ({personId}) отсутствует пароль", person.PersonId);

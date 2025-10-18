@@ -73,6 +73,11 @@ public enum ResponseType
     AccessDenied,
     
     /// <summary>
+    /// Аккаунт в охлаждении
+    /// </summary>
+    AccountCooldown,
+    
+    /// <summary>
     /// Достигнуто максимальное кол-во устройств
     /// </summary>
     DeviceLimitReached,
