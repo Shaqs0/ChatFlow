@@ -223,7 +223,8 @@ public class ChatService: IChatService
             {
                 ChatId = chat.ChatId,
                 Title = $"{personData!.Surname} {personData.Name}",
-                ImageUrl = personData.Image?.Url
+                ImageUrl = personData.Image?.Url,
+                PersonId = personId.PersonId
             };
         }
         else
