@@ -6,11 +6,13 @@ import { fetchPersonSummaryFx } from '../api/personApi';
 export function usePerson(personId: string) {
 	const persons = useUnit($persons);
 	const person = persons[personId];
-	console.log('person from usePerson', person);
 
 	useEffect(() => {
-		if (!person) fetchPersonSummaryFx(personId);
-	}, [personId]);
+		if (personId && !person) {
+			fetchPersonSummaryFx(personId);
+		}
+	}, [personId, person]);
+
 
 	return person;
 }

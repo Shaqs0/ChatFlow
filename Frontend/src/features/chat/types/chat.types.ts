@@ -1,5 +1,6 @@
 export interface ChatInfo {
   chatId: string;
+  personId: string;
   title: string;
   imageUrl: string;
 }

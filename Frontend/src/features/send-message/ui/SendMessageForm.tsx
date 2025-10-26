@@ -7,9 +7,10 @@ import { $editingMessage, cancelEditing } from '../../edit-message/model/editing
 type Props = {
   senderId: string;
   chatId: string;
+  onUserInteraction?: () => void;
 };
 
-export function SendMessageForm({ senderId, chatId }: Props) {
+export function SendMessageForm({ senderId, chatId, onUserInteraction }: Props) {
 	const [text, setText] = useState('');
 
 	const send = useUnit(sendMessage);
@@ -20,6 +21,8 @@ export function SendMessageForm({ senderId, chatId }: Props) {
 	const handleSubmit = (e?: React.FormEvent) => {
 		e?.preventDefault();
 		if (!text.trim()) return;
+
+		onUserInteraction?.();
 
 		if (editing) {
 			editMessage({

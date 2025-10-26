@@ -33,7 +33,6 @@ export function MessageItem({
 	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
 	const messageRef = useRef<HTMLDivElement>(null);
 
-
 	const formatTime = (dateStr: string) => {
 		const date = new Date(dateStr);
 		return `${date.getHours().toString().padStart(2, '0')}:${date
@@ -42,12 +41,15 @@ export function MessageItem({
 			.padStart(2, '0')}`;
 	};
 
-	const handleClick = () => {
+	// 👇 Клик по блоку сообщения
+	const handleClick = (e: React.MouseEvent) => {
 		if (!messageRef.current) return;
+
 		const rect = messageRef.current.getBoundingClientRect();
+
 		setMenuPos({
-			x: rect.left + rect.width / 2 - 80, 
-			y: rect.top - 60, 
+			x: rect.left + rect.width / 2 - 88, // центр по горизонтали (половина ширины меню)
+			y: rect.top - 70, // над сообщением
 		});
 		setMenuVisible(true);
 	};
@@ -57,7 +59,9 @@ export function MessageItem({
 
 	useEffect(() => {
 		const handleOutside = (e: MouseEvent) => {
-			if (!messageRef.current?.contains(e.target as Node)) setMenuVisible(false);
+			if (!messageRef.current?.contains(e.target as Node)) {
+				setMenuVisible(false);
+			}
 		};
 		if (menuVisible) document.addEventListener('mousedown', handleOutside);
 		return () => document.removeEventListener('mousedown', handleOutside);
@@ -107,6 +111,7 @@ export function MessageItem({
 								onDelete={handleDelete}
 								onClose={() => setMenuVisible(false)}
 								isOpen={menuVisible}
+								isMine={isMine}
 							/>
 						</motion.div>
 					)}

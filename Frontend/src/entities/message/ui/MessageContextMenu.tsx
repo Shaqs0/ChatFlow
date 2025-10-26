@@ -10,6 +10,7 @@ type MessageContextMenuProps = {
 	onDelete: () => void;
 	onClose: () => void;
 	isOpen: boolean;
+	isMine: boolean;
 };
 
 export function MessageContextMenu({
@@ -18,6 +19,7 @@ export function MessageContextMenu({
 	onDelete,
 	onClose,
 	isOpen,
+	isMine,
 }: MessageContextMenuProps) {
 	const chatInfo = useUnit($chatInfo);
 	const chatId = chatInfo?.chatId;
@@ -59,12 +61,12 @@ export function MessageContextMenu({
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					exit={{ opacity: 0, y: 8, scale: 0.95 }}
 					transition={{ duration: 0.18 }}
-					className="relative w-44 rounded-xl border border-gray-200 bg-white shadow-lg"
+					className="pointer-events-auto relative w-44 rounded-xl border border-gray-200 bg-white shadow-lg"
 				>
 					<div
 						className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2
-             border-t-[6px] border-r-[6px] border-l-[6px]
-             border-t-white border-r-transparent border-l-transparent drop-shadow"
+						 border-t-[6px] border-r-[6px] border-l-[6px]
+						 border-t-white border-r-transparent border-l-transparent drop-shadow"
 					/>
 					
 					<div className="flex flex-col py-1">
@@ -74,18 +76,23 @@ export function MessageContextMenu({
 						>
 							Закрепить
 						</button>
-						<button
-							onClick={handleEdit}
-							className="px-4 py-2 text-left text-sm hover:bg-gray-100"
-						>
-							Редактировать
-						</button>
-						<button
-							onClick={handleDelete}
-							className="px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
-						>
-							Удалить
-						</button>
+
+						{isMine && (
+							<>
+								<button
+									onClick={handleEdit}
+									className="px-4 py-2 text-left text-sm hover:bg-gray-100"
+								>
+									Редактировать
+								</button>
+								<button
+									onClick={handleDelete}
+									className="px-4 py-2 text-left text-sm text-red-600 hover:bg-gray-100"
+								>
+									Удалить
+								</button>
+							</>
+						)}
 					</div>
 				</motion.div>
 			)}

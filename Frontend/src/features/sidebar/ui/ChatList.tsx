@@ -1,67 +1,116 @@
 import { useUnit } from 'effector-react';
-import { $chats, chatsRefreshed } from '../../../entities/chat/model/store';
-import { useEffect } from 'react';
-import { Link } from '@tanstack/react-router';
-import { $messagesLoading } from '../../../entities/message/model/store';
-import { DialogCard } from '../../../entities/dialog/DialogCard';
-
-type PrivateChat = { chatId: string; targetPersonId: string };
-type GroupChat = { chatId: string; title: string; imageUrl?: string };
-type Chat = PrivateChat | GroupChat;
-
-function isGroupChat(chat: Chat): chat is GroupChat {
-	return 'title' in chat;
-}
+import { $chats, chatsRefreshed, $chatsLoading } from '../../../entities/chat/model/store';
+import { useEffect, useState  } from 'react';
+import { ChatContextMenu } from '../../chat/ui/ChatContextMenu';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChatSkeletonList } from '../../../shared/ui/ChatSkeleton/ChatSkeleton';
+import { AnimatedChatsList } from './AnimatedChatsList';
+import { EmptyChatsState } from './EmptyChatsState';
 
 export function ChatsList() {
-	const [chats, loading] = useUnit([$chats, $messagesLoading]);
+	const [chats, loading] = useUnit([$chats, $chatsLoading]);
+	const [contextMenu, setContextMenu] = useState<{
+		chatId: string;
+		position: { x: number; y: number };
+	} | null>(null);
+
+	const [showContent, setShowContent] = useState(false);
+	const [isFirstLoad, setIsFirstLoad] = useState(true);
 
 	useEffect(() => {
 		chatsRefreshed();
 	}, []);
 
-	if (loading) {
-		return (
-			<div className="flex flex-col gap-2 p-3">
-				{Array.from({ length: 3 }).map((_, i) => (
-					<div key={i} className="h-8 w-full animate-pulse rounded bg-gray-200" />
-				))}
-			</div>
-		);
-	}
+	useEffect(() => {
+		if (!loading && chats.length > 0) {
+			const timer = setTimeout(() => {
+				setShowContent(true);
+				setIsFirstLoad(false);
+			}, 200);
 
-	
-	if (!chats.length) {
-		return <div className="p-3 text-gray-500">Чатов нет</div>;
-	}
+			return () => clearTimeout(timer);
+		} else if (!loading && chats.length === 0) {
+			setShowContent(true);
+			setIsFirstLoad(false);
+		}
+	}, [loading, chats.length]);
+
+	const handleContextMenu = (e: React.MouseEvent, chatId: string) => {
+		e.preventDefault();
+		e.stopPropagation();
+		
+		setContextMenu({
+			chatId,
+			position: { x: e.clientX, y: e.clientY },
+		});
+	};
+
+	const closeContextMenu = () => {
+		setContextMenu(null);
+	};
+
+	useEffect(() => {
+		const handleClickOutside = () => {
+			if (contextMenu) {
+				closeContextMenu();
+			}
+		};
+
+		if (contextMenu) {
+			document.addEventListener('click', handleClickOutside);
+			return () => document.removeEventListener('click', handleClickOutside);
+		}
+	}, [contextMenu]);
+
+	const skeletonCount = chats.length > 0 ? Math.min(chats.length, 8) : 6;
 
 	return (
-		<div className="flex flex-col">
-			{chats.map((chat) => (
-				<Link
-					key={chat.chatId}
-					to="/"
-					search={{ chatId: chat.chatId }}
-					className="flex items-center gap-3 p-2 transition-colors hover:bg-gray-100"
-				>
-					{isGroupChat(chat) ? (
-						<>
-							{chat.imageUrl ? (
-								<img
-									src={chat.imageUrl}
-									alt={chat.title}
-									className="h-8 w-8 rounded-full object-cover"
-								/>
-							) : (
-								<div className="h-8 w-8 rounded-full bg-gray-300" />
-							)}
-							<span className="font-medium">{chat.title}</span>
-						</>
-					) : (
-						<DialogCard personId={chat.targetPersonId} />
-					)}
-				</Link>
-			))}
-		</div>
+		<>
+			<AnimatePresence mode="wait">
+				{loading || !showContent ? (
+					<motion.div
+						key="loading"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.2 }}
+					>
+						<ChatSkeletonList count={skeletonCount} />
+					</motion.div>
+				) : chats.length === 0 ? (
+					<motion.div
+						key="empty"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.3 }}
+					>
+						<EmptyChatsState />
+					</motion.div>
+				) : (
+					<motion.div
+						key="chats"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: 0.3 }}
+					>
+						<AnimatedChatsList 
+							chats={chats} 
+							onContextMenu={handleContextMenu} 
+						/>
+					</motion.div>
+				)}
+			</AnimatePresence>
+
+			{contextMenu && (
+				<ChatContextMenu
+					chatId={contextMenu.chatId}
+					isOpen={true}
+					onClose={closeContextMenu}
+					position={contextMenu.position}
+				/>
+			)}
+		</>
 	);
 }

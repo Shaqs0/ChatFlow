@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useUnit } from 'effector-react';
 import {
 	$messages,
@@ -11,18 +11,28 @@ import { fetchMessagesFx } from './fetchMessagesFx';
 
 const LIMIT = 30;
 
-export function useChatMessages(chatId?: string) {
+interface UseChatMessagesReturn {
+  messages: ReturnType<typeof $messages.getState>;
+  loading: boolean;
+  containerRef: React.RefObject<HTMLDivElement>;
+  endRef: React.RefObject<HTMLDivElement>;
+  handleScroll: () => void;
+  scrollToBottom: () => void;
+}
+
+export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const [messages, loading] = useUnit([$messages, $messagesLoading]);
+  
 	const offsetRef = useRef(0);
 	const totalCountRef = useRef<number | null>(null);
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const endRef = useRef<HTMLDivElement | null>(null);
 
-	const scrollToBottom = () => {
+	const scrollToBottom = useCallback(() => {
 		endRef.current?.scrollIntoView({ behavior: 'smooth' });
-	};
+	}, []);
 
-	const loadMessages = async (newOffset: number, replace = false) => {
+	const loadMessages = useCallback(async (newOffset: number, replace = false) => {
 		if (!chatId || loading) return;
 
 		setMessagesLoading(true);
@@ -48,15 +58,15 @@ export function useChatMessages(chatId?: string) {
 		} finally {
 			setMessagesLoading(false);
 		}
-	};
+	}, [chatId, loading, scrollToBottom]);
 
-	const handleScroll = () => {
+	const handleScroll = useCallback(() => {
 		const container = containerRef.current;
 		if (!container || loading) return;
 
 		if (
 			container.scrollTop < 100 &&
-			(!totalCountRef.current || messages.length < totalCountRef.current)
+      (!totalCountRef.current || messages.length < totalCountRef.current)
 		) {
 			const prevHeight = container.scrollHeight;
 			loadMessages(offsetRef.current, false).then(() => {
@@ -64,15 +74,16 @@ export function useChatMessages(chatId?: string) {
 				container.scrollTop = newHeight - prevHeight;
 			});
 		}
-	};
+	}, [loading, messages.length, loadMessages]);
 
 	useEffect(() => {
 		if (!chatId) return;
+    
 		setMessages([]);
 		offsetRef.current = 0;
 		totalCountRef.current = null;
 		loadMessages(0, true);
-	}, [chatId]);
+	}, [chatId, loadMessages]);
 
 	return {
 		messages,

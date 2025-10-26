@@ -23,5 +23,9 @@ module.exports = {
     'react-hooks/rules-of-hooks': 'error',
     'react-hooks/exhaustive-deps': 'warn',
   },
+  // settings: {
+  //   tailwindcss: {
+  //     config: "tailwind.config.js",
+  //   },
+  }
   
-};

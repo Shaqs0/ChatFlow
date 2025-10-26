@@ -18,15 +18,18 @@ export function DialogCard({ personId }: { personId: string }) {
     )}&background=E9EEF5&color=1D4ED8`;
 
 	return (
-		<div className="flex items-center gap-2 rounded-lg p-2 transition hover:bg-gray-100">
+		<div className="flex w-ful items-center gap-2 rounded-lg bg-[white] p-2 transition hover:bg-[color-hover-blue]">
 			<img
 				src={avatar}
 				alt={`${person.name} ${person.surname}`}
 				className="h-10 w-10 rounded-full object-cover"
 			/>
-			<span className="font-medium text-gray-900">
-				{person.name} {person.surname}
-			</span>
+			<div className='ml-1 flex flex-col'>
+				<span className="font-medium text-gray-900">
+					{person.name} {person.surname}
+				</span>
+				<span>{'@example'}</span>
+			</div>
 		</div>
 	);
 }

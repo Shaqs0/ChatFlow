@@ -6,15 +6,20 @@ import { SidebarMenu } from '../../../features/sidebar/ui/SidebarMenu';
 import { api } from '../../../shared/api/baseQuery';
 import { BurgerMenu, Logo } from '../../../shared/assets';
 import { useUnit } from 'effector-react';
+import { $chatsLoading } from '../../../entities/chat/model/store';
+import { LoadingIndicator } from '../../../shared/ui/LoadingIndicator/LoadingIndicator';
 
 export function Sidebar() {
-	const toggle = useUnit(sidebarToggled);
+	const [toggle, chatsLoading] = useUnit([sidebarToggled, $chatsLoading]);
 
 	return (
 		<div className="relative h-[100vh] bg-[#E9EEF5]">
 			<div className="flex items-center justify-between p-3">
 				<BurgerMenu className="cursor-pointer" onClick={toggle} />
-				<Logo className="mx-2 h-[37px] w-[153px]" />
+				<div className="flex items-center gap-2">
+					<Logo className="h-[37px] w-[153px]" />
+					<LoadingIndicator isLoading={chatsLoading} />
+				</div>
 				<SearchToggle />
 			</div>
 

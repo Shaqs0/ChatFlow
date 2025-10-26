@@ -48,5 +48,6 @@ body {
 }
 
 @theme {
-  --color-primary-blue: theme(colors.blue.500);
+  --color-primary-blue: #3b82f6;
+  --color-hover-blue: #4361EE;
 }
