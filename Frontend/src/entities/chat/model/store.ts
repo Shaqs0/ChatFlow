@@ -21,7 +21,10 @@ export const $chatsLoading = createStore<boolean>(false)
 export const fetchChatsFx = createEffect(async () => {
 	const res = await api.get('/chats');
 	const data = res.data.data;
-	return [...data.privateChats] as Chat[];
+	
+	const chats = data?.privateChats || data?.chats || data || [];
+	
+	return Array.isArray(chats) ? chats : [];
 });
 
 sample({

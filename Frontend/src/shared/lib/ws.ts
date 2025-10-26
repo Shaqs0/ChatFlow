@@ -1,5 +1,5 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
-import { addMessage, updateMessage } from '../../entities/message/model/store';
+import { addMessage, updateMessage, $messages } from '../../entities/message/model/store';
 import { chatsRefreshed } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
 
@@ -8,6 +8,23 @@ export const disconnectWs = createEvent();
 export const setWs = createEvent<WebSocket | null>();
 
 export const $ws = createStore<WebSocket | null>(null).on(setWs, (_, ws) => ws);
+
+function findTempMessageByContent(messages: any[], text: string, senderId: string): string | null {
+	const now = new Date();
+	const timeThreshold = 5000; 
+	
+	for (const msg of messages) {
+		if (
+			msg.pending && 
+			msg.text === text && 
+			msg.senderId === senderId &&
+			Math.abs(now.getTime() - new Date(msg.created).getTime()) < timeThreshold
+		) {
+			return msg.messageId;
+		}
+	}
+	return null;
+}
 
 export const connectWsFx = createEffect(() =>
 	new Promise<WebSocket>((resolve, reject) => {
@@ -22,19 +39,33 @@ export const connectWsFx = createEffect(() =>
 
 				switch (data.Type) {
 				case 'message': {
-					addMessage({
-						messageId: data.Payload.MessageId,
-						chatId: data.Payload.ChatId,
-						text: data.Payload.Text,
-						created: data.Payload.Created,
-						senderId: data.Payload.OwnerId,
-						pending: false,
-						error: false,
-					});
+					const currentMessages = $messages.getState();
+					const tempMessageId = data.Payload.tempId || 
+						findTempMessageByContent(currentMessages, data.Payload.Text, data.Payload.OwnerId);
 
-					if (data.Payload.tempId) {
+					if (tempMessageId) {
+
 						updateMessage({
-							messageId: data.Payload.tempId,
+							messageId: tempMessageId,
+							text: data.Payload.Text,
+							created: data.Payload.Created,
+							updated: data.Payload.Created,
+							senderId: data.Payload.OwnerId,
+							messageType: 'Send',
+							pending: false,
+							error: false,
+							serverId: data.Payload.MessageId,
+						});
+					} else {
+						// Добавляем новое сообщение
+						addMessage({
+							messageId: data.Payload.MessageId,
+							chatId: data.Payload.ChatId,
+							text: data.Payload.Text,
+							created: data.Payload.Created,
+							updated: data.Payload.Created,
+							senderId: data.Payload.OwnerId,
+							messageType: 'Receive',
 							pending: false,
 							error: false,
 						});

@@ -3,9 +3,10 @@ import { addMessage, updateMessage } from '../../../entities/message/model/store
 import { nanoid } from 'nanoid';
 import { sendChatMessage } from '../../../shared/api/chat';
 import { $chatInfo } from '../../chat/model/chatInfo';
+import { $session } from '../../auth/model/auth';
 import type { Message } from '../../../entities/message/types/message.types';
 
-export const sendMessage = createEvent<{ text: string; senderId: string }>();
+export const sendMessage = createEvent<{ text: string }>();
 
 export const tempMessagePrepared = createEvent<{
   chatId: string;
@@ -20,14 +21,9 @@ export const sendMessageFx = createEffect<
 >(async ({ chatId, text, tempId }) => {
 	const response = await sendChatMessage(chatId, { text });
 
-	const message: Message =
-		response?.data?.data?.messages?.[0] || 
-		response?.data?.messages?.[0] ||      
-		response?.data ||                       
-		response ||                             
-		null;
+	const message: Message = response?.data?.message || response;
 
-	if (!message) {
+	if (!message || !message.messageId) {
 		console.warn('⚠️ sendMessageFx: unexpected API response', response);
 		throw new Error('Message not returned from API');
 	}
@@ -40,12 +36,12 @@ export const sendMessageFx = createEffect<
 
 sample({
 	clock: sendMessage,
-	source: $chatInfo,
-	filter: (chatInfo) => !!chatInfo?.chatId,
-	fn: (chatInfo, { text, senderId }) => ({
+	source: { chatInfo: $chatInfo, session: $session },
+	filter: ({ chatInfo, session }) => !!chatInfo?.chatId && !!session?.personId,
+	fn: ({ chatInfo, session }, { text }) => ({
 		chatId: chatInfo!.chatId,
 		text,
-		senderId,
+		senderId: session!.personId,
 		tempId: nanoid(),
 	}),
 	target: [tempMessagePrepared, sendMessageFx],
@@ -58,7 +54,9 @@ sample({
 		chatId,
 		text,
 		created: new Date().toISOString(),
+		updated: new Date().toISOString(),
 		senderId,
+		messageType: 'Send' as const,
 		pending: true,
 		error: false,
 	}),
@@ -72,7 +70,9 @@ sample({
 		chatId,
 		text: message.text,
 		created: message.created,
+		updated: message.updated || message.created,
 		senderId: message.senderId,
+		messageType: message.messageType || 'Send',
 		pending: false,
 		error: false,
 		serverId: message.messageId,

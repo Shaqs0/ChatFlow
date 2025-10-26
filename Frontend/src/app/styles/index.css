@@ -51,3 +51,12 @@ body {
   --color-primary-blue: #3b82f6;
   --color-hover-blue: #4361EE;
 }
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}

@@ -96,18 +96,6 @@ export const ChatSkeletonList = memo<ChatSkeletonListProps>(({ count = 6 }) => (
 		{Array.from({ length: count }).map((_, index) => (
 			<ChatSkeleton key={index} index={index} />
 		))}
-    
-		{/* CSS для анимации shimmer */}
-		<style jsx>{`
-      @keyframes shimmer {
-        0% {
-          background-position: -200% 0;
-        }
-        100% {
-          background-position: 200% 0;
-        }
-      }
-    `}</style>
 	</div>
 ));
 

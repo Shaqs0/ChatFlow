@@ -14,8 +14,8 @@ const LIMIT = 30;
 interface UseChatMessagesReturn {
   messages: ReturnType<typeof $messages.getState>;
   loading: boolean;
-  containerRef: React.RefObject<HTMLDivElement>;
-  endRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  endRef: React.RefObject<HTMLDivElement | null>;
   handleScroll: () => void;
   scrollToBottom: () => void;
 }
@@ -48,7 +48,9 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			totalCountRef.current = res.pagination.totalCount;
 
 			if (replace) {
-				setMessages(normalized);
+				const currentMessages = $messages.getState();
+				const tempMessages = currentMessages.filter(msg => msg.pending);
+				setMessages([...normalized, ...tempMessages]);
 				scrollToBottom();
 			} else {
 				prependMessages(normalized);
@@ -74,16 +76,18 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 				container.scrollTop = newHeight - prevHeight;
 			});
 		}
-	}, [loading, messages.length, loadMessages]);
+	}, [loading, messages.length]);
 
 	useEffect(() => {
 		if (!chatId) return;
     
-		setMessages([]);
+		const currentMessages = $messages.getState();
+		const tempMessages = currentMessages.filter(msg => msg.pending);
+		setMessages(tempMessages);
 		offsetRef.current = 0;
 		totalCountRef.current = null;
 		loadMessages(0, true);
-	}, [chatId, loadMessages]);
+	}, [chatId]);
 
 	return {
 		messages,

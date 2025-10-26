@@ -13,7 +13,6 @@ import { checkEmptyChatRequested } from '../../features/chat/model/emptyChatMana
 
 import type { ChatInfo } from '../../features/chat/types/chat.types';
 
-// ---------- Типы ----------
 interface ChatAreaProps {
   chatId?: string;
 }
@@ -28,7 +27,6 @@ interface ChatMessagesProps {
   onUserInteraction: () => void;
 }
 
-// ---------- Заголовок чата ----------
 const ChatHeader = memo<ChatHeaderProps>(({ chatInfo, onPersonClick }) => {
 	const handlePersonClick = useCallback(() => {
 		onPersonClick(chatInfo.personId);
@@ -55,7 +53,6 @@ const ChatHeader = memo<ChatHeaderProps>(({ chatInfo, onPersonClick }) => {
 
 ChatHeader.displayName = 'ChatHeader';
 
-// ---------- Сообщения и форма ----------
 const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => {
 	const { messages, containerRef, endRef, handleScroll } = useChatMessages(chatId);
 
@@ -75,7 +72,6 @@ const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => 
 
 			<div className="flex-shrink-0 border-t bg-white p-4">
 				<SendMessageForm
-					senderId=""
 					chatId={chatId}
 					onUserInteraction={onUserInteraction}
 				/>
@@ -86,7 +82,6 @@ const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => 
 
 ChatMessages.displayName = 'ChatMessages';
 
-// ---------- Пустое состояние ----------
 const EmptyChatState = memo(() => (
 	<div className="flex h-full items-center justify-center text-gray-500">
     Выберите чат
@@ -94,7 +89,6 @@ const EmptyChatState = memo(() => (
 ));
 EmptyChatState.displayName = 'EmptyChatState';
 
-// ---------- Загрузка ----------
 const ChatLoadingState = memo(() => (
 	<div className="flex h-full items-center justify-center text-gray-500">
     Загрузка информации о чате...
@@ -102,7 +96,6 @@ const ChatLoadingState = memo(() => (
 ));
 ChatLoadingState.displayName = 'ChatLoadingState';
 
-// ---------- Основной компонент ----------
 export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	const search = useSearch({ from: '/' });
 	const chatId = propChatId || search.chatId;
@@ -110,7 +103,7 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	const chatInfo = useUnit($chatInfo);
 	const loadInfo = useUnit(loadChatInfo);
 
-	// ✅ теперь через ref, не через useState
+
 	const hasUserInteractedRef = useRef(false);
 	const previousChatIdRef = useRef<string | null>(null);
 
@@ -119,17 +112,15 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	}, []);
 
 	const handleUserInteraction = useCallback(() => {
-		hasUserInteractedRef.current = true; // ✅ синхронно
+		hasUserInteractedRef.current = true; 
 	}, []);
 
-	// Загрузка информации
 	useEffect(() => {
 		if (chatId) {
 			loadInfo(chatId);
 		}
 	}, [chatId, loadInfo]);
 
-	// Сброс взаимодействия при смене чата
 	useEffect(() => {
 		if (chatId !== previousChatIdRef.current) {
 			hasUserInteractedRef.current = false;
@@ -137,7 +128,6 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 		}
 	}, [chatId]);
 
-	// Проверка при размонтировании
 	useEffect(() => {
 		return () => {
 			if (previousChatIdRef.current && !hasUserInteractedRef.current) {
