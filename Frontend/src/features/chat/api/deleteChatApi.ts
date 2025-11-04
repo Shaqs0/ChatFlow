@@ -13,14 +13,17 @@ export interface DeleteChatParams {
   chatId: string;
 }
 
-// Удаляет чат только для себя
 export async function deleteChatForMe({ chatId }: DeleteChatParams): Promise<DeleteChatResponse> {
-  const response = await api.delete(`/chats/${chatId}`);
-  return response.data;
+	const response = await api.delete(`/chats/${chatId}`);
+	return response.data;
 }
 
-// Удаляет чат для обоих собеседников
 export async function deleteChatForAll({ chatId }: DeleteChatParams): Promise<DeleteChatResponse> {
-  const response = await api.delete(`/chats/${chatId}/all`);
-  return response.data;
+	const response = await api.delete(`/chats/${chatId}/all`);
+	return response.data;
+}
+
+export async function clearChatHistory({ chatId }: DeleteChatParams): Promise<DeleteChatResponse> {
+	const response = await api.delete(`/chats/${chatId}/messages`);
+	return response.data;
 }

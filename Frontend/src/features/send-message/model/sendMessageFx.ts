@@ -1,9 +1,10 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { addMessage, updateMessage } from '../../../entities/message/model/store';
+import { addMessage, updateMessage, replaceMessageId } from '../../../entities/message/model/store';
 import { nanoid } from 'nanoid';
 import { sendChatMessage } from '../../../shared/api/chat';
 import { $chatInfo } from '../../chat/model/chatInfo';
 import { $session } from '../../auth/model/auth';
+import { $editingMessage, startEditing } from '../../edit-message/model/editing';
 import type { Message } from '../../../entities/message/types/message.types';
 
 export const sendMessage = createEvent<{ text: string }>();
@@ -65,18 +66,42 @@ sample({
 
 sample({
 	clock: sendMessageFx.doneData,
-	fn: ({ message, chatId, tempId }) => ({
-		messageId: tempId,
-		chatId,
-		text: message.text,
-		created: message.created,
-		updated: message.updated || message.created,
-		senderId: message.senderId,
-		messageType: message.messageType || 'Send',
-		pending: false,
-		error: false,
-		serverId: message.messageId,
+	filter: ({ message, tempId }) => tempId !== message.messageId,
+	fn: ({ message, tempId }) => ({
+		oldId: tempId,
+		newId: message.messageId,
 	}),
+	target: replaceMessageId,
+});
+
+sample({
+	clock: sendMessageFx.doneData,
+	source: $editingMessage,
+	filter: (editing, { tempId }) => !!editing && editing.messageId === tempId,
+	fn: (editing, { message }) => ({
+		chatId: editing!.chatId,
+		messageId: message.messageId,
+		text: editing!.text,
+	}),
+	target: startEditing,
+});
+
+sample({
+	clock: sendMessageFx.doneData,
+	fn: ({ message, chatId, tempId }) => {
+		const serverId = message.messageId;
+		return {
+			messageId: tempId === serverId ? tempId : serverId,
+			chatId,
+			text: message.text,
+			created: message.created,
+			updated: message.updated || message.created,
+			senderId: message.senderId,
+			messageType: message.messageType || 'Send',
+			pending: false,
+			error: false,
+		};
+	},
 	target: updateMessage,
 });
 

@@ -1,6 +1,6 @@
-import { createEffect, createEvent, sample } from 'effector';
+import { createEffect, createEvent, sample, createStore } from 'effector';
 import { api } from '../../../shared/api/baseQuery';
-import { deleteChatForMeRequested } from './deleteChatFx';
+import { clearChatHistoryRequested } from './deleteChatFx';
 import { $messages } from '../../../entities/message/model/store';
 
 export interface EmptyChatCheckParams {
@@ -8,6 +8,13 @@ export interface EmptyChatCheckParams {
 }
 
 export const checkEmptyChatRequested = createEvent<EmptyChatCheckParams>();
+
+const $checkingChats = createStore<Set<string>>(new Set())
+	.on(checkEmptyChatRequested, (state, { chatId }) => {
+		const newSet = new Set(state);
+		newSet.add(chatId);
+		return newSet;
+	});
 
 export const checkEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckParams) => {
 	try {
@@ -17,17 +24,39 @@ export const checkEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckPa
 			chatId,
 			isEmpty: messages.length === 0,
 		};
-	} catch (error) {
-		console.error('Error checking empty chat:', error);
+	} catch (error: any) {
+		const status = error?.response?.status;
+		if (status === 404 || status === 403) {
+			return { chatId, isEmpty: true };
+		}
+		
+		const localMessages = $messages.getState();
+		const hasLocalMessages = localMessages.some(
+			(m) => m.chatId === chatId && !m.error && !m.pending
+		);
+		
+		if (!hasLocalMessages) {
+			return { chatId, isEmpty: true };
+		}
+
 		return { chatId, isEmpty: false };
 	}
 });
 
 export const autoDeleteEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckParams) => {
+	const localMessages = $messages.getState();
+	const hasLocalMessages = localMessages.some(
+		(m) => m.chatId === chatId && !m.error && !m.pending
+	);
+
+	if (hasLocalMessages) {
+		return { chatId, isEmpty: false };
+	}
+
 	const result = await checkEmptyChatFx({ chatId });
 
 	if (result.isEmpty) {
-		deleteChatForMeRequested({ chatId });
+		clearChatHistoryRequested({ chatId });
 	}
 
 	return result;
@@ -35,13 +64,18 @@ export const autoDeleteEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCh
 
 sample({
 	clock: checkEmptyChatRequested,
-	source: $messages,
-	filter: (messages, { chatId }) => {
-		const hasAnyMessage = messages.some(
-			(m) => m.chatId === chatId && !m.error
-		);
-		return !hasAnyMessage; 
-	},
+	source: $checkingChats,
+	filter: (checkingChats, { chatId }) => !checkingChats.has(chatId),
 	fn: (_, params) => params,
 	target: autoDeleteEmptyChatFx,
+});
+
+autoDeleteEmptyChatFx.finally.watch(({ params }) => {
+	if (params) {
+		$checkingChats.update((state) => {
+			const newSet = new Set(state);
+			newSet.delete(params.chatId);
+			return newSet;
+		});
+	}
 });

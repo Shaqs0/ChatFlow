@@ -5,6 +5,7 @@ export const setMessages = createEvent<Message[]>();
 export const prependMessages = createEvent<Message[]>(); 
 export const addMessage = createEvent<Message>(); 
 export const updateMessage = createEvent<Partial<Message> & { messageId: string }>();
+export const replaceMessageId = createEvent<{ oldId: string; newId: string }>();
 
 export const $messages = createStore<Message[]>([])
 	.on(setMessages, (_, messages) => messages)
@@ -19,6 +20,12 @@ export const $messages = createStore<Message[]>([])
 		if (!patch?.messageId) return state;
 		return state.map((msg) =>
 			msg.messageId === patch.messageId ? { ...msg, ...patch } : msg
+		);
+	})
+
+	.on(replaceMessageId, (state, { oldId, newId }) => {
+		return state.map((msg) =>
+			msg.messageId === oldId ? { ...msg, messageId: newId } : msg
 		);
 	});
 

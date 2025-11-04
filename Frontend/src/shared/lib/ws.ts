@@ -1,7 +1,8 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
-import { addMessage, updateMessage, $messages } from '../../entities/message/model/store';
+import { addMessage, updateMessage, replaceMessageId, $messages } from '../../entities/message/model/store';
 import { chatsRefreshed } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
+import { $editingMessage, startEditing } from '../../features/edit-message/model/editing';
 
 export const connectWs = createEvent();
 export const disconnectWs = createEvent();
@@ -42,9 +43,10 @@ export const connectWsFx = createEffect(() =>
 					const currentMessages = $messages.getState();
 					const tempMessageId = data.Payload.tempId || 
 						findTempMessageByContent(currentMessages, data.Payload.Text, data.Payload.OwnerId);
+					const serverMessageId = data.Payload.MessageId;
 
-					if (tempMessageId) {
-
+					if (tempMessageId && tempMessageId !== serverMessageId) {
+			
 						updateMessage({
 							messageId: tempMessageId,
 							text: data.Payload.Text,
@@ -54,12 +56,28 @@ export const connectWsFx = createEffect(() =>
 							messageType: 'Send',
 							pending: false,
 							error: false,
-							serverId: data.Payload.MessageId,
+							serverId: serverMessageId,
 						});
-					} else {
-						// Добавляем новое сообщение
+
+				
+						replaceMessageId({
+							oldId: tempMessageId,
+							newId: serverMessageId,
+						});
+
+			
+						const editing = $editingMessage.getState();
+						if (editing && editing.messageId === tempMessageId) {
+							startEditing({
+								chatId: editing.chatId,
+								messageId: serverMessageId,
+								text: editing.text,
+							});
+						}
+					} else if (!tempMessageId) {
+			
 						addMessage({
-							messageId: data.Payload.MessageId,
+							messageId: serverMessageId,
 							chatId: data.Payload.ChatId,
 							text: data.Payload.Text,
 							created: data.Payload.Created,

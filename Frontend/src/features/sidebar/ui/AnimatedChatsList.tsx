@@ -46,19 +46,23 @@ const ChatItem = memo(function ChatItem({
 				duration: 0.4,
 				ease: [0.25, 0.46, 0.45, 0.94],
 			}}
-			whileHover={{
-				scale: 1.02,
+			whileHover={isGroupChat(chat) ? {
+				scale: 1.01,
 				transition: { duration: 0.2 },
-			}}
+			} : undefined}
 			onContextMenu={(e) => onContextMenu(e, chat.chatId)}
-			className="relative"
+			className={`relative ${isGroupChat(chat) ? '' : 'w-full'}`}
 		>
 			<Link
 				to="/"
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroupChat(chat) ? chat.title : `Чат с пользователем ${chat.targetPersonId}`}
-				className="mx-1 flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-gray-100"
+				className={`group relative flex items-center transition-all duration-200 ${
+					isGroupChat(chat) 
+						? 'rounded-lg p-2 hover:bg-gray-100/80' 
+						: 'h-[70px] w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
+				}`}
 			>
 				{isGroupChat(chat) ? (
 					<>
@@ -126,13 +130,13 @@ export const AnimatedChatsList = memo(function AnimatedChatsList({
 			initial={{ opacity: 0 }}
 			animate={{ opacity: 1 }}
 			transition={{ duration: 0.3 }}
-			className="flex flex-col"
+			className="flex flex-col gap-1.5 px-1"
 		>
 			<AnimatePresence mode="popLayout">
 				{isVisible &&
           chats.map((chat, index) => (
           	<ChatItem
-          		key={chat.chatId}
+          	key={chat.chatId}
           		chat={chat}
           		index={index}
           		onContextMenu={onContextMenu}

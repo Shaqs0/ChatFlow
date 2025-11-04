@@ -68,9 +68,7 @@ const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => 
 				/>
 			</div>
 
-			<PinnedMessagesPanel chatId={chatId} />
-
-			<div className="flex-shrink-0 border-t bg-white p-4">
+			<div className="relative flex-shrink-0 border-t bg-white p-4">
 				<SendMessageForm
 					chatId={chatId}
 					onUserInteraction={onUserInteraction}
@@ -122,7 +120,15 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	}, [chatId, loadInfo]);
 
 	useEffect(() => {
-		if (chatId !== previousChatIdRef.current) {
+		const previousChatId = previousChatIdRef.current;
+		
+		if (chatId !== previousChatId) {
+			if (previousChatId && !hasUserInteractedRef.current) {
+				setTimeout(() => {
+					checkEmptyChatRequested({ chatId: previousChatId });
+				}, 100);
+			}
+			
 			hasUserInteractedRef.current = false;
 			previousChatIdRef.current = chatId;
 		}
@@ -142,6 +148,8 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	return (
 		<div className="relative flex h-screen flex-col">
 			<ChatHeader chatInfo={chatInfo} onPersonClick={handlePersonClick} />
+			
+			<PinnedMessagesPanel chatId={chatId} />
 
 			<ChatMessages chatId={chatId} onUserInteraction={handleUserInteraction} />
 

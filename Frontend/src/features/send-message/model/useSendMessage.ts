@@ -29,7 +29,6 @@ export function useSendMessage(chatId?: string, scrollToBottom?: () => void) {
 		try {
 			await sendChatMessage(chatId, { text });
 		} catch {
-			// можно пометить сообщение как ошибку
 		}
 
 		setText('');
