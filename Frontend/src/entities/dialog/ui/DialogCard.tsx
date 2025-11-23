@@ -1,4 +1,4 @@
-import { usePerson } from '../person/model/usePerson';
+import { usePerson } from '../../person';
 
 export function DialogCard({ personId }: { personId: string }) {
 	const person = usePerson(personId);

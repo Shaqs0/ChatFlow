@@ -92,7 +92,7 @@ export function MessageContextMenu({
 							<>
 								<button
 									onClick={handleEdit}
-									className="flex items-center gap-3 px-4 py-2.5 text-left text-sm tex transition-colors hover:bg-white/10 active:bg-white/15"
+									className="flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 active:bg-white/15"
 								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
