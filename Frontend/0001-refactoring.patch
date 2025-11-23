@@ -1,0 +1,1566 @@
+From ecfc52c0b2f9d992ddeece6c9c70fbb2c8254985 Mon Sep 17 00:00:00 2001
+From: Shaqs0 <hhgfhhhggb@gmail.com>
+Date: Mon, 24 Nov 2025 00:08:14 +0300
+Subject: [PATCH] refactoring
+
+---
+ Frontend/src/entities/channel/index.ts        |   1 +
+ .../entities/channel/{ => ui}/ChannelCard.tsx |   0
+ Frontend/src/entities/channel/ui/index.ts     |   1 +
+ Frontend/src/entities/chat-area/index.ts      |   1 +
+ .../src/entities/chat-area/ui/ChatHeader.tsx  |  31 +++
+ .../chat-area/ui/ChatLoadingState.tsx         |   7 +
+ .../entities/chat-area/ui/ChatMessages.tsx    |  33 +++
+ .../entities/chat-area/ui/EmptyChatState.tsx  |   7 +
+ Frontend/src/entities/chat-area/ui/index.ts   |   4 +
+ Frontend/src/entities/chat/index.ts           |   1 +
+ Frontend/src/entities/chat/model/index.ts     |   1 +
+ Frontend/src/entities/dialog/index.ts         |   1 +
+ .../entities/dialog/{ => ui}/DialogCard.tsx   |   2 +-
+ Frontend/src/entities/dialog/ui/index.ts      |   1 +
+ Frontend/src/entities/group/index.ts          |   1 +
+ .../src/entities/group/{ => ui}/GroupCard.tsx |   0
+ Frontend/src/entities/group/ui/index.ts       |   1 +
+ Frontend/src/entities/index.ts                |  29 +--
+ Frontend/src/entities/message/index.ts        |   3 +
+ Frontend/src/entities/message/model/index.ts  |   3 +
+ Frontend/src/entities/message/types/index.ts  |   1 +
+ .../message/ui/MessageContextMenu.tsx         |   2 +-
+ Frontend/src/entities/message/ui/index.ts     |   3 +
+ Frontend/src/entities/person/api/index.ts     |   1 +
+ Frontend/src/entities/person/index.ts         |   4 +
+ Frontend/src/entities/person/model/index.ts   |   2 +
+ Frontend/src/entities/person/types/index.ts   |   1 +
+ Frontend/src/entities/person/ui/index.ts      |   1 +
+ Frontend/src/entities/search/api/index.ts     |   0
+ Frontend/src/entities/search/index.ts         |   1 +
+ Frontend/src/entities/user/index.ts           |   2 +
+ Frontend/src/entities/user/model/index.ts     |   1 +
+ Frontend/src/entities/user/ui/index.ts        |   1 +
+ Frontend/src/features/auth/api/index.ts       |   3 +
+ Frontend/src/features/auth/index.ts           |   4 +
+ Frontend/src/features/auth/model/index.ts     |   7 +
+ Frontend/src/features/auth/types/index.ts     |   4 +
+ .../src/features/auth/ui/LoginForm/index.ts   |   1 +
+ .../features/auth/ui/RegisterForm/index.ts    |   1 +
+ Frontend/src/features/auth/ui/index.ts        |   2 +
+ Frontend/src/features/chat/api/index.ts       |   1 +
+ Frontend/src/features/chat/index.ts           |  17 +-
+ .../src/features/chat/model/deleteChatFx.ts   |   6 +-
+ Frontend/src/features/chat/model/index.ts     |   4 +
+ Frontend/src/features/chat/types/index.ts     |   1 +
+ Frontend/src/features/chat/ui/index.ts        |   1 +
+ .../src/features/delete-message/api/index.ts  |   1 +
+ Frontend/src/features/delete-message/index.ts |   2 +
+ .../features/delete-message/model/index.ts    |   1 +
+ .../src/features/edit-message/api/index.ts    |   1 +
+ Frontend/src/features/edit-message/index.ts   |   3 +
+ .../src/features/edit-message/model/index.ts  |   2 +
+ .../src/features/edit-message/ui/index.ts     |   1 +
+ Frontend/src/features/index.ts                |  75 +-----
+ Frontend/src/features/openChat/index.ts       |   2 +
+ Frontend/src/features/openChat/model/index.ts |   1 +
+ Frontend/src/features/openChat/ui/index.ts    |   1 +
+ .../src/features/pin-message/api/index.ts     |   2 +
+ Frontend/src/features/pin-message/index.ts    |   3 +
+ .../src/features/pin-message/model/index.ts   |   2 +
+ Frontend/src/features/pin-message/ui/index.ts |   1 +
+ Frontend/src/features/search/index.ts         |   0
+ Frontend/src/features/search/model/index.ts   |   0
+ Frontend/src/features/send-message/index.ts   |   2 +
+ .../src/features/send-message/model/index.ts  |   2 +
+ .../ui/SendMessageForm.refactored.tsx         | 142 ----------
+ .../send-message/ui/SendMessageForm.tsx       | 245 ++++++++----------
+ .../src/features/send-message/ui/index.ts     |   2 +
+ Frontend/src/features/sidebar/index.ts        |   5 +-
+ Frontend/src/features/sidebar/model/index.ts  |   1 +
+ .../features/sidebar/ui/AnimatedChatItem.tsx  |   2 +-
+ .../features/sidebar/ui/AnimatedChatsList.tsx |   3 +-
+ .../features/sidebar/ui/ChatsListContent.tsx  |   2 +-
+ Frontend/src/features/sidebar/ui/index.ts     |   8 +
+ Frontend/src/features/theme/index.ts          |   1 +
+ Frontend/src/features/theme/model/index.ts    |   1 +
+ .../src/features/view-person-info/index.ts    |   2 +
+ .../features/view-person-info/model/index.ts  |   1 +
+ .../src/features/view-person-info/ui/index.ts |   1 +
+ Frontend/src/widgets/chatarea/ChatArea.tsx    |  77 +-----
+ 80 files changed, 327 insertions(+), 468 deletions(-)
+ create mode 100644 Frontend/src/entities/channel/index.ts
+ rename Frontend/src/entities/channel/{ => ui}/ChannelCard.tsx (100%)
+ create mode 100644 Frontend/src/entities/channel/ui/index.ts
+ create mode 100644 Frontend/src/entities/chat-area/index.ts
+ create mode 100644 Frontend/src/entities/chat-area/ui/ChatHeader.tsx
+ create mode 100644 Frontend/src/entities/chat-area/ui/ChatLoadingState.tsx
+ create mode 100644 Frontend/src/entities/chat-area/ui/ChatMessages.tsx
+ create mode 100644 Frontend/src/entities/chat-area/ui/EmptyChatState.tsx
+ create mode 100644 Frontend/src/entities/chat-area/ui/index.ts
+ create mode 100644 Frontend/src/entities/chat/index.ts
+ create mode 100644 Frontend/src/entities/chat/model/index.ts
+ create mode 100644 Frontend/src/entities/dialog/index.ts
+ rename Frontend/src/entities/dialog/{ => ui}/DialogCard.tsx (94%)
+ create mode 100644 Frontend/src/entities/dialog/ui/index.ts
+ create mode 100644 Frontend/src/entities/group/index.ts
+ rename Frontend/src/entities/group/{ => ui}/GroupCard.tsx (100%)
+ create mode 100644 Frontend/src/entities/group/ui/index.ts
+ create mode 100644 Frontend/src/entities/message/index.ts
+ create mode 100644 Frontend/src/entities/message/model/index.ts
+ create mode 100644 Frontend/src/entities/message/types/index.ts
+ create mode 100644 Frontend/src/entities/message/ui/index.ts
+ create mode 100644 Frontend/src/entities/person/api/index.ts
+ create mode 100644 Frontend/src/entities/person/index.ts
+ create mode 100644 Frontend/src/entities/person/model/index.ts
+ create mode 100644 Frontend/src/entities/person/types/index.ts
+ create mode 100644 Frontend/src/entities/person/ui/index.ts
+ create mode 100644 Frontend/src/entities/search/api/index.ts
+ create mode 100644 Frontend/src/entities/search/index.ts
+ create mode 100644 Frontend/src/entities/user/index.ts
+ create mode 100644 Frontend/src/entities/user/model/index.ts
+ create mode 100644 Frontend/src/entities/user/ui/index.ts
+ create mode 100644 Frontend/src/features/auth/api/index.ts
+ create mode 100644 Frontend/src/features/auth/index.ts
+ create mode 100644 Frontend/src/features/auth/model/index.ts
+ create mode 100644 Frontend/src/features/auth/types/index.ts
+ create mode 100644 Frontend/src/features/auth/ui/LoginForm/index.ts
+ create mode 100644 Frontend/src/features/auth/ui/RegisterForm/index.ts
+ create mode 100644 Frontend/src/features/auth/ui/index.ts
+ create mode 100644 Frontend/src/features/chat/api/index.ts
+ create mode 100644 Frontend/src/features/chat/model/index.ts
+ create mode 100644 Frontend/src/features/chat/types/index.ts
+ create mode 100644 Frontend/src/features/chat/ui/index.ts
+ create mode 100644 Frontend/src/features/delete-message/api/index.ts
+ create mode 100644 Frontend/src/features/delete-message/index.ts
+ create mode 100644 Frontend/src/features/delete-message/model/index.ts
+ create mode 100644 Frontend/src/features/edit-message/api/index.ts
+ create mode 100644 Frontend/src/features/edit-message/index.ts
+ create mode 100644 Frontend/src/features/edit-message/model/index.ts
+ create mode 100644 Frontend/src/features/edit-message/ui/index.ts
+ create mode 100644 Frontend/src/features/openChat/model/index.ts
+ create mode 100644 Frontend/src/features/openChat/ui/index.ts
+ create mode 100644 Frontend/src/features/pin-message/api/index.ts
+ create mode 100644 Frontend/src/features/pin-message/index.ts
+ create mode 100644 Frontend/src/features/pin-message/model/index.ts
+ create mode 100644 Frontend/src/features/pin-message/ui/index.ts
+ create mode 100644 Frontend/src/features/search/index.ts
+ create mode 100644 Frontend/src/features/search/model/index.ts
+ create mode 100644 Frontend/src/features/send-message/index.ts
+ create mode 100644 Frontend/src/features/send-message/model/index.ts
+ delete mode 100644 Frontend/src/features/send-message/ui/SendMessageForm.refactored.tsx
+ create mode 100644 Frontend/src/features/send-message/ui/index.ts
+ create mode 100644 Frontend/src/features/sidebar/model/index.ts
+ create mode 100644 Frontend/src/features/sidebar/ui/index.ts
+ create mode 100644 Frontend/src/features/theme/index.ts
+ create mode 100644 Frontend/src/features/theme/model/index.ts
+ create mode 100644 Frontend/src/features/view-person-info/index.ts
+ create mode 100644 Frontend/src/features/view-person-info/model/index.ts
+ create mode 100644 Frontend/src/features/view-person-info/ui/index.ts
+
+diff --git a/Frontend/src/entities/channel/index.ts b/Frontend/src/entities/channel/index.ts
+new file mode 100644
+index 0000000..77381d1
+--- /dev/null
++++ b/Frontend/src/entities/channel/index.ts
+@@ -0,0 +1 @@
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/channel/ChannelCard.tsx b/Frontend/src/entities/channel/ui/ChannelCard.tsx
+similarity index 100%
+rename from Frontend/src/entities/channel/ChannelCard.tsx
+rename to Frontend/src/entities/channel/ui/ChannelCard.tsx
+diff --git a/Frontend/src/entities/channel/ui/index.ts b/Frontend/src/entities/channel/ui/index.ts
+new file mode 100644
+index 0000000..e8c3329
+--- /dev/null
++++ b/Frontend/src/entities/channel/ui/index.ts
+@@ -0,0 +1 @@
++export * from './ChannelCard';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat-area/index.ts b/Frontend/src/entities/chat-area/index.ts
+new file mode 100644
+index 0000000..77381d1
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/index.ts
+@@ -0,0 +1 @@
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat-area/ui/ChatHeader.tsx b/Frontend/src/entities/chat-area/ui/ChatHeader.tsx
+new file mode 100644
+index 0000000..2724498
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/ui/ChatHeader.tsx
+@@ -0,0 +1,31 @@
++import { memo, useCallback } from 'react';
++import type { ChatInfo } from '../../../features';
++
++interface ChatHeaderProps {
++  chatInfo: ChatInfo;
++  onPersonClick: (personId: string) => void;
++}
++
++export const ChatHeader = memo<ChatHeaderProps>(({ chatInfo, onPersonClick }) => {
++	const handlePersonClick = useCallback(() => {
++		onPersonClick(chatInfo.personId);
++	}, [chatInfo.personId, onPersonClick]);
++
++	return (
++		<div className="flex-shrink-0 border-b bg-gray-50 p-4">
++			<div
++				className="flex cursor-pointer items-center gap-2"
++				onClick={handlePersonClick}
++			>
++				{chatInfo.imageUrl && (
++					<img
++						src={chatInfo.imageUrl}
++						alt={chatInfo.title}
++						className="h-10 w-10 rounded-full object-cover"
++					/>
++				)}
++				<h2 className="text-lg font-semibold">{chatInfo.title}</h2>
++			</div>
++		</div>
++	);
++});
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat-area/ui/ChatLoadingState.tsx b/Frontend/src/entities/chat-area/ui/ChatLoadingState.tsx
+new file mode 100644
+index 0000000..a53bbb0
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/ui/ChatLoadingState.tsx
+@@ -0,0 +1,7 @@
++import { memo } from 'react';
++
++export const ChatLoadingState = memo(() => (
++	<div className="flex h-full items-center justify-center text-gray-500">
++    Загрузка информации о чате...
++	</div>
++));
+diff --git a/Frontend/src/entities/chat-area/ui/ChatMessages.tsx b/Frontend/src/entities/chat-area/ui/ChatMessages.tsx
+new file mode 100644
+index 0000000..94dbdef
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/ui/ChatMessages.tsx
+@@ -0,0 +1,33 @@
++import { memo } from 'react';
++import { MessageList, useChatMessages } from '../../message';
++import { SendMessageForm } from '../../../features';
++
++interface ChatMessagesProps {
++  chatId: string;
++  onUserInteraction: () => void;
++}
++
++export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => {
++	const { messages, containerRef, endRef, handleScroll } = useChatMessages(chatId);
++
++	return (
++		<>
++			<div className="flex flex-1 flex-col-reverse overflow-y-auto p-4">
++				<MessageList
++					messages={messages}
++					containerRef={containerRef}
++					endRef={endRef}
++					chatId={chatId}
++					onScroll={handleScroll}
++				/>
++			</div>
++
++			<div className="relative flex-shrink-0 border-t bg-white p-4">
++				<SendMessageForm
++					chatId={chatId}
++					onUserInteraction={onUserInteraction}
++				/>
++			</div>
++		</>
++	);
++});
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat-area/ui/EmptyChatState.tsx b/Frontend/src/entities/chat-area/ui/EmptyChatState.tsx
+new file mode 100644
+index 0000000..11b5b1d
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/ui/EmptyChatState.tsx
+@@ -0,0 +1,7 @@
++import { memo } from 'react';
++
++export const EmptyChatState = memo(() => (
++	<div className="flex h-full items-center justify-center text-gray-500">
++    Выберите чат
++	</div>
++));
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat-area/ui/index.ts b/Frontend/src/entities/chat-area/ui/index.ts
+new file mode 100644
+index 0000000..5ee4d9d
+--- /dev/null
++++ b/Frontend/src/entities/chat-area/ui/index.ts
+@@ -0,0 +1,4 @@
++export * from './ChatHeader';
++export * from './ChatLoadingState';
++export * from './ChatMessages';
++export * from './EmptyChatState';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat/index.ts b/Frontend/src/entities/chat/index.ts
+new file mode 100644
+index 0000000..5f47537
+--- /dev/null
++++ b/Frontend/src/entities/chat/index.ts
+@@ -0,0 +1 @@
++export * from './model/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/chat/model/index.ts b/Frontend/src/entities/chat/model/index.ts
+new file mode 100644
+index 0000000..78da2ca
+--- /dev/null
++++ b/Frontend/src/entities/chat/model/index.ts
+@@ -0,0 +1 @@
++export * from './store';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/dialog/index.ts b/Frontend/src/entities/dialog/index.ts
+new file mode 100644
+index 0000000..77381d1
+--- /dev/null
++++ b/Frontend/src/entities/dialog/index.ts
+@@ -0,0 +1 @@
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/dialog/DialogCard.tsx b/Frontend/src/entities/dialog/ui/DialogCard.tsx
+similarity index 94%
+rename from Frontend/src/entities/dialog/DialogCard.tsx
+rename to Frontend/src/entities/dialog/ui/DialogCard.tsx
+index d7a3ce2..abc1c39 100644
+--- a/Frontend/src/entities/dialog/DialogCard.tsx
++++ b/Frontend/src/entities/dialog/ui/DialogCard.tsx
+@@ -1,4 +1,4 @@
+-import { usePerson } from '../person/model/usePerson';
++import { usePerson } from '../../person';
+ 
+ export function DialogCard({ personId }: { personId: string }) {
+ 	const person = usePerson(personId);
+diff --git a/Frontend/src/entities/dialog/ui/index.ts b/Frontend/src/entities/dialog/ui/index.ts
+new file mode 100644
+index 0000000..8ef1527
+--- /dev/null
++++ b/Frontend/src/entities/dialog/ui/index.ts
+@@ -0,0 +1 @@
++export * from './DialogCard';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/group/index.ts b/Frontend/src/entities/group/index.ts
+new file mode 100644
+index 0000000..77381d1
+--- /dev/null
++++ b/Frontend/src/entities/group/index.ts
+@@ -0,0 +1 @@
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/group/GroupCard.tsx b/Frontend/src/entities/group/ui/GroupCard.tsx
+similarity index 100%
+rename from Frontend/src/entities/group/GroupCard.tsx
+rename to Frontend/src/entities/group/ui/GroupCard.tsx
+diff --git a/Frontend/src/entities/group/ui/index.ts b/Frontend/src/entities/group/ui/index.ts
+new file mode 100644
+index 0000000..30ecb4d
+--- /dev/null
++++ b/Frontend/src/entities/group/ui/index.ts
+@@ -0,0 +1 @@
++export * from './GroupCard';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/index.ts b/Frontend/src/entities/index.ts
+index b0c4f39..74c6f67 100644
+--- a/Frontend/src/entities/index.ts
++++ b/Frontend/src/entities/index.ts
+@@ -1,20 +1,9 @@
+-export * from './channel/ChannelCard';
+-export * from './chat/model/store';
+-export * from './dialog/DialogCard';
+-export * from './group/GroupCard';
+-export * from './message/model/store';
+-export * from './message/model/fetchMessagesFx';
+-export * from './message/model/useChatMessages';
+-export * from './message/types/message.types';
+-export * from './message/ui/MessageContextMenu';
+-export * from './message/ui/MessageItem';
+-export * from './message/ui/MessageList';
+-export * from './person/api/personApi';
+-export * from './person/model/store';
+-export * from './person/model/usePerson';
+-export * from './person/types/person.types';
+-export * from './person/ui/PersonCard';
+-export * from './search/api/request';
+-export * from './search/api/search';
+-export * from './user/model/userTypes';
+-export * from './user/ui/UserCard';
+\ No newline at end of file
++export * from './channel/index';
++export * from './chat/index';
++export * from './chat-area/index';
++export * from './dialog/index';
++export * from './group/index';
++export * from './message/index';
++export * from './person/index';
++export * from './search/index';
++export * from './user/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/message/index.ts b/Frontend/src/entities/message/index.ts
+new file mode 100644
+index 0000000..10c2a34
+--- /dev/null
++++ b/Frontend/src/entities/message/index.ts
+@@ -0,0 +1,3 @@
++export * from './model/index';
++export * from './types/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/message/model/index.ts b/Frontend/src/entities/message/model/index.ts
+new file mode 100644
+index 0000000..7a030dd
+--- /dev/null
++++ b/Frontend/src/entities/message/model/index.ts
+@@ -0,0 +1,3 @@
++export * from './fetchMessagesFx';
++export * from './store';
++export * from './useChatMessages';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/message/types/index.ts b/Frontend/src/entities/message/types/index.ts
+new file mode 100644
+index 0000000..5b66d4d
+--- /dev/null
++++ b/Frontend/src/entities/message/types/index.ts
+@@ -0,0 +1 @@
++export * from './message.types';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/message/ui/MessageContextMenu.tsx b/Frontend/src/entities/message/ui/MessageContextMenu.tsx
+index 099197b..5ed11d1 100644
+--- a/Frontend/src/entities/message/ui/MessageContextMenu.tsx
++++ b/Frontend/src/entities/message/ui/MessageContextMenu.tsx
+@@ -92,7 +92,7 @@ export function MessageContextMenu({
+ 							<>
+ 								<button
+ 									onClick={handleEdit}
+-									className="flex items-center gap-3 px-4 py-2.5 text-left text-sm tex transition-colors hover:bg-white/10 active:bg-white/15"
++									className="flex items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/10 active:bg-white/15"
+ 								>
+ 									<svg
+ 										xmlns="http://www.w3.org/2000/svg"
+diff --git a/Frontend/src/entities/message/ui/index.ts b/Frontend/src/entities/message/ui/index.ts
+new file mode 100644
+index 0000000..f70e78b
+--- /dev/null
++++ b/Frontend/src/entities/message/ui/index.ts
+@@ -0,0 +1,3 @@
++export * from './MessageContextMenu';
++export * from './MessageItem';
++export * from './MessageList';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/person/api/index.ts b/Frontend/src/entities/person/api/index.ts
+new file mode 100644
+index 0000000..4dd93fb
+--- /dev/null
++++ b/Frontend/src/entities/person/api/index.ts
+@@ -0,0 +1 @@
++export * from './personApi';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/person/index.ts b/Frontend/src/entities/person/index.ts
+new file mode 100644
+index 0000000..54cc10b
+--- /dev/null
++++ b/Frontend/src/entities/person/index.ts
+@@ -0,0 +1,4 @@
++export * from './api/index';
++export * from './model/index';
++export * from './types/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/person/model/index.ts b/Frontend/src/entities/person/model/index.ts
+new file mode 100644
+index 0000000..b0c2daf
+--- /dev/null
++++ b/Frontend/src/entities/person/model/index.ts
+@@ -0,0 +1,2 @@
++export * from './store';
++export * from './usePerson';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/person/types/index.ts b/Frontend/src/entities/person/types/index.ts
+new file mode 100644
+index 0000000..0622706
+--- /dev/null
++++ b/Frontend/src/entities/person/types/index.ts
+@@ -0,0 +1 @@
++export * from './person.types';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/person/ui/index.ts b/Frontend/src/entities/person/ui/index.ts
+new file mode 100644
+index 0000000..802b392
+--- /dev/null
++++ b/Frontend/src/entities/person/ui/index.ts
+@@ -0,0 +1 @@
++export * from './PersonCard';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/search/api/index.ts b/Frontend/src/entities/search/api/index.ts
+new file mode 100644
+index 0000000..e69de29
+diff --git a/Frontend/src/entities/search/index.ts b/Frontend/src/entities/search/index.ts
+new file mode 100644
+index 0000000..b52aa6a
+--- /dev/null
++++ b/Frontend/src/entities/search/index.ts
+@@ -0,0 +1 @@
++export * from './api/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/user/index.ts b/Frontend/src/entities/user/index.ts
+new file mode 100644
+index 0000000..ccf8e81
+--- /dev/null
++++ b/Frontend/src/entities/user/index.ts
+@@ -0,0 +1,2 @@
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/user/model/index.ts b/Frontend/src/entities/user/model/index.ts
+new file mode 100644
+index 0000000..3f01e55
+--- /dev/null
++++ b/Frontend/src/entities/user/model/index.ts
+@@ -0,0 +1 @@
++export * from './userTypes';
+\ No newline at end of file
+diff --git a/Frontend/src/entities/user/ui/index.ts b/Frontend/src/entities/user/ui/index.ts
+new file mode 100644
+index 0000000..2fc39cd
+--- /dev/null
++++ b/Frontend/src/entities/user/ui/index.ts
+@@ -0,0 +1 @@
++export * from './UserCard';
+\ No newline at end of file
+diff --git a/Frontend/src/features/auth/api/index.ts b/Frontend/src/features/auth/api/index.ts
+new file mode 100644
+index 0000000..8a110e6
+--- /dev/null
++++ b/Frontend/src/features/auth/api/index.ts
+@@ -0,0 +1,3 @@
++export * from './authApi';
++export * from './loginApi';
++export * from './registerApi';
+diff --git a/Frontend/src/features/auth/index.ts b/Frontend/src/features/auth/index.ts
+new file mode 100644
+index 0000000..54cc10b
+--- /dev/null
++++ b/Frontend/src/features/auth/index.ts
+@@ -0,0 +1,4 @@
++export * from './api/index';
++export * from './model/index';
++export * from './types/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/auth/model/index.ts b/Frontend/src/features/auth/model/index.ts
+new file mode 100644
+index 0000000..ca5d554
+--- /dev/null
++++ b/Frontend/src/features/auth/model/index.ts
+@@ -0,0 +1,7 @@
++export * from './auth';
++export * from './authGuard';
++export * from './initAuth';
++export * from './useAuthorization';
++export * from './useLoginMutation';
++export * from './useLogin';
++export * from './useRegister';
+diff --git a/Frontend/src/features/auth/types/index.ts b/Frontend/src/features/auth/types/index.ts
+new file mode 100644
+index 0000000..5427fe1
+--- /dev/null
++++ b/Frontend/src/features/auth/types/index.ts
+@@ -0,0 +1,4 @@
++export * from './auth.types';
++export * from './login.types';
++export * from './profile.types';
++export * from './register.types';
+diff --git a/Frontend/src/features/auth/ui/LoginForm/index.ts b/Frontend/src/features/auth/ui/LoginForm/index.ts
+new file mode 100644
+index 0000000..36629f0
+--- /dev/null
++++ b/Frontend/src/features/auth/ui/LoginForm/index.ts
+@@ -0,0 +1 @@
++export * from './LoginForm';
+\ No newline at end of file
+diff --git a/Frontend/src/features/auth/ui/RegisterForm/index.ts b/Frontend/src/features/auth/ui/RegisterForm/index.ts
+new file mode 100644
+index 0000000..45a24a1
+--- /dev/null
++++ b/Frontend/src/features/auth/ui/RegisterForm/index.ts
+@@ -0,0 +1 @@
++export * from './RegisterForm';
+\ No newline at end of file
+diff --git a/Frontend/src/features/auth/ui/index.ts b/Frontend/src/features/auth/ui/index.ts
+new file mode 100644
+index 0000000..cb3bd5f
+--- /dev/null
++++ b/Frontend/src/features/auth/ui/index.ts
+@@ -0,0 +1,2 @@
++export * from './LoginForm/index';
++export * from './RegisterForm/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/chat/api/index.ts b/Frontend/src/features/chat/api/index.ts
+new file mode 100644
+index 0000000..cae177e
+--- /dev/null
++++ b/Frontend/src/features/chat/api/index.ts
+@@ -0,0 +1 @@
++export * from './deleteChatApi'
+\ No newline at end of file
+diff --git a/Frontend/src/features/chat/index.ts b/Frontend/src/features/chat/index.ts
+index 1bd60fb..54cc10b 100644
+--- a/Frontend/src/features/chat/index.ts
++++ b/Frontend/src/features/chat/index.ts
+@@ -1,13 +1,4 @@
+-// API
+-export * from './api/deleteChatApi';
+-
+-// Models
+-export * from './model/chatInfo';
+-export * from './model/deleteChatFx';
+-export * from './model/emptyChatManager';
+-
+-// Types
+-export * from './types/chat.types';
+-
+-// UI
+-export * from './ui/ChatContextMenu';
++export * from './api/index';
++export * from './model/index';
++export * from './types/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/chat/model/deleteChatFx.ts b/Frontend/src/features/chat/model/deleteChatFx.ts
+index 1497c66..a838dca 100644
+--- a/Frontend/src/features/chat/model/deleteChatFx.ts
++++ b/Frontend/src/features/chat/model/deleteChatFx.ts
+@@ -1,12 +1,8 @@
+ import { createEffect, createEvent, sample } from 'effector';
+-import { deleteChatForMe, deleteChatForAll, clearChatHistory } from '../api/deleteChatApi';
++import { deleteChatForMe, deleteChatForAll, clearChatHistory, type DeleteChatParams } from '../api/deleteChatApi';
+ import { chatsRefreshed } from '../../../entities/chat/model/store';
+ import { router } from '../../../app/providers/router.instance';
+ 
+-export interface DeleteChatParams {
+-  chatId: string;
+-}
+-
+ export const deleteChatForMeRequested = createEvent<DeleteChatParams>();
+ export const deleteChatForAllRequested = createEvent<DeleteChatParams>();
+ export const clearChatHistoryRequested = createEvent<DeleteChatParams>();
+diff --git a/Frontend/src/features/chat/model/index.ts b/Frontend/src/features/chat/model/index.ts
+new file mode 100644
+index 0000000..4ed592f
+--- /dev/null
++++ b/Frontend/src/features/chat/model/index.ts
+@@ -0,0 +1,4 @@
++export * from './chatInfo';
++export * from './deleteChatFx';
++export * from './emptyChatManager';
++export * from './useChatState';
+\ No newline at end of file
+diff --git a/Frontend/src/features/chat/types/index.ts b/Frontend/src/features/chat/types/index.ts
+new file mode 100644
+index 0000000..570b845
+--- /dev/null
++++ b/Frontend/src/features/chat/types/index.ts
+@@ -0,0 +1 @@
++export * from './chat.types';
+\ No newline at end of file
+diff --git a/Frontend/src/features/chat/ui/index.ts b/Frontend/src/features/chat/ui/index.ts
+new file mode 100644
+index 0000000..a5c0569
+--- /dev/null
++++ b/Frontend/src/features/chat/ui/index.ts
+@@ -0,0 +1 @@
++export * from './ChatContextMenu';
+\ No newline at end of file
+diff --git a/Frontend/src/features/delete-message/api/index.ts b/Frontend/src/features/delete-message/api/index.ts
+new file mode 100644
+index 0000000..3373e45
+--- /dev/null
++++ b/Frontend/src/features/delete-message/api/index.ts
+@@ -0,0 +1 @@
++export * from './deleteMessage';
+\ No newline at end of file
+diff --git a/Frontend/src/features/delete-message/index.ts b/Frontend/src/features/delete-message/index.ts
+new file mode 100644
+index 0000000..16293bf
+--- /dev/null
++++ b/Frontend/src/features/delete-message/index.ts
+@@ -0,0 +1,2 @@
++export * from './api/index';
++export * from './model/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/delete-message/model/index.ts b/Frontend/src/features/delete-message/model/index.ts
+new file mode 100644
+index 0000000..3316ac5
+--- /dev/null
++++ b/Frontend/src/features/delete-message/model/index.ts
+@@ -0,0 +1 @@
++export * from './deleteMessageFx';
+\ No newline at end of file
+diff --git a/Frontend/src/features/edit-message/api/index.ts b/Frontend/src/features/edit-message/api/index.ts
+new file mode 100644
+index 0000000..93afee6
+--- /dev/null
++++ b/Frontend/src/features/edit-message/api/index.ts
+@@ -0,0 +1 @@
++export * from './editMessageApi';
+\ No newline at end of file
+diff --git a/Frontend/src/features/edit-message/index.ts b/Frontend/src/features/edit-message/index.ts
+new file mode 100644
+index 0000000..d7da81c
+--- /dev/null
++++ b/Frontend/src/features/edit-message/index.ts
+@@ -0,0 +1,3 @@
++export * from './api/index';
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/edit-message/model/index.ts b/Frontend/src/features/edit-message/model/index.ts
+new file mode 100644
+index 0000000..c52e7ee
+--- /dev/null
++++ b/Frontend/src/features/edit-message/model/index.ts
+@@ -0,0 +1,2 @@
++export * from './editMessageFx';
++export * from './editing';
+\ No newline at end of file
+diff --git a/Frontend/src/features/edit-message/ui/index.ts b/Frontend/src/features/edit-message/ui/index.ts
+new file mode 100644
+index 0000000..4120587
+--- /dev/null
++++ b/Frontend/src/features/edit-message/ui/index.ts
+@@ -0,0 +1 @@
++export * from './EditMessageForm';
+\ No newline at end of file
+diff --git a/Frontend/src/features/index.ts b/Frontend/src/features/index.ts
+index c7e3ac8..d3dde76 100644
+--- a/Frontend/src/features/index.ts
++++ b/Frontend/src/features/index.ts
+@@ -1,64 +1,11 @@
+-export * from './auth/api/authApi';
+-export * from './auth/api/loginApi';
+-export * from './auth/api/registerApi';
+-export * from './auth/model/auth';
+-export * from './auth/model/authGuard';
+-export * from './auth/model/initAuth';
+-export * from './auth/model/useAuthorization';
+-export * from './auth/model/useLogin';
+-export * from './auth/model/useLoginMutation';
+-export * from './auth/model/useRegister';
+-export * from './auth/types/auth.types';
+-export * from './auth/types/login.types';
+-export * from './auth/types/profile.types';
+-export * from './auth/types/register.types';
+-export * from './auth/ui/LoginForm/LoginForm';
+-export * from './auth/ui/RegisterForm/RegisterForm';
+-
+-export * from './chat/api/deleteChatApi';
+-export * from './chat/model/chatInfo';
+-export { 
+-	deleteChatForMeRequested, 
+-	deleteChatForAllRequested,
+-	deleteChatForMeFx,
+-	deleteChatForAllFx
+-} from './chat/model/deleteChatFx';
+-export * from './chat/model/emptyChatManager';
+-export * from './chat/types/chat.types';
+-export * from './chat/ui/ChatContextMenu';
+-
+-export * from './delete-message/api/deleteMessage';
+-export * from './delete-message/model/deleteMessageFx';
+-
+-export * from './edit-message/api/editMessageApi';
+-export * from './edit-message/model/editing';
+-export * from './edit-message/model/editMessageFx';
+-export * from './edit-message/ui/EditMessageForm';
+-
+-export * from './openChat/model/openChatFX';
+-export * from './openChat/ui/UserCardWithOpenChat';
+-
+-export * from './pin-message/api/fetchPinnedMessages';
+-export * from './pin-message/api/pinMessage';
+-export * from './pin-message/model/fetchPinnedMessagesFx';
+-export * from './pin-message/model/pinMessageFx';
+-export * from './pin-message/ui/PinnedMessagesPanel';
+-
+-export * from './search/model/search';
+-
+-export * from './send-message/model/sendMessageFx';
+-export * from './send-message/model/useSendMessage';
+-export * from './send-message/ui/ChatInput';
+-export * from './send-message/ui/SendMessageForm';
+-
+-export * from './sidebar/model/sidebar';
+-export * from './sidebar/ui/AnimatedChatItem';
+-export * from './sidebar/ui/ChatList';
+-export * from './sidebar/ui/SearchPanel';
+-export * from './sidebar/ui/SearchToggle';
+-export * from './sidebar/ui/SidebarMenu';
+-
+-export * from './theme/model/theme';
+-
+-export * from './view-person-info/model/view-person-store';
+-export * from './view-person-info/ui/PersonInfoPanel';
++export * from './auth/index';
++export * from './chat/index';
++export * from './delete-message/index';
++export * from './edit-message/index';
++export * from './openChat/index';
++export * from './pin-message/index';
++export * from './search/index';
++export * from './send-message/index';
++export * from './sidebar/index';
++export * from './theme/index';
++export * from './view-person-info/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/openChat/index.ts b/Frontend/src/features/openChat/index.ts
+index e69de29..ccf8e81 100644
+--- a/Frontend/src/features/openChat/index.ts
++++ b/Frontend/src/features/openChat/index.ts
+@@ -0,0 +1,2 @@
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/openChat/model/index.ts b/Frontend/src/features/openChat/model/index.ts
+new file mode 100644
+index 0000000..1a5742f
+--- /dev/null
++++ b/Frontend/src/features/openChat/model/index.ts
+@@ -0,0 +1 @@
++export * from './openChatFX';
+\ No newline at end of file
+diff --git a/Frontend/src/features/openChat/ui/index.ts b/Frontend/src/features/openChat/ui/index.ts
+new file mode 100644
+index 0000000..d1347d3
+--- /dev/null
++++ b/Frontend/src/features/openChat/ui/index.ts
+@@ -0,0 +1 @@
++export * from './UserCardWithOpenChat';
+\ No newline at end of file
+diff --git a/Frontend/src/features/pin-message/api/index.ts b/Frontend/src/features/pin-message/api/index.ts
+new file mode 100644
+index 0000000..0f44bfa
+--- /dev/null
++++ b/Frontend/src/features/pin-message/api/index.ts
+@@ -0,0 +1,2 @@
++export * from './fetchPinnedMessages';
++export * from './pinMessage';
+\ No newline at end of file
+diff --git a/Frontend/src/features/pin-message/index.ts b/Frontend/src/features/pin-message/index.ts
+new file mode 100644
+index 0000000..d7da81c
+--- /dev/null
++++ b/Frontend/src/features/pin-message/index.ts
+@@ -0,0 +1,3 @@
++export * from './api/index';
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/pin-message/model/index.ts b/Frontend/src/features/pin-message/model/index.ts
+new file mode 100644
+index 0000000..847bb50
+--- /dev/null
++++ b/Frontend/src/features/pin-message/model/index.ts
+@@ -0,0 +1,2 @@
++export * from './fetchPinnedMessagesFx';
++export * from './pinMessageFx';
+\ No newline at end of file
+diff --git a/Frontend/src/features/pin-message/ui/index.ts b/Frontend/src/features/pin-message/ui/index.ts
+new file mode 100644
+index 0000000..8e92de6
+--- /dev/null
++++ b/Frontend/src/features/pin-message/ui/index.ts
+@@ -0,0 +1 @@
++export * from './PinnedMessagesPanel';
+\ No newline at end of file
+diff --git a/Frontend/src/features/search/index.ts b/Frontend/src/features/search/index.ts
+new file mode 100644
+index 0000000..e69de29
+diff --git a/Frontend/src/features/search/model/index.ts b/Frontend/src/features/search/model/index.ts
+new file mode 100644
+index 0000000..e69de29
+diff --git a/Frontend/src/features/send-message/index.ts b/Frontend/src/features/send-message/index.ts
+new file mode 100644
+index 0000000..ccf8e81
+--- /dev/null
++++ b/Frontend/src/features/send-message/index.ts
+@@ -0,0 +1,2 @@
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/send-message/model/index.ts b/Frontend/src/features/send-message/model/index.ts
+new file mode 100644
+index 0000000..9a6dff1
+--- /dev/null
++++ b/Frontend/src/features/send-message/model/index.ts
+@@ -0,0 +1,2 @@
++export * from './sendMessageFx';
++export * from './useSendMessage';
+\ No newline at end of file
+diff --git a/Frontend/src/features/send-message/ui/SendMessageForm.refactored.tsx b/Frontend/src/features/send-message/ui/SendMessageForm.refactored.tsx
+deleted file mode 100644
+index 23647f9..0000000
+--- a/Frontend/src/features/send-message/ui/SendMessageForm.refactored.tsx
++++ /dev/null
+@@ -1,142 +0,0 @@
+-import { memo, useCallback, useEffect, useState } from 'react';
+-import { useUnit } from 'effector-react';
+-import { sendMessage } from '../model/sendMessageFx';
+-import { editMessageFx } from '../../edit-message/model/editMessageFx';
+-import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
+-
+-interface SendMessageFormProps {
+-  senderId: string;
+-  chatId: string;
+-  onUserInteraction?: () => void;
+-}
+-
+-interface MessageInputProps {
+-  value: string;
+-  onChange: (value: string) => void;
+-  placeholder: string;
+-  disabled?: boolean;
+-}
+-
+-interface ActionButtonsProps {
+-  isEditing: boolean;
+-  onCancel: () => void;
+-  onSubmit: () => void;
+-  disabled: boolean;
+-}
+-
+-const MessageInput = memo<MessageInputProps>(({ 
+-	value, 
+-	onChange, 
+-	placeholder, 
+-	disabled = false 
+-}) => (
+-	<input
+-		type="text"
+-		value={value}
+-		onChange={(e) => onChange(e.target.value)}
+-		placeholder={placeholder}
+-		disabled={disabled}
+-		className="flex-1 rounded-xl border px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:opacity-50"
+-	/>
+-));
+-
+-MessageInput.displayName = 'MessageInput';
+-
+-const ActionButtons = memo<ActionButtonsProps>(({ 
+-	isEditing, 
+-	onCancel, 
+-	disabled 
+-}) => (
+-	<>
+-		{isEditing && (
+-			<button
+-				type="button"
+-				onClick={onCancel}
+-				className="rounded-xl bg-gray-400 px-4 py-2 text-white transition-colors hover:bg-gray-500"
+-			>
+-        Отмена
+-			</button>
+-		)}
+-		<button
+-			type="submit"
+-			disabled={disabled}
+-			className={`rounded-xl px-4 py-2 text-white transition-colors disabled:opacity-50 ${
+-				isEditing 
+-					? 'bg-green-500 hover:bg-green-600' 
+-					: 'bg-blue-500 hover:bg-blue-600'
+-			}`}
+-		>
+-			{isEditing ? 'Сохранить' : 'Отправить'}
+-		</button>
+-	</>
+-));
+-
+-ActionButtons.displayName = 'ActionButtons';
+-
+-export const SendMessageForm = memo<SendMessageFormProps>(({ 
+-	senderId, 
+-	chatId, 
+-	onUserInteraction 
+-}) => {
+-	const [text, setText] = useState('');
+-
+-	const send = useUnit(sendMessage);
+-	const editMessage = useUnit(editMessageFx);
+-	const editing = useUnit($editingMessage);
+-	const cancel = useUnit(cancelEditing);
+-
+-	const handleTextChange = useCallback((value: string) => {
+-		setText(value);
+-	}, []);
+-
+-	const handleCancel = useCallback(() => {
+-		cancel();
+-	}, [cancel]);
+-
+-	const handleSubmit = useCallback((e?: React.FormEvent) => {
+-		e?.preventDefault();
+-		if (!text.trim()) return;
+-
+-		onUserInteraction?.();
+-
+-		if (editing) {
+-			editMessage({
+-				chatId: editing.chatId,
+-				messageId: editing.messageId,
+-				text,
+-			});
+-			cancel();
+-		} else {
+-			send({ chatId, text, senderId });
+-		}
+-
+-		setText('');
+-	}, [text, editing, editMessage, cancel, send, chatId, senderId, onUserInteraction]);
+-
+-	useEffect(() => {
+-		if (editing) {
+-			setText(editing.text);
+-		}
+-	}, [editing]);
+-
+-	const placeholder = editing ? 'Редактирование сообщения...' : 'Напишите сообщение...';
+-	const isDisabled = !text.trim();
+-
+-	return (
+-		<form onSubmit={handleSubmit} className="flex items-center gap-2 py-2 pb-2">
+-			<MessageInput
+-				value={text}
+-				onChange={handleTextChange}
+-				placeholder={placeholder}
+-			/>
+-			<ActionButtons
+-				isEditing={!!editing}
+-				onCancel={handleCancel}
+-				onSubmit={handleSubmit}
+-				disabled={isDisabled}
+-			/>
+-		</form>
+-	);
+-});
+-
+-SendMessageForm.displayName = 'SendMessageForm';
+diff --git a/Frontend/src/features/send-message/ui/SendMessageForm.tsx b/Frontend/src/features/send-message/ui/SendMessageForm.tsx
+index 8dfebe6..23647f9 100644
+--- a/Frontend/src/features/send-message/ui/SendMessageForm.tsx
++++ b/Frontend/src/features/send-message/ui/SendMessageForm.tsx
+@@ -1,16 +1,83 @@
+-import { useState, useEffect } from 'react';
++import { memo, useCallback, useEffect, useState } from 'react';
+ import { useUnit } from 'effector-react';
+-import { motion } from 'framer-motion';
+ import { sendMessage } from '../model/sendMessageFx';
+ import { editMessageFx } from '../../edit-message/model/editMessageFx';
+ import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
+ 
+-type Props = {
++interface SendMessageFormProps {
++  senderId: string;
+   chatId: string;
+   onUserInteraction?: () => void;
+-};
++}
++
++interface MessageInputProps {
++  value: string;
++  onChange: (value: string) => void;
++  placeholder: string;
++  disabled?: boolean;
++}
++
++interface ActionButtonsProps {
++  isEditing: boolean;
++  onCancel: () => void;
++  onSubmit: () => void;
++  disabled: boolean;
++}
++
++const MessageInput = memo<MessageInputProps>(({ 
++	value, 
++	onChange, 
++	placeholder, 
++	disabled = false 
++}) => (
++	<input
++		type="text"
++		value={value}
++		onChange={(e) => onChange(e.target.value)}
++		placeholder={placeholder}
++		disabled={disabled}
++		className="flex-1 rounded-xl border px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none disabled:opacity-50"
++	/>
++));
++
++MessageInput.displayName = 'MessageInput';
++
++const ActionButtons = memo<ActionButtonsProps>(({ 
++	isEditing, 
++	onCancel, 
++	disabled 
++}) => (
++	<>
++		{isEditing && (
++			<button
++				type="button"
++				onClick={onCancel}
++				className="rounded-xl bg-gray-400 px-4 py-2 text-white transition-colors hover:bg-gray-500"
++			>
++        Отмена
++			</button>
++		)}
++		<button
++			type="submit"
++			disabled={disabled}
++			className={`rounded-xl px-4 py-2 text-white transition-colors disabled:opacity-50 ${
++				isEditing 
++					? 'bg-green-500 hover:bg-green-600' 
++					: 'bg-blue-500 hover:bg-blue-600'
++			}`}
++		>
++			{isEditing ? 'Сохранить' : 'Отправить'}
++		</button>
++	</>
++));
+ 
+-export function SendMessageForm({ chatId, onUserInteraction }: Props) {
++ActionButtons.displayName = 'ActionButtons';
++
++export const SendMessageForm = memo<SendMessageFormProps>(({ 
++	senderId, 
++	chatId, 
++	onUserInteraction 
++}) => {
+ 	const [text, setText] = useState('');
+ 
+ 	const send = useUnit(sendMessage);
+@@ -18,7 +85,15 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
+ 	const editing = useUnit($editingMessage);
+ 	const cancel = useUnit(cancelEditing);
+ 
+-	const handleSubmit = (e?: React.FormEvent) => {
++	const handleTextChange = useCallback((value: string) => {
++		setText(value);
++	}, []);
++
++	const handleCancel = useCallback(() => {
++		cancel();
++	}, [cancel]);
++
++	const handleSubmit = useCallback((e?: React.FormEvent) => {
+ 		e?.preventDefault();
+ 		if (!text.trim()) return;
+ 
+@@ -32,146 +107,36 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
+ 			});
+ 			cancel();
+ 		} else {
+-			send({ text });
++			send({ chatId, text, senderId });
+ 		}
+ 
+ 		setText('');
+-	};
++	}, [text, editing, editMessage, cancel, send, chatId, senderId, onUserInteraction]);
+ 
+ 	useEffect(() => {
+-		if (editing) setText(editing.text);
++		if (editing) {
++			setText(editing.text);
++		}
+ 	}, [editing]);
+ 
++	const placeholder = editing ? 'Редактирование сообщения...' : 'Напишите сообщение...';
++	const isDisabled = !text.trim();
++
+ 	return (
+-		<div className="relative">
+-			{editing && (
+-				<motion.div
+-					initial={{ opacity: 0, y: -8 }}
+-					animate={{ opacity: 1, y: 0 }}
+-					exit={{ opacity: 0, y: -8 }}
+-					transition={{ duration: 0.15, ease: 'easeOut' }}
+-					className="absolute -top-12 left-0 right-0 flex items-center justify-between rounded-lg bg-blue-50/95 backdrop-blur-sm border border-blue-200/50 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+-				>
+-					<div className="flex items-center gap-2.5">
+-						<svg
+-							xmlns="http://www.w3.org/2000/svg"
+-							viewBox="0 0 24 24"
+-							fill="none"
+-							stroke="currentColor"
+-							strokeWidth="2.5"
+-							strokeLinecap="round"
+-							strokeLinejoin="round"
+-							className="h-4 w-4 text-blue-600"
+-						>
+-							<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+-							<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+-						</svg>
+-						<span className="text-sm font-medium text-blue-700">
+-							Редактирование сообщения
+-						</span>
+-					</div>
+-					<button
+-						type="button"
+-						onClick={cancel}
+-						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-blue-600/70 transition-colors hover:bg-blue-100/50 hover:text-blue-700 active:bg-blue-200/50"
+-					>
+-						<svg
+-							xmlns="http://www.w3.org/2000/svg"
+-							viewBox="0 0 24 24"
+-							fill="none"
+-							stroke="currentColor"
+-							strokeWidth="2.5"
+-							strokeLinecap="round"
+-							strokeLinejoin="round"
+-							className="h-4 w-4"
+-						>
+-							<line x1="18" y1="6" x2="6" y2="18" />
+-							<line x1="6" y1="6" x2="18" y2="18" />
+-						</svg>
+-					</button>
+-				</motion.div>
+-			)}
+-			<form 
+-				onSubmit={handleSubmit} 
+-				className={`flex items-end gap-2 transition-all ${
+-					editing ? 'pt-2 pb-2' : 'py-2 pb-2'
+-				}`}
+-			>
+-				<div className="relative flex-1">
+-					<input
+-						type="text"
+-						value={text}
+-						onChange={(e) => setText(e.target.value)}
+-						placeholder={editing ? 'Редактирование сообщения...' : 'Напишите сообщение...'}
+-						className={`w-full rounded-2xl border px-4 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${
+-							editing
+-								? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50'
+-								: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400'
+-						}`}
+-					/>
+-				</div>
+-				{editing ? (
+-					<>
+-						<button
+-							type="button"
+-							onClick={cancel}
+-							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300 active:bg-gray-400"
+-						>
+-							<svg
+-								xmlns="http://www.w3.org/2000/svg"
+-								viewBox="0 0 24 24"
+-								fill="none"
+-								stroke="currentColor"
+-								strokeWidth="2"
+-								strokeLinecap="round"
+-								strokeLinejoin="round"
+-								className="h-5 w-5"
+-							>
+-								<line x1="18" y1="6" x2="6" y2="18" />
+-								<line x1="6" y1="6" x2="18" y2="18" />
+-							</svg>
+-						</button>
+-						<button
+-							type="submit"
+-							disabled={!text.trim()}
+-							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+-						>
+-							<svg
+-								xmlns="http://www.w3.org/2000/svg"
+-								viewBox="0 0 24 24"
+-								fill="none"
+-								stroke="currentColor"
+-								strokeWidth="2.5"
+-								strokeLinecap="round"
+-								strokeLinejoin="round"
+-								className="h-5 w-5"
+-							>
+-								<polyline points="20 6 9 17 4 12" />
+-							</svg>
+-						</button>
+-					</>
+-				) : (
+-					<button
+-						type="submit"
+-						disabled={!text.trim()}
+-						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+-					>
+-						<svg
+-							xmlns="http://www.w3.org/2000/svg"
+-							viewBox="0 0 24 24"
+-							fill="none"
+-							stroke="currentColor"
+-							strokeWidth="2"
+-							strokeLinecap="round"
+-							strokeLinejoin="round"
+-							className="h-5 w-5"
+-						>
+-							<line x1="22" y1="2" x2="11" y2="13" />
+-							<polygon points="22 2 15 22 11 13 2 9 22 2" />
+-						</svg>
+-					</button>
+-				)}
+-			</form>
+-		</div>
++		<form onSubmit={handleSubmit} className="flex items-center gap-2 py-2 pb-2">
++			<MessageInput
++				value={text}
++				onChange={handleTextChange}
++				placeholder={placeholder}
++			/>
++			<ActionButtons
++				isEditing={!!editing}
++				onCancel={handleCancel}
++				onSubmit={handleSubmit}
++				disabled={isDisabled}
++			/>
++		</form>
+ 	);
+-}
++});
++
++SendMessageForm.displayName = 'SendMessageForm';
+diff --git a/Frontend/src/features/send-message/ui/index.ts b/Frontend/src/features/send-message/ui/index.ts
+new file mode 100644
+index 0000000..990b158
+--- /dev/null
++++ b/Frontend/src/features/send-message/ui/index.ts
+@@ -0,0 +1,2 @@
++export * from './ChatInput';
++export * from './SendMessageForm';
+\ No newline at end of file
+diff --git a/Frontend/src/features/sidebar/index.ts b/Frontend/src/features/sidebar/index.ts
+index dc172f1..ccf8e81 100644
+--- a/Frontend/src/features/sidebar/index.ts
++++ b/Frontend/src/features/sidebar/index.ts
+@@ -1,3 +1,2 @@
+-export {SearchPanel} from './ui/SearchPanel';
+-export {SearchToggle} from './ui/SearchToggle';
+-export {SidebarMenu} from './ui/SidebarMenu';
+\ No newline at end of file
++export * from './model/index';
++export * from './ui/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/sidebar/model/index.ts b/Frontend/src/features/sidebar/model/index.ts
+new file mode 100644
+index 0000000..3f48c33
+--- /dev/null
++++ b/Frontend/src/features/sidebar/model/index.ts
+@@ -0,0 +1 @@
++export * from './sidebar';
+\ No newline at end of file
+diff --git a/Frontend/src/features/sidebar/ui/AnimatedChatItem.tsx b/Frontend/src/features/sidebar/ui/AnimatedChatItem.tsx
+index 73516a6..b5265b1 100644
+--- a/Frontend/src/features/sidebar/ui/AnimatedChatItem.tsx
++++ b/Frontend/src/features/sidebar/ui/AnimatedChatItem.tsx
+@@ -1,6 +1,6 @@
+ import { motion } from 'framer-motion';
+ import { Link } from '@tanstack/react-router';
+-import { DialogCard } from '../../../entities/dialog/DialogCard';
++import { DialogCard } from '../../../entities';
+ 
+ type PrivateChat = { chatId: string; targetPersonId: string };
+ type GroupChat = { chatId: string; title: string; imageUrl?: string };
+diff --git a/Frontend/src/features/sidebar/ui/AnimatedChatsList.tsx b/Frontend/src/features/sidebar/ui/AnimatedChatsList.tsx
+index c6ce48f..1803437 100644
+--- a/Frontend/src/features/sidebar/ui/AnimatedChatsList.tsx
++++ b/Frontend/src/features/sidebar/ui/AnimatedChatsList.tsx
+@@ -1,7 +1,8 @@
+ import { memo, useState, useEffect } from 'react';
+ import { motion, AnimatePresence } from 'framer-motion';
+ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+-import { DialogCard } from '../../../entities/dialog/DialogCard';
++import { DialogCard } from '../../../entities';
++
+ 
+ type PrivateChat = { chatId: string; targetPersonId: string };
+ type GroupChat = { chatId: string; title: string; imageUrl?: string };
+diff --git a/Frontend/src/features/sidebar/ui/ChatsListContent.tsx b/Frontend/src/features/sidebar/ui/ChatsListContent.tsx
+index 3d6f783..2da3527 100644
+--- a/Frontend/src/features/sidebar/ui/ChatsListContent.tsx
++++ b/Frontend/src/features/sidebar/ui/ChatsListContent.tsx
+@@ -1,7 +1,7 @@
+ import { memo } from 'react';
+ import { motion, AnimatePresence } from 'framer-motion';
+ import { AnimatedChatItem } from './AnimatedChatItem';
+-import type { Chat } from './ChatList';
++import type { Chat } from '../../../entities';
+ 
+ interface ChatsListContentProps {
+   chats: Chat[];
+diff --git a/Frontend/src/features/sidebar/ui/index.ts b/Frontend/src/features/sidebar/ui/index.ts
+new file mode 100644
+index 0000000..8c4aaa8
+--- /dev/null
++++ b/Frontend/src/features/sidebar/ui/index.ts
+@@ -0,0 +1,8 @@
++export * from './AnimatedChatItem';
++export * from './AnimatedChatsList';
++export * from './ChatList';
++export * from './ChatsListContent';
++export * from './EmptyChatsState';
++export * from './SearchPanel';
++export * from './SearchToggle';
++export * from './SidebarMenu';
+\ No newline at end of file
+diff --git a/Frontend/src/features/theme/index.ts b/Frontend/src/features/theme/index.ts
+new file mode 100644
+index 0000000..5f47537
+--- /dev/null
++++ b/Frontend/src/features/theme/index.ts
+@@ -0,0 +1 @@
++export * from './model/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/theme/model/index.ts b/Frontend/src/features/theme/model/index.ts
+new file mode 100644
+index 0000000..abd5fa0
+--- /dev/null
++++ b/Frontend/src/features/theme/model/index.ts
+@@ -0,0 +1 @@
++export * from './theme';
+\ No newline at end of file
+diff --git a/Frontend/src/features/view-person-info/index.ts b/Frontend/src/features/view-person-info/index.ts
+new file mode 100644
+index 0000000..5ba6a08
+--- /dev/null
++++ b/Frontend/src/features/view-person-info/index.ts
+@@ -0,0 +1,2 @@
++export * from './ui/index';
++export * from './model/index';
+\ No newline at end of file
+diff --git a/Frontend/src/features/view-person-info/model/index.ts b/Frontend/src/features/view-person-info/model/index.ts
+new file mode 100644
+index 0000000..cefd127
+--- /dev/null
++++ b/Frontend/src/features/view-person-info/model/index.ts
+@@ -0,0 +1 @@
++export * from './view-person-store';
+\ No newline at end of file
+diff --git a/Frontend/src/features/view-person-info/ui/index.ts b/Frontend/src/features/view-person-info/ui/index.ts
+new file mode 100644
+index 0000000..d4e3f82
+--- /dev/null
++++ b/Frontend/src/features/view-person-info/ui/index.ts
+@@ -0,0 +1 @@
++export * from './PersonInfoPanel';
+\ No newline at end of file
+diff --git a/Frontend/src/widgets/chatarea/ChatArea.tsx b/Frontend/src/widgets/chatarea/ChatArea.tsx
+index a4956ba..51d8ee2 100644
+--- a/Frontend/src/widgets/chatarea/ChatArea.tsx
++++ b/Frontend/src/widgets/chatarea/ChatArea.tsx
+@@ -2,97 +2,24 @@ import { memo, useCallback, useEffect, useRef } from 'react';
+ import { useUnit } from 'effector-react';
+ import { useSearch } from '@tanstack/react-router';
+ 
+-import { MessageList, useChatMessages } from '../../entities/index';
+-import { SendMessageForm } from '../../features/send-message/ui/SendMessageForm';
+ import { PinnedMessagesPanel } from '../../features/pin-message/ui/PinnedMessagesPanel';
+ import { PersonInfoPanel } from '../../features/view-person-info/ui/PersonInfoPanel';
+ 
+ import { $chatInfo, loadChatInfo } from '../../features/chat/model/chatInfo';
+ import { openPersonInfo } from '../../features/view-person-info/model/view-person-store';
+ import { checkEmptyChatRequested } from '../../features/chat/model/emptyChatManager';
+-
+-import type { ChatInfo } from '../../features/chat/types/chat.types';
++import { ChatHeader, ChatMessages, EmptyChatState } from '../../entities';
+ 
+ interface ChatAreaProps {
+   chatId?: string;
+ }
+ 
+-interface ChatHeaderProps {
+-  chatInfo: ChatInfo;
+-  onPersonClick: (personId: string) => void;
+-}
+-
+-interface ChatMessagesProps {
+-  chatId: string;
+-  onUserInteraction: () => void;
+-}
+-
+-const ChatHeader = memo<ChatHeaderProps>(({ chatInfo, onPersonClick }) => {
+-	const handlePersonClick = useCallback(() => {
+-		onPersonClick(chatInfo.personId);
+-	}, [chatInfo.personId, onPersonClick]);
+-
+-	return (
+-		<div className="flex-shrink-0 border-b bg-gray-50 p-4">
+-			<div
+-				className="flex cursor-pointer items-center gap-2"
+-				onClick={handlePersonClick}
+-			>
+-				{chatInfo.imageUrl && (
+-					<img
+-						src={chatInfo.imageUrl}
+-						alt={chatInfo.title}
+-						className="h-10 w-10 rounded-full object-cover"
+-					/>
+-				)}
+-				<h2 className="text-lg font-semibold">{chatInfo.title}</h2>
+-			</div>
+-		</div>
+-	);
+-});
+-
+-ChatHeader.displayName = 'ChatHeader';
+-
+-const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => {
+-	const { messages, containerRef, endRef, handleScroll } = useChatMessages(chatId);
+-
+-	return (
+-		<>
+-			<div className="flex flex-1 flex-col-reverse overflow-y-auto p-4">
+-				<MessageList
+-					messages={messages}
+-					containerRef={containerRef}
+-					endRef={endRef}
+-					chatId={chatId}
+-					onScroll={handleScroll}
+-				/>
+-			</div>
+-
+-			<div className="relative flex-shrink-0 border-t bg-white p-4">
+-				<SendMessageForm
+-					chatId={chatId}
+-					onUserInteraction={onUserInteraction}
+-				/>
+-			</div>
+-		</>
+-	);
+-});
+-
+-ChatMessages.displayName = 'ChatMessages';
+-
+-const EmptyChatState = memo(() => (
+-	<div className="flex h-full items-center justify-center text-gray-500">
+-    Выберите чат
+-	</div>
+-));
+-EmptyChatState.displayName = 'EmptyChatState';
+ 
+ const ChatLoadingState = memo(() => (
+ 	<div className="flex h-full items-center justify-center text-gray-500">
+     Загрузка информации о чате...
+ 	</div>
+ ));
+-ChatLoadingState.displayName = 'ChatLoadingState';
+ 
+ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
+ 	const search = useSearch({ from: '/' });
+@@ -157,5 +84,3 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
+ 		</div>
+ 	);
+ });
+-
+-ChatArea.displayName = 'ChatArea';
+-- 
+2.51.1
+
