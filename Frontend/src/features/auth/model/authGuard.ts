@@ -4,7 +4,7 @@ import { $auth } from './auth';
 export const requireAuth = (redirectTo = '/login') => {
 	return () => {
 		const auth = $auth.getState();
-		if (!auth?.accessToken) {
+		if (!auth) {
 			throw redirect({ to: redirectTo });
 		}
 	};

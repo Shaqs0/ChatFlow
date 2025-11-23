@@ -1,57 +1,34 @@
 import { useMutation } from '@tanstack/react-query';
+import { authorizationApi, profilesApi } from '../api/authApi';
+import { setSession, setAuthData } from './auth';
+import type { ILoginInput } from '../types/login.types';
 import { getItem } from '../../../shared/storage/secureStore';
-import { loginUserWithKeys } from '../api/loginApi';
 import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
-import { setAuthData } from '../model/auth';
-import type { ILoginInput, LoginResponse } from '../types/login.types';
-import { loadRefreshToken, saveRefreshToken } from '../../../shared/storage/tokenStore';
 
-type LoginFormInput = Omit<ILoginInput, 'publicKey'>;
-
-export const useLoginMutation = () => {
-	return useMutation<LoginResponse, Error, LoginFormInput>({
-		mutationFn: async (data) => {
-			let publicKey = await getItem<string>(`publicKey:${data.login}`);
-
+export function useLoginMutation() {
+	return useMutation({
+		mutationFn: async (formData: ILoginInput) => {
+			let publicKey = await getItem<string>(`publicKey:${formData.login}`);
 			if (!publicKey) {
 				console.warn('Ключи не найдены, создаём новые…');
-				await createAndStoreKeys(data.login, data.password);
-				publicKey = await getItem<string>(`publicKey:${data.login}`);
+				await createAndStoreKeys(formData.login, formData.password);
+				publicKey = await getItem<string>(`publicKey:${formData.login}`);
 				if (!publicKey) {
 					throw new Error('Не удалось создать публичный ключ');
 				}
 			}
-
-			return loginUserWithKeys({
-				login: data.login,
-				password: data.password,
-				publicKey,
-			});
-		},
-
-		onSuccess: async (response) => {
-			console.log('🔑 Login response:', response);
-
-			const { data } = response;
-			console.log('📦 Refresh from backend:', data.refreshToken);
-
-			setAuthData({
-				personId: data.personId,
-				deviceId: data.deviceId,
-				accessToken: data.accessToken,
-				refreshToken: data.refreshToken,
-				accessExpiresAt: data['access-expires-at'],
+			const session = await authorizationApi({
+				login: formData.login,
+				password: formData.password,
+				publicKey
 			});
 
-			await saveRefreshToken(data.refreshToken);
+			setSession(session);
 
-			const check = await loadRefreshToken();
-			console.log('✅ Проверка сохранения:', check);
-		},
+			const profile = await profilesApi();
+			setAuthData(profile);
 
-
-		onError: (error) => {
-			console.error('❌ Ошибка входа:', error.message);
+			return { session, profile };
 		},
 	});
-};
+}

@@ -9,16 +9,17 @@ export function Switch() {
 	return (
 		<div
 			onClick={toggle}
-			className={`relative w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors
-        ${isOn ? 'bg-blue-500' : 'bg-gray-300'}`}
+			className={`relative flex h-4 w-11 cursor-pointer items-center rounded-full p-1 transition-colors
+        ${isOn ? 'bg-[#cecece]' : 'bg-blue-500 '}`}
 		>
 			<motion.div
 				layout
 				transition={{ type: 'spring', stiffness: 500, damping: 30 }}
 				whileTap={{ scale: 0.9 }}  
-				className="w-4 h-4 bg-white rounded-full shadow-md"
+				className={`h-6 w-6 rounded-full shadow-md
+					 ${isOn ? 'bg-blue-500' : 'bg-[#cecece]'}`}
 				animate={{
-					x: isOn ? 20 : 0,        
+					x: isOn ? 15 : -10,        
 				}}
 			/>
 		</div>

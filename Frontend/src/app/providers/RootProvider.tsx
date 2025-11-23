@@ -1,11 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './QueryClient';
+import { AppRouterProvider } from './router';
+import { WebSocketProvider } from '../../shared/providers/WebSocketProvider';
 
-
-export function RootProvider({ children }: { children: React.ReactNode }) {
+export function RootProvider() {
 	return (
 		<QueryClientProvider client={queryClient}>
-			{children}
+			<WebSocketProvider>
+				<AppRouterProvider />
+			</WebSocketProvider>
 		</QueryClientProvider>
 	);
 }
+
