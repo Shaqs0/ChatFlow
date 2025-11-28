@@ -80,6 +80,10 @@ public class ChatRepository: IChatRepository
                     PersonId = otherPersonId,
                     Role = Roles.User
                 }
+            },
+            HiddenForUsers = new List<string>
+            {
+                otherPersonId
             }
         };
 
