@@ -26,6 +26,7 @@ using Serilog.Events;
 using Serilog.Sinks.Elasticsearch;
 using StackExchange.Redis;
 using ServerVersion = Microsoft.EntityFrameworkCore.ServerVersion;
+using ChatFlow.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 await builder.Configuration.AddVaultSecrets();
@@ -180,7 +181,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.Configure<CookiePolicyOptions>(options =>
 {
-    options.CheckConsentNeeded = context => false;
+    options.CheckConsentNeeded = _ => false;
     options.MinimumSameSitePolicy = SameSiteMode.None;
 });
 
@@ -263,7 +264,6 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Conn
 string? connectionString = builder.Configuration["MySql"];
 builder.Services.AddDbContext<ApplicationContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-
 var app = builder.Build();
 
 app.UseMiddleware<RequestIdMiddleware>();
@@ -276,8 +276,14 @@ if (app.Environment.IsDevelopment())
     app.UseDeveloperExceptionPage();
 
 app.UseWebSockets();
-
 app.UseStatusCodePages();
+
+// --- Swagger с Basic Auth ---
+app.UseSwaggerBasicAuth(
+    username: builder.Configuration["Swagger:UserName"]!,
+    password: builder.Configuration["Swagger:Password"]!
+);
+
 app.UseSwagger(c =>
 {
     c.RouteTemplate = "swagger/{documentName}/swagger.json";
@@ -297,49 +303,15 @@ app.UseSwaggerUI(options =>
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Метрики Prometheus с Basic Auth
+app.UseMetricsBasicAuth(
+    username: builder.Configuration["Metrics:UserName"]!,
+    password: builder.Configuration["Metrics:Password"]!
+);
+
 app.UseHttpMetrics();
 app.MapControllers();
-
-// Настройка метриков
-app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/metrics"), appBuilder =>
-{
-    appBuilder.Use(async (context, next) =>
-    {
-        var username = builder.Configuration["Metrics:UserName"];
-        var password = builder.Configuration["Metrics:Password"];
-        
-        var headers = context.Request.Headers;
-        if (!headers.ContainsKey("Authorization"))
-        {
-            context.Response.Headers["WWW-Authenticate"] = "Basic";
-            context.Response.StatusCode = 401;
-            await context.Response.WriteAsync("Unauthorized");
-            return;
-        }
-
-        var authHeader = headers["Authorization"].ToString();
-        var encodedUsernamePassword = authHeader.Substring("Basic ".Length).Trim();
-        var decodedBytes = Convert.FromBase64String(encodedUsernamePassword);
-        var decoded = System.Text.Encoding.UTF8.GetString(decodedBytes);
-        var parts = decoded.Split(':');
-        
-        if (parts.Length != 2 || parts[0] != username || parts[1] != password)
-        {
-            context.Response.StatusCode = 403;
-            await context.Response.WriteAsync("Forbidden");
-            return;
-        }
-        
-        await next(context);
-    });
-    
-    appBuilder.UseRouting();
-    appBuilder.UseAuthorization();
-    appBuilder.UseEndpoints(endpoints =>
-    {
-        endpoints.MapMetrics();
-    });
-});
 
 app.MapGet("/", () => "Hello World!");
 
