@@ -27,7 +27,8 @@ apply-migrations-job:
     - export Vault__Address=$VAULT_ADDR
     - export Vault__RoleId=$VAULT_ROLE_ID
     - export Vault__SecretId=$VAULT_SECRET_ID
-    - dotnet tool install --global dotnet-ef
+    - dotnet new tool-manifest
+    - dotnet tool install dotnet-ef --version 8.0.0
     - export PATH="$PATH:/root/.dotnet/tools"
     - cd Backend/ChatFlow
     - dotnet ef database update --project Infrastructure --startup-project Api
