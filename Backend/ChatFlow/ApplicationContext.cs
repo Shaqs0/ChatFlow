@@ -50,21 +50,14 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
     public ApplicationContext CreateDbContext(string[] args)
     {
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
+        
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationContext>();
         var builder = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddEnvironmentVariables(); // на всякий случай
-
-        if (environment == "Development")
-        {
-            builder.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-                .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true);
-        }
-        else
-        {
-            var vaultSecrets = VaultConfigurationExtensions.GetVaultSecretsSync();
-            builder.AddInMemoryCollection(vaultSecrets);
-        }
+        
+        builder.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+            .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true);
 
         var configuration = builder.Build();
         var connectionString = configuration["MySql-Migration"];
