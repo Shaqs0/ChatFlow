@@ -2,8 +2,8 @@ image: docker:24.0.7
 
 stages:
   - build
-  - deploy
   - migrate
+  - deploy
 
 # ──────── BUILD JOBS ────────
 
