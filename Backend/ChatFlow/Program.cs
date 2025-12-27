@@ -29,7 +29,19 @@ using ServerVersion = Microsoft.EntityFrameworkCore.ServerVersion;
 using ChatFlow.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-await builder.Configuration.AddVaultSecrets();
+
+var env = builder.Environment.EnvironmentName;
+
+if (!builder.Environment.IsDevelopment())
+    await builder.Configuration.AddVaultSecrets();
+else
+{
+    builder.Configuration
+        .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+        .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables();
+    Console.WriteLine("Использование локальных конфигураций");
+}
 
 // Настройка логирования
 var uri = builder.Configuration["ElasticSearch:Uri"];
