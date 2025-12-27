@@ -27,6 +27,25 @@ public static class VaultConfigurationExtensions
 
         return builder;
     }
+    
+    public static IDictionary<string, string> GetVaultSecretsSync()
+    {
+        var address = Environment.GetEnvironmentVariable("Vault__Address")!;
+        var roleId = Environment.GetEnvironmentVariable("Vault__RoleId")!;
+        var secretId = Environment.GetEnvironmentVariable("Vault__SecretId")!;
+
+        var authMethod = new AppRoleAuthMethodInfo(roleId, secretId);
+        var vaultClientSettings = new VaultClientSettings(address, authMethod);
+        var client = new VaultClient(vaultClientSettings);
+        
+        var secret = client.V1.Secrets.KeyValue.V2.ReadSecretAsync("ChatFlow", mountPoint: "kv")
+            .GetAwaiter().GetResult();
+
+        var dict = new Dictionary<string, string>();
+        FlattenJsonElement(secret.Data.Data, "", dict);
+
+        return dict;
+    }
 
     private static void FlattenJsonElement(IDictionary<string, object> data, string parentKey,
         IDictionary<string, string> result)

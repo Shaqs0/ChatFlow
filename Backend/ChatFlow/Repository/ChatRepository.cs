@@ -85,6 +85,7 @@ public class ChatRepository: IChatRepository
             {
                 otherPersonId
             }
+            
         };
 
         await _chatCollections.InsertOneAsync(chat);
