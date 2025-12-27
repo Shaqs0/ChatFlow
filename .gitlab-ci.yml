@@ -21,6 +21,8 @@ build-chatflow-service-job:
 apply-migrations-job:
   stage: migrate
   image: mcr.microsoft.com/dotnet/sdk:8.0
+  tags:
+    - chatFlow
   script:
     - export Vault__Address=$VAULT_ADDR
     - export Vault__RoleId=$VAULT_ROLE_ID
