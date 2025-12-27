@@ -20,7 +20,7 @@ build-chatflow-service-job:
       
 apply-migrations-job:
   stage: migrate
-  image: mcr.microsoft.com/dotnet/sdk:8.0
+  image: mcr.microsoft.com/dotnet/sdk:9.0
   tags:
     - chatFlow
   script:
@@ -28,10 +28,12 @@ apply-migrations-job:
     - export Vault__RoleId=$VAULT_ROLE_ID
     - export Vault__SecretId=$VAULT_SECRET_ID
     - dotnet new tool-manifest
-    - dotnet tool install dotnet-ef --version 8.0.0
+    - dotnet tool install dotnet-ef --version 9.0.0
     - export PATH="$PATH:/root/.dotnet/tools"
     - cd Backend/ChatFlow
-    - dotnet ef database update --project Infrastructure --startup-project Api
+    - dotnet restore
+    - dotnet build --no-restore
+    - dotnet ef database update
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "development/dev"'
 
