@@ -31,6 +31,8 @@ apply-migrations-job:
     - dotnet tool install dotnet-ef --version 8.0.0
     - export PATH="$PATH:/root/.dotnet/tools"
     - cd Backend/ChatFlow
+    - dotnet restore
+    - dotnet build --no-restore
     - dotnet ef database update
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "development/dev"'
