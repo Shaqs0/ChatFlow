@@ -1,3 +1,4 @@
+using ChatFlow.Configuration;
 using ChatFlow.Models.DB;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -48,14 +49,25 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
 {
     public ApplicationContext CreateDbContext(string[] args)
     {
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationContext>();
-
-        var configuration = new ConfigurationBuilder()
+        var builder = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
-            .AddJsonFile("appsettings.json")
-            .Build();
+            .AddEnvironmentVariables(); // на всякий случай
 
-        var connectionString = configuration["MySql"];
+        if (environment == "Development")
+        {
+            builder.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+                .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true);
+        }
+        else
+        {
+            var vaultSecrets = VaultConfigurationExtensions.GetVaultSecretsSync();
+            builder.AddInMemoryCollection(vaultSecrets);
+        }
+
+        var configuration = builder.Build();
+        var connectionString = configuration["MySql-Migration"];
         optionsBuilder.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
 
         return new ApplicationContext(optionsBuilder.Options);
