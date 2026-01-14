@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { useSearch } from '@tanstack/react-router';
-import { sendMessage } from '../model/sendMessageFx';
-import { editMessage } from '../../edit-message/model/editMessageFx';
-import { $editingMessage, cancelEditing, finishEditing } from '../../edit-message/model/editing';
+import { sendMessage } from '@/features/send-message/model/sendMessageFx';
+import { editMessage } from '@/features/edit-message/model/editMessageFx';
+import { $editingMessage, cancelEditing, finishEditing } from '@/features/edit-message/model/editing';
 
 export function ChatInput({ senderId }: { senderId: string }) {
 	const [text, setText] = useState('');

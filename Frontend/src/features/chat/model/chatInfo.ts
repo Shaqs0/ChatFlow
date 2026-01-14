@@ -1,8 +1,8 @@
 import { createEffect, createEvent, createStore, sample } from 'effector';
-import { api } from '../../../shared/api/baseQuery';
-import type { ChatInfo, ChatInfoResponse } from '../types/chat.types';
-import { checkEmptyChatRequested } from './emptyChatManager';
-import { router } from '../../../app/providers/router.instance';
+import { api } from '@/shared/api/baseQuery';
+import type { ChatInfo, ChatInfoResponse } from '@/features/chat/types/chat.types';
+import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
+import { router } from '@/app/providers/router.instance';
 
 export const fetchChatInfoFx = createEffect(async (chatId: string) => {
 	try {

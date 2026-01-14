@@ -1,2 +1,2 @@
-export * from './ChatInput';
-export * from './SendMessageForm';
+export * from '@/features/send-message/ui/ChatInput';
+export * from '@/features/send-message/ui/SendMessageForm';

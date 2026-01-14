@@ -1,1 +1,1 @@
-export * from './model/index';
+export * from '@/features/theme/model/index';

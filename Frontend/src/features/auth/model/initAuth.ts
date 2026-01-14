@@ -1,5 +1,5 @@
-import { profilesApi } from '../api/authApi';
-import { setAuthData, clearAuthData } from './auth';
+import { profilesApi } from '@/features/auth/api/authApi';
+import { setAuthData, clearAuthData } from '@/features/auth/model/auth';
 
 export async function initAuth() {
 	try {

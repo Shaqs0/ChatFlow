@@ -1,1 +1,1 @@
-export * from './openChatFX';
+export * from '@/features/openChat/model/openChatFX';

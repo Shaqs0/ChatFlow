@@ -1,1 +1,1 @@
-export * from './view-person-store';
+export * from '@/features/view-person-info/model/view-person-store';

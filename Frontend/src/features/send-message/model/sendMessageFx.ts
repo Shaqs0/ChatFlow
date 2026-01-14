@@ -1,11 +1,11 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { addMessage, updateMessage, replaceMessageId } from '../../../entities/message/model/store';
+import { addMessage, updateMessage, replaceMessageId } from '@/entities/message/model/store';
 import { nanoid } from 'nanoid';
-import { sendChatMessage } from '../../../shared/api/chat';
-import { $chatInfo } from '../../chat/model/chatInfo';
-import { $session } from '../../auth/model/auth';
-import { $editingMessage, startEditing } from '../../edit-message/model/editing';
-import type { Message } from '../../../entities/message/types/message.types';
+import { sendChatMessage } from '@/shared/api/chat';
+import { $chatInfo } from '@/features/chat/model/chatInfo';
+import { $session } from '@/features/auth/model/auth';
+import { $editingMessage, startEditing } from '@/features/edit-message/model/editing';
+import type { Message } from '@/entities/message/types/message.types';
 
 export const sendMessage = createEvent<{ text: string }>();
 

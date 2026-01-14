@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { $session } from '../../../features/auth/model/auth';
-import { startEditing } from '../../../features/edit-message/model/editing';
-import { deleteMessageFx } from '../../../features/delete-message/model/deleteMessageFx';
-import { $chatInfo } from '../../../features/chat/model/chatInfo';
-import { MessageContextMenu } from './MessageContextMenu';
-import type { Message } from '../types/message.types';
+import { $session } from '@/features/auth/model/auth';
+import { startEditing } from '@/features/edit-message/model/editing';
+import { deleteMessageFx } from '@/features/delete-message/model/deleteMessageFx';
+import { $chatInfo } from '@/features/chat/model/chatInfo';
+import { MessageContextMenu } from '@/entities/message/ui/MessageContextMenu';
+import type { Message } from '@/entities/message/types/message.types';
 
 type Props = Message & { chatId: string };
 

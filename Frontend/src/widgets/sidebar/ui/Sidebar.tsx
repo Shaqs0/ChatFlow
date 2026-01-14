@@ -1,13 +1,13 @@
-import { sidebarToggled } from '../../../features/sidebar/model/sidebar';
-import { ChatsList } from '../../../features/sidebar/ui/ChatList';
-import { SearchPanel } from '../../../features/sidebar/ui/SearchPanel';
-import { SearchToggle } from '../../../features/sidebar/ui/SearchToggle';
-import { SidebarMenu } from '../../../features/sidebar/ui/SidebarMenu';
-import { api } from '../../../shared/api/baseQuery';
-import { BurgerMenu, Logo } from '../../../shared/assets';
+import { sidebarToggled } from '@/features/sidebar/model/sidebar';
+import { ChatsList } from '@/features/sidebar/ui/ChatList';
+import { SearchPanel } from '@/features/sidebar/ui/SearchPanel';
+import { SearchToggle } from '@/features/sidebar/ui/SearchToggle';
+import { SidebarMenu } from '@/features/sidebar/ui/SidebarMenu';
+import { api } from '@/shared/api/baseQuery';
+import { BurgerMenu, Logo } from '@/shared/assets';
 import { useUnit } from 'effector-react';
-import { $chatsLoading } from '../../../entities/chat/model/store';
-import { LoadingIndicator } from '../../../shared/ui/LoadingIndicator/LoadingIndicator';
+import { $chatsLoading } from '@/entities/chat/model/store';
+import { LoadingIndicator } from '@/shared/ui/LoadingIndicator/LoadingIndicator';
 
 export function Sidebar() {
 	const [toggle, chatsLoading] = useUnit([sidebarToggled, $chatsLoading]);

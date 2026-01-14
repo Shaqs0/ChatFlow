@@ -1,1 +1,1 @@
-export * from './ChannelCard';
+export * from '@/entities/channel/ui/ChannelCard';

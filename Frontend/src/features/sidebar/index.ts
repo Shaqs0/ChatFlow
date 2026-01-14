@@ -1,2 +1,2 @@
-export * from './model/index';
-export * from './ui/index';
+export * from '@/features/sidebar/model/index';
+export * from '@/features/sidebar/ui/index';

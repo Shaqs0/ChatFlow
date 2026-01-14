@@ -1,1 +1,1 @@
-export * from './sidebar';
+export * from '@/features/sidebar/model/sidebar';

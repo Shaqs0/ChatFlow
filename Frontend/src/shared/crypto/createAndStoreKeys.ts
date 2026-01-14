@@ -1,5 +1,5 @@
-import { putItem } from '../storage/secureStore';
-import { generateKeyPairSPKI, exportPrivateKeyRaw, encryptWithPassword } from './webcrypto';
+import { putItem } from '@/shared/storage/secureStore';
+import { generateKeyPairSPKI, exportPrivateKeyRaw, encryptWithPassword } from '@/shared/crypto/webcrypto';
 
 export async function createAndStoreKeys(login: string, password: string) {
 	const { publicKeySPKI, privateKey } = await generateKeyPairSPKI();

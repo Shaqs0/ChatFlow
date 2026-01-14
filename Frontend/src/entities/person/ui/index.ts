@@ -1,1 +1,1 @@
-export * from './PersonCard';
+export * from '@/entities/person/ui/PersonCard';

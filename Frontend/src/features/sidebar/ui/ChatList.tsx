@@ -1,11 +1,11 @@
 import { useUnit } from 'effector-react';
-import { $chats, chatsRefreshed, $chatsLoading } from '../../../entities/chat/model/store';
+import { $chats, chatsRefreshed, $chatsLoading } from '@/entities/chat/model/store';
 import { useEffect, useState  } from 'react';
-import { ChatContextMenu } from '../../chat/ui/ChatContextMenu';
+import { ChatContextMenu } from '@/features/chat/ui/ChatContextMenu';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChatSkeletonList } from '../../../shared/ui/ChatSkeleton/ChatSkeleton';
-import { AnimatedChatsList } from './AnimatedChatsList';
-import { EmptyChatsState } from './EmptyChatsState';
+import { ChatSkeletonList } from '@/shared/ui/ChatSkeleton/ChatSkeleton';
+import { AnimatedChatsList } from '@/features/sidebar/ui/AnimatedChatsList';
+import { EmptyChatsState } from '@/features/sidebar/ui/EmptyChatsState';
 
 export function ChatsList() {
 	const [chats, loading] = useUnit([$chats, $chatsLoading]);

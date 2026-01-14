@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useUnit } from 'effector-react';
-import { editMessage } from '../model/editMessageFx';
+import { editMessage } from '@/features/edit-message/model/editMessageFx';
 
 interface EditMessageFormProps {
   chatId: string;

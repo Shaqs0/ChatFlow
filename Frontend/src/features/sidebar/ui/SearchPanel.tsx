@@ -6,10 +6,10 @@ import {
 	$query,
 	queryChanged,
 	searchSidebarClosed,
-} from '../model/sidebar';
-import { GroupCard, ChannelCard } from '../../../entities';
-import { useSearchResults } from '../../search/model/search';
-import { UserCardWithOpenChat } from '../../openChat/ui/UserCardWithOpenChat';
+} from '@/features/sidebar/model/sidebar';
+import { GroupCard, ChannelCard } from '@/entities';
+import { useSearchResults } from '@/features/search/model/search';
+import { UserCardWithOpenChat } from '@/features/openChat/ui/UserCardWithOpenChat';
 
 type Filter = 'user' | 'group' | 'channel';
 

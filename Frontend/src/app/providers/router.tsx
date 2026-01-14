@@ -1,5 +1,5 @@
 import { RouterProvider } from '@tanstack/react-router';
-import { router } from './router.instance';
+import { router } from '@/app/providers/router.instance';
 
 
 export function AppRouterProvider() {

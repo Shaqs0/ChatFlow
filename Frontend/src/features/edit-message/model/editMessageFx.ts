@@ -1,7 +1,7 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { editMessageApi } from '../api/editMessageApi';
-import { updateMessage } from '../../../entities/message/model/store';
-import type { Message } from '../../../entities/message/types/message.types';
+import { editMessageApi } from '@/features/edit-message/api/editMessageApi';
+import { updateMessage } from '@/entities/message/model/store';
+import type { Message } from '@/entities/message/types/message.types';
 
 export const editMessage = createEvent<{ chatId: string; messageId: string; text: string }>();
 

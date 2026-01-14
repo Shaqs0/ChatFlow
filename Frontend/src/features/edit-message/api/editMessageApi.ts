@@ -1,5 +1,5 @@
-import { api } from '../../../shared/api/baseQuery';
-import type { Message } from '../../../entities/message/types/message.types';
+import { api } from '@/shared/api/baseQuery';
+import type { Message } from '@/entities/message/types/message.types';
 
 export async function editMessageApi(params: {
   chatId: string;

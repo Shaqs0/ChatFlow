@@ -1,2 +1,2 @@
-export * from './api/index';
-export * from './model/index';
+export * from '@/features/delete-message/api/index';
+export * from '@/features/delete-message/model/index';

@@ -1,5 +1,5 @@
-import type { FetchMessagesResponse, MessagesResponse, SendMessageRequest } from '../../entities/message/types/message.types';
-import { api } from './baseQuery';
+import type { FetchMessagesResponse, MessagesResponse, SendMessageRequest } from '@/entities/message/types/message.types';
+import { api } from '@/shared/api/baseQuery';
 
 export async function getChats() {
 	const res = await api.get('/chats');

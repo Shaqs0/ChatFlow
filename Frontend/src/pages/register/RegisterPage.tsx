@@ -1,5 +1,5 @@
-import { RegisterForm } from '../../features/auth/ui/RegisterForm/RegisterForm';
-import { Logo } from '../../shared/assets';
+import { RegisterForm } from '@/features/auth/ui/RegisterForm/RegisterForm';
+import { Logo } from '@/shared/assets';
 
 export default function RegisterPage() {
 	return (

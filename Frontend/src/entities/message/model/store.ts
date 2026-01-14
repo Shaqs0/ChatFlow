@@ -1,5 +1,5 @@
 import { createStore, createEvent } from 'effector';
-import type { Message } from '../types/message.types';
+import type { Message } from '@/entities/message/types/message.types';
 
 export const setMessages = createEvent<Message[]>();
 export const prependMessages = createEvent<Message[]>(); 

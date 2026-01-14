@@ -1,5 +1,5 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
-import { api } from '../../../shared/api/baseQuery';
+import { api } from '@/shared/api/baseQuery';
 
 export interface Chat {
   chatId: string;

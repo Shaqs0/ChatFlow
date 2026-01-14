@@ -1,2 +1,2 @@
-export * from './store';
-export * from './usePerson';
+export * from '@/entities/person/model/store';
+export * from '@/entities/person/model/usePerson';

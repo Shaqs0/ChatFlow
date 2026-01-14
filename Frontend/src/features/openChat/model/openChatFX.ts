@@ -1,7 +1,7 @@
 import { createEffect } from 'effector';
-import { router } from '../../../app/providers/router.instance';
-import { createChat, getChats } from '../../../shared/api/chat';
-import { chatsRefreshed } from '../../../entities/chat/model/store';
+import { router } from '@/app/providers/router.instance';
+import { createChat, getChats } from '@/shared/api/chat';
+import { chatsRefreshed } from '@/entities/chat/model/store';
 
 export const openChatFx = createEffect<{ personId: string }, void>(async ({ personId }) => {
 	const chatsResponse = await getChats();

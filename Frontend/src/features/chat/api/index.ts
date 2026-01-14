@@ -1,1 +1,1 @@
-export * from './deleteChatApi'
+export * from '@/features/chat/api/deleteChatApi'

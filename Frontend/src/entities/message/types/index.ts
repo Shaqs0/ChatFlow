@@ -1,1 +1,1 @@
-export * from './message.types';
+export * from '@/entities/message/types/message.types';

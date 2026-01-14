@@ -1,5 +1,5 @@
-import { openChatFx } from '../../../features/openChat/model/openChatFX';
-import type { UserCardProps } from '../model/userTypes';
+import { openChatFx } from '@/features/openChat/model/openChatFX';
+import type { UserCardProps } from '@/entities/user/model/userTypes';
 
 export function UserCard({ avatar, name, username, personId }: UserCardProps) {
 	return (

@@ -1,5 +1,5 @@
-import { api } from '../../../shared/api/baseQuery';
-import type { SearchResponse } from './search';
+import { api } from '@/shared/api/baseQuery';
+import type { SearchResponse } from '@/entities/search/api/search';
 
 
 export async function searchRequest(query: string) {

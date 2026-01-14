@@ -1,4 +1,4 @@
-import { api } from '../../../shared/api/baseQuery';
+import { api } from '@/shared/api/baseQuery';
 
 export async function pinMessage(chatId: string, messageId: string) {
 	try {

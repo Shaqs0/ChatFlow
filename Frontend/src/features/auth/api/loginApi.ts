@@ -1,7 +1,7 @@
-import { api } from '../../../shared/api/baseQuery';
-import type { LoginRequest, LoginResponse, ILoginInput } from '../types/login.types';
-import { generateKeyPairSPKI } from '../../../shared/crypto/webcrypto';
-import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
+import { api } from '@/shared/api/baseQuery';
+import type { LoginRequest, LoginResponse, ILoginInput } from '@/features/auth/types/login.types';
+import { generateKeyPairSPKI } from '@/shared/crypto/webcrypto';
+import { createAndStoreKeys } from '@/shared/crypto/createAndStoreKeys';
 
 export const loginUser = async (data: LoginRequest): Promise<LoginResponse> => {
 	await createAndStoreKeys(data.login, data.password);

@@ -1,2 +1,2 @@
-export * from './editMessageFx';
-export * from './editing';
+export * from '@/features/edit-message/model/editMessageFx';
+export * from '@/features/edit-message/model/editing';

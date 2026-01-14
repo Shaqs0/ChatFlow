@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useUnit } from 'effector-react';
-import { connectWs, disconnectWs, $ws } from '../../shared/lib/ws';
+import { connectWs, disconnectWs, $ws } from '@/shared/lib/ws';
 
 interface UseWebSocketReturn {
   isConnected: boolean;

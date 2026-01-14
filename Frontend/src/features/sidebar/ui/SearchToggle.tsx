@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUnit } from 'effector-react';
-import { CloseIcon, SearchIcon } from '../../../shared/assets';
-import { $isSearchSidebarOpen, searchSidebarToggled } from '../model/sidebar';
+import { CloseIcon, SearchIcon } from '@/shared/assets';
+import { $isSearchSidebarOpen, searchSidebarToggled } from '@/features/sidebar/model/sidebar';
 
 export function SearchToggle() {
 	const [isOpen, toggle] = useUnit([$isSearchSidebarOpen, searchSidebarToggled]);

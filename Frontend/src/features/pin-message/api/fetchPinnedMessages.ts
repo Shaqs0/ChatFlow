@@ -1,4 +1,4 @@
-import { api } from '../../../shared/api/baseQuery';
+import { api } from '@/shared/api/baseQuery';
 
 export interface PinnedMessage {
   messageId: string;

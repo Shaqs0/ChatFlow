@@ -1,1 +1,1 @@
-export * from './PersonInfoPanel';
+export * from '@/features/view-person-info/ui/PersonInfoPanel';

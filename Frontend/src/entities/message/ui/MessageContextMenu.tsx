@@ -1,8 +1,8 @@
 import { useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUnit } from 'effector-react';
-import { pinMessageFx } from '../../../features/pin-message/model/pinMessageFx';
-import { $chatInfo } from '../../../features/chat/model/chatInfo';
+import { pinMessageFx } from '@/features/pin-message/model/pinMessageFx';
+import { $chatInfo } from '@/features/chat/model/chatInfo';
 
 type MessageContextMenuProps = {
 	messageId: string;

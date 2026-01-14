@@ -1,1 +1,1 @@
-export * from './ChatContextMenu';
+export * from '@/features/chat/ui/ChatContextMenu';

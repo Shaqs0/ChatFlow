@@ -1,4 +1,4 @@
-import { usePerson } from '../../person';
+import { usePerson } from '@/entities/person';
 
 export function DialogCard({ personId }: { personId: string }) {
 	const person = usePerson(personId);

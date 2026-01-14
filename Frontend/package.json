@@ -21,6 +21,7 @@
     "effector-storage": "^7.1.0",
     "eslint-plugin-better-tailwindcss": "^3.7.5",
     "framer-motion": "^12.23.12",
+    "nanoid": "^5.1.6",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.61.1",

@@ -1,1 +1,1 @@
-export * from './userTypes';
+export * from '@/entities/user/model/userTypes';

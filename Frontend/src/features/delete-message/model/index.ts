@@ -1,1 +1,1 @@
-export * from './deleteMessageFx';
+export * from '@/features/delete-message/model/deleteMessageFx';

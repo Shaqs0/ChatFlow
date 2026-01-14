@@ -1,1 +1,1 @@
-export * from './UserCardWithOpenChat';
+export * from '@/features/openChat/ui/UserCardWithOpenChat';

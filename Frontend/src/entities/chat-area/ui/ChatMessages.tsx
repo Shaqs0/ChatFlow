@@ -1,6 +1,6 @@
 import { memo } from 'react';
-import { MessageList, useChatMessages } from '../../message';
-import { SendMessageForm } from '../../../features';
+import { MessageList, useChatMessages } from '@/entities/message';
+import { SendMessageForm } from '@/features';
 
 interface ChatMessagesProps {
   chatId: string;

@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Link } from '@tanstack/react-router';
-import { DialogCard } from '../../../entities';
+import { DialogCard } from '@/entities';
 
 type PrivateChat = { chatId: string; targetPersonId: string };
 type GroupChat = { chatId: string; title: string; imageUrl?: string };

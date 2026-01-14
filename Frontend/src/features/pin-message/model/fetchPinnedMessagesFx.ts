@@ -1,6 +1,6 @@
 import { createEffect } from 'effector';
-import { fetchPinnedMessages } from '../api/fetchPinnedMessages';
-import type { PinnedMessagesResponse } from '../api/fetchPinnedMessages';
+import { fetchPinnedMessages } from '@/features/pin-message/api/fetchPinnedMessages';
+import type { PinnedMessagesResponse } from '@/features/pin-message/api/fetchPinnedMessages';
 
 export const fetchPinnedMessagesFx = createEffect<
   { chatId: string },

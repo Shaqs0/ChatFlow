@@ -1,4 +1,4 @@
-import { api } from '../../../shared/api/baseQuery';
+import { api } from '@/shared/api/baseQuery';
 
 export async function deleteMessageApi(chatId: string, messageId: string) {
 	const res = await api.delete(`/chats/${chatId}/messages/${messageId}`);

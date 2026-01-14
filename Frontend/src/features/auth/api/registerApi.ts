@@ -1,6 +1,6 @@
-import { api } from '../../../shared/api/baseQuery';
-import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
-import type { RegistrationRequest, RegistrationResponse } from '../types/register.types';
+import { api } from '@/shared/api/baseQuery';
+import { createAndStoreKeys } from '@/shared/crypto/createAndStoreKeys';
+import type { RegistrationRequest, RegistrationResponse } from '@/features/auth/types/register.types';
 
 export const registerUser = async (
 	data: RegistrationRequest

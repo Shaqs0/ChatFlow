@@ -1,1 +1,1 @@
-export * from './chat.types';
+export * from '@/features/chat/types/chat.types';

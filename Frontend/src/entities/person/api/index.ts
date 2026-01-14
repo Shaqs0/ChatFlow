@@ -1,1 +1,1 @@
-export * from './personApi';
+export * from '@/entities/person/api/personApi';

@@ -1,7 +1,7 @@
 import { useUnit } from 'effector-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePerson } from '../../../entities/person/model/usePerson';
-import { closePersonInfo, $openedPersonId } from '../model/view-person-store';
+import { usePerson } from '@/entities/person/model/usePerson';
+import { closePersonInfo, $openedPersonId } from '@/features/view-person-info/model/view-person-store';
 
 export function PersonInfoPanel() {
 	const [personId, close] = useUnit([$openedPersonId, closePersonInfo]);

@@ -1,1 +1,1 @@
-export * from './PinnedMessagesPanel';
+export * from '@/features/pin-message/ui/PinnedMessagesPanel';

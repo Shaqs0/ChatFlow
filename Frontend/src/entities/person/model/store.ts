@@ -1,6 +1,6 @@
 import { createStore } from 'effector';
-import type { PersonSummary } from '../types/person.types';
-import { fetchPersonSummaryFx } from '../api/personApi';
+import type { PersonSummary } from '@/entities/person/types/person.types';
+import { fetchPersonSummaryFx } from '@/entities/person/api/personApi';
 
 type PersonMap = Record<string, PersonSummary>;
 

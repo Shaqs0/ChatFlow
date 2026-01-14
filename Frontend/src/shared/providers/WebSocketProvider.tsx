@@ -1,4 +1,4 @@
-import { useWebSocket } from '../lib/useWebSocket';
+import { useWebSocket } from '@/shared/lib/useWebSocket';
 
 interface WebSocketProviderProps {
   children: React.ReactNode;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { deleteChatForMeRequested, deleteChatForAllRequested } from '../../../features/chat/model/deleteChatFx';
+import { deleteChatForMeRequested, deleteChatForAllRequested } from '@/features/chat/model/deleteChatFx';
 
 interface ChatContextMenuProps {
   chatId: string;

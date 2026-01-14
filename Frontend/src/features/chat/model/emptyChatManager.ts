@@ -1,7 +1,7 @@
 import { createEffect, createEvent, sample, createStore } from 'effector';
-import { api } from '../../../shared/api/baseQuery';
-import { clearChatHistoryRequested } from './deleteChatFx';
-import { $messages } from '../../../entities/message/model/store';
+import { api } from '@/shared/api/baseQuery';
+import { clearChatHistoryRequested } from '@/features/chat/model/deleteChatFx';
+import { $messages } from '@/entities/message/model/store';
 
 export interface EmptyChatCheckParams {
   chatId: string;

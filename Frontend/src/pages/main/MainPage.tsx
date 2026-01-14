@@ -1,7 +1,7 @@
-import { Sidebar } from '../../widgets/sidebar/ui/Sidebar';
-import { ChatArea } from '../../widgets/chatarea/ChatArea';
+import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
+import { ChatArea } from '@/widgets/chatarea/ChatArea';
 import { useSearch } from '@tanstack/react-router';
-import { fetchChatInfoFx } from '../../features/chat/model/chatInfo';
+import { fetchChatInfoFx } from '@/features/chat/model/chatInfo';
 
 export function MainPage() {
 	const search = useSearch({ from: '/' });

@@ -1,8 +1,8 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
-import { addMessage, updateMessage, replaceMessageId, $messages } from '../../entities/message/model/store';
-import { chatsRefreshed } from '../../entities/chat/model/store';
-import { router } from '../../app/providers/router.instance';
-import { $editingMessage, startEditing } from '../../features/edit-message/model/editing';
+import { addMessage, updateMessage, replaceMessageId, $messages } from '@/entities/message/model/store';
+import { chatsRefreshed } from '@/entities/chat/model/store';
+import { router } from '@/app/providers/router.instance';
+import { $editingMessage, startEditing } from '@/features/edit-message/model/editing';
 
 export const connectWs = createEvent();
 export const disconnectWs = createEvent();

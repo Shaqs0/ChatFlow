@@ -1,6 +1,6 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { deleteMessageApi } from '../api/deleteMessage';
-import { $messages, setMessages } from '../../../entities/message/model/store';
+import { deleteMessageApi } from '@/features/delete-message/api/deleteMessage';
+import { $messages, setMessages } from '@/entities/message/model/store';
 
 export const deleteMessageFx = createEffect(
 	async ({ chatId, messageId }: { chatId: string; messageId: string }) => {

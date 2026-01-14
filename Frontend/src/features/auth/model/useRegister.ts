@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { registerUser  } from '../api/registerApi';
-import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
-import type { RegistrationRequest } from '../types/register.types';
+import { registerUser  } from '@/features/auth/api/registerApi';
+import { createAndStoreKeys } from '@/shared/crypto/createAndStoreKeys';
+import type { RegistrationRequest } from '@/features/auth/types/register.types';
 
 export const useRegister = () => {
 	return useMutation({

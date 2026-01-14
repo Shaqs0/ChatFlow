@@ -1,7 +1,7 @@
 import { memo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { DialogCard } from '../../../entities';
+import { DialogCard } from '@/entities';
 
 
 type PrivateChat = { chatId: string; targetPersonId: string };

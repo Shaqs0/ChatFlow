@@ -1,1 +1,1 @@
-export * from './RegisterForm';
+export * from '@/features/auth/ui/RegisterForm/RegisterForm';

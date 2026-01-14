@@ -1,1 +1,1 @@
-export * from './EditMessageForm';
+export * from '@/features/edit-message/ui/EditMessageForm';

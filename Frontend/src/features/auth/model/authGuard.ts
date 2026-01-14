@@ -1,5 +1,5 @@
 import { redirect } from '@tanstack/react-router';
-import { $auth } from './auth';
+import { $auth } from '@/features/auth/model/auth';
 
 export const requireAuth = (redirectTo = '/login') => {
 	return () => {

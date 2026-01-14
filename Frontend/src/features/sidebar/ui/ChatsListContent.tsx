@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AnimatedChatItem } from './AnimatedChatItem';
-import type { Chat } from '../../../entities';
+import { AnimatedChatItem } from '@/features/sidebar/ui/AnimatedChatItem';
+import type { Chat } from '@/entities';
 
 interface ChatsListContentProps {
   chats: Chat[];

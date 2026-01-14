@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { authorizationApi, profilesApi } from '../api/authApi';
-import { setSession, setAuthData } from './auth';
-import type { ILoginInput } from '../types/login.types';
-import { getItem } from '../../../shared/storage/secureStore';
-import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
+import { authorizationApi, profilesApi } from '@/features/auth/api/authApi';
+import { setSession, setAuthData } from '@/features/auth/model/auth';
+import type { ILoginInput } from '@/features/auth/types/login.types';
+import { getItem } from '@/shared/storage/secureStore';
+import { createAndStoreKeys } from '@/shared/crypto/createAndStoreKeys';
 
 export function useLoginMutation() {
 	return useMutation({

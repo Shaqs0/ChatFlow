@@ -1,3 +1,3 @@
-export * from './api/index';
-export * from './model/index';
-export * from './ui/index';
+export * from '@/features/pin-message/api/index';
+export * from '@/features/pin-message/model/index';
+export * from '@/features/pin-message/ui/index';

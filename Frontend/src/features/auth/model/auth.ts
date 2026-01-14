@@ -1,7 +1,7 @@
 import { createEvent, createStore } from 'effector';
 import { persist } from 'effector-storage/local';
-import type { AuthorizationResponse } from '../types/auth.types';
-import type { Profile } from '../types/profile.types';
+import type { AuthorizationResponse } from '@/features/auth/types/auth.types';
+import type { Profile } from '@/features/auth/types/profile.types';
 
 export const setSession = createEvent<AuthorizationResponse>();
 export const clearSession = createEvent();

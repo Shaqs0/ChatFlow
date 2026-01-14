@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useUnit } from 'effector-react';
-import { $theme, themeToggled } from '../../../features/theme/model/theme';
+import { $theme, themeToggled } from '@/features/theme/model/theme';
 
 export function Switch() {
 	const [theme, toggle] = useUnit([$theme, themeToggled]);

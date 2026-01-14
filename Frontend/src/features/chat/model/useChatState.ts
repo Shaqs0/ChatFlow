@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
-import { $chatInfo, loadChatInfo } from '../../../features/index';
-import { checkEmptyChatRequested } from '../../../features/index';
+import { $chatInfo, loadChatInfo } from '@/features/index';
+import { checkEmptyChatRequested } from '@/features/index';
 
 interface UseChatStateReturn {
   chatInfo: ReturnType<typeof $chatInfo.getState>;

@@ -1,6 +1,6 @@
-import { api } from '../../../shared/api/baseQuery';
-import type { AuthorizationRequest, AuthorizationResponse } from '../types/auth.types';
-import type { Profile } from '../types/profile.types';
+import { api } from '@/shared/api/baseQuery';
+import type { AuthorizationRequest, AuthorizationResponse } from '@/features/auth/types/auth.types';
+import type { Profile } from '@/features/auth/types/profile.types';
 
 export async function authorizationApi(
 	payload: AuthorizationRequest

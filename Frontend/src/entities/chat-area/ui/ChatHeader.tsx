@@ -1,5 +1,5 @@
 import { memo, useCallback } from 'react';
-import type { ChatInfo } from '../../../features';
+import type { ChatInfo } from '@/features';
 
 interface ChatHeaderProps {
   chatInfo: ChatInfo;

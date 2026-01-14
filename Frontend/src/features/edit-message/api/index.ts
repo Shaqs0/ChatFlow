@@ -1,1 +1,1 @@
-export * from './editMessageApi';
+export * from '@/features/edit-message/api/editMessageApi';

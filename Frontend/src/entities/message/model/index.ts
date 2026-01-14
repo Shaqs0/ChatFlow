@@ -1,3 +1,3 @@
-export * from './fetchMessagesFx';
-export * from './store';
-export * from './useChatMessages';
+export * from '@/entities/message/model/fetchMessagesFx';
+export * from '@/entities/message/model/store';
+export * from '@/entities/message/model/useChatMessages';

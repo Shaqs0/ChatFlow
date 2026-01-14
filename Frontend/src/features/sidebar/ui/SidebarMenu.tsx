@@ -1,11 +1,11 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUnit } from 'effector-react';
-import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
+import { $isSidebarOpen, sidebarClosed } from '@/features/sidebar/model/sidebar';
 import { Link } from '@tanstack/react-router';
-import { ROUTES } from '../../../shared/config/routes';
-import { Switch } from '../../../shared/ui/Switch/Switch';
-import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
-import { $auth } from '../../auth/model/auth';
+import { ROUTES } from '@/shared/config/routes';
+import { Switch } from '@/shared/ui/Switch/Switch';
+import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '@/shared/assets';
+import { $auth } from '@/features/auth/model/auth';
 
 
 export function SidebarMenu() {

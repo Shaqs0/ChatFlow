@@ -1,1 +1,1 @@
-export * from './ui/index';
+export * from '@/entities/chat-area/ui/index';

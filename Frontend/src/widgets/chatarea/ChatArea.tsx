@@ -2,13 +2,13 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { useUnit } from 'effector-react';
 import { useSearch } from '@tanstack/react-router';
 
-import { PinnedMessagesPanel } from '../../features/pin-message/ui/PinnedMessagesPanel';
-import { PersonInfoPanel } from '../../features/view-person-info/ui/PersonInfoPanel';
+import { PinnedMessagesPanel } from '@/features/pin-message/ui/PinnedMessagesPanel';
+import { PersonInfoPanel } from '@/features/view-person-info/ui/PersonInfoPanel';
 
-import { $chatInfo, loadChatInfo } from '../../features/chat/model/chatInfo';
-import { openPersonInfo } from '../../features/view-person-info/model/view-person-store';
-import { checkEmptyChatRequested } from '../../features/chat/model/emptyChatManager';
-import { ChatHeader, ChatMessages, EmptyChatState } from '../../entities';
+import { $chatInfo, loadChatInfo } from '@/features/chat/model/chatInfo';
+import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
+import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
+import { ChatHeader, ChatMessages, EmptyChatState } from '@/entities';
 
 interface ChatAreaProps {
   chatId?: string;

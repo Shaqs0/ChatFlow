@@ -6,8 +6,8 @@ import {
 	setMessages,
 	prependMessages,
 	setMessagesLoading,
-} from './store';
-import { fetchMessagesFx } from './fetchMessagesFx';
+} from '@/entities/message/model/store';
+import { fetchMessagesFx } from '@/entities/message/model/fetchMessagesFx';
 
 const LIMIT = 30;
 

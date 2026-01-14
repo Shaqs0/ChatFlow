@@ -1,1 +1,1 @@
-export * from './DialogCard';
+export * from '@/entities/dialog/ui/DialogCard';

@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useUnit } from 'effector-react';
-import { sendMessage } from '../model/sendMessageFx';
-import { editMessageFx } from '../../edit-message/model/editMessageFx';
-import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
+import { sendMessage } from '@/features/send-message/model/sendMessageFx';
+import { editMessageFx } from '@/features/edit-message/model/editMessageFx';
+import { $editingMessage, cancelEditing } from '@/features/edit-message/model/editing';
 
 interface SendMessageFormProps {
   senderId: string;

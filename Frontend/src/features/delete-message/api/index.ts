@@ -1,1 +1,1 @@
-export * from './deleteMessage';
+export * from '@/features/delete-message/api/deleteMessage';

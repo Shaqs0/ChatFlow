@@ -1,4 +1,4 @@
-import { usePerson } from '../model/usePerson';
+import { usePerson } from '@/entities/person/model/usePerson';
 
 export function PersonCard({ personId }: { personId: string }) {
 	const person = usePerson(personId);

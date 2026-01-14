@@ -1,1 +1,1 @@
-export * from './GroupCard';
+export * from '@/entities/group/ui/GroupCard';

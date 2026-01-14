@@ -1,7 +1,7 @@
 import { createEffect } from 'effector';
-import { getChatMessages } from '../../../shared/api/chat';
-import type { FetchMessagesResponse } from '../../../entities/message/types/message.types';
-import { checkEmptyChatRequested } from '../../../features/chat/model/emptyChatManager';
+import { getChatMessages } from '@/shared/api/chat';
+import type { FetchMessagesResponse } from '@/entities/message/types/message.types';
+import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
 
 export const fetchMessagesFx = createEffect<
   { chatId: string; limit?: number; offset?: number },

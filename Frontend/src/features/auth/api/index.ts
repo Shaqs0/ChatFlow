@@ -1,3 +1,3 @@
-export * from './authApi';
-export * from './loginApi';
-export * from './registerApi';
+export * from '@/features/auth/api/authApi';
+export * from '@/features/auth/api/loginApi';
+export * from '@/features/auth/api/registerApi';

@@ -1,2 +1,2 @@
-export * from './fetchPinnedMessages';
-export * from './pinMessage';
+export * from '@/features/pin-message/api/fetchPinnedMessages';
+export * from '@/features/pin-message/api/pinMessage';

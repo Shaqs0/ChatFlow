@@ -1,7 +1,7 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { deleteChatForMe, deleteChatForAll, clearChatHistory, type DeleteChatParams } from '../api/deleteChatApi';
-import { chatsRefreshed } from '../../../entities/chat/model/store';
-import { router } from '../../../app/providers/router.instance';
+import { deleteChatForMe, deleteChatForAll, clearChatHistory, type DeleteChatParams } from '@/features/chat/api/deleteChatApi';
+import { chatsRefreshed } from '@/entities/chat/model/store';
+import { router } from '@/app/providers/router.instance';
 
 export const deleteChatForMeRequested = createEvent<DeleteChatParams>();
 export const deleteChatForAllRequested = createEvent<DeleteChatParams>();

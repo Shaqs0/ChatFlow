@@ -1,5 +1,5 @@
-import { MessageItem } from './MessageItem';
-import type { Message } from '../types/message.types';
+import { MessageItem } from '@/entities/message/ui/MessageItem';
+import type { Message } from '@/entities/message/types/message.types';
 import type { RefObject } from 'react';
 
 type Props = {

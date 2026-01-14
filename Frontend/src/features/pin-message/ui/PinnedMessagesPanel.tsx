@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchPinnedMessagesFx } from '../model/fetchPinnedMessagesFx';
+import { fetchPinnedMessagesFx } from '@/features/pin-message/model/fetchPinnedMessagesFx';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type PinnedMessage = {

@@ -1,2 +1,2 @@
-export * from './model/index';
-export * from './ui/index';
+export * from '@/features/openChat/model/index';
+export * from '@/features/openChat/ui/index';

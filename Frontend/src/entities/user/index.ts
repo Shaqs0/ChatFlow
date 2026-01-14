@@ -1,2 +1,2 @@
-export * from './model/index';
-export * from './ui/index';
+export * from '@/entities/user/model/index';
+export * from '@/entities/user/ui/index';

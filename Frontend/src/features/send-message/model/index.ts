@@ -1,2 +1,2 @@
-export * from './sendMessageFx';
-export * from './useSendMessage';
+export * from '@/features/send-message/model/sendMessageFx';
+export * from '@/features/send-message/model/useSendMessage';

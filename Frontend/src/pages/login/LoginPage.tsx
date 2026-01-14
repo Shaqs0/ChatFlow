@@ -1,5 +1,5 @@
-import { Logo } from '../../shared/assets';
-import { LoginForm } from '../../features/auth/ui/LoginForm/LoginForm';
+import { Logo } from '@/shared/assets';
+import { LoginForm } from '@/features/auth/ui/LoginForm/LoginForm';
 
 export function LoginPage() {
 	return (

@@ -1,10 +1,10 @@
 import { useForm, Controller, type SubmitHandler } from 'react-hook-form';
 import { IMaskInput } from 'react-imask';
-import { Button } from '../../../../shared/ui/Button/Button';
-import { useRegister } from '../../model/useRegister';
-import type { IRegistrationInput } from '../../types/register.types';
+import { Button } from '@/shared/ui/Button/Button';
+import { useRegister } from '@/features/auth/model/useRegister';
+import type { IRegistrationInput } from '@/features/auth/types/register.types';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ROUTES } from '../../../../shared/config/routes';
+import { ROUTES } from '@/shared/config/routes';
 import { useState } from 'react';
 
 export function RegisterForm() {

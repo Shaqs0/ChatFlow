@@ -1,9 +1,9 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm, type SubmitHandler } from 'react-hook-form';
-import { Button } from '../../../../shared/ui/Button/Button';
-import type { ILoginInput } from '../../types/login.types';
-import { useLoginMutation } from '../../model/useLoginMutation';
-import { ROUTES } from '../../../../shared/config/routes';
+import { Button } from '@/shared/ui/Button/Button';
+import type { ILoginInput } from '@/features/auth/types/login.types';
+import { useLoginMutation } from '@/features/auth/model/useLoginMutation';
+import { ROUTES } from '@/shared/config/routes';
 
 export function LoginForm() {
 	const {

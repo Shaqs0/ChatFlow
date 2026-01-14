@@ -1,3 +1,3 @@
-export * from './model/index';
-export * from './types/index';
-export * from './ui/index';
+export * from '@/entities/message/model/index';
+export * from '@/entities/message/types/index';
+export * from '@/entities/message/ui/index';
