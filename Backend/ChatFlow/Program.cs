@@ -10,6 +10,7 @@ using ChatFlow.Scripts;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service;
 using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -25,9 +26,22 @@ using Serilog.Events;
 using Serilog.Sinks.Elasticsearch;
 using StackExchange.Redis;
 using ServerVersion = Microsoft.EntityFrameworkCore.ServerVersion;
+using ChatFlow.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
-await builder.Configuration.AddVaultSecrets();
+
+var env = builder.Environment.EnvironmentName;
+
+if (!builder.Environment.IsDevelopment())
+    await builder.Configuration.AddVaultSecrets();
+else
+{
+    builder.Configuration
+        .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+        .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables();
+    Console.WriteLine("Использование локальных конфигураций");
+}
 
 // Настройка логирования
 var uri = builder.Configuration["ElasticSearch:Uri"];
@@ -74,6 +88,7 @@ builder.Services.AddScoped<WebSocketService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IOtherPersonDataRepository, OtherPersonDataRepository>();
 
+builder.Services.AddScoped<LoginAttemptService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<ISearchRepository, SearchRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
@@ -86,6 +101,8 @@ builder.Services.AddScoped<ITokenValidator, TokenValidator>();
 builder.Services.AddSingleton<S3Service>();
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+builder.Services.AddHttpContextAccessor();
 
 // ElasticSearch
 var settings = new ConnectionSettings(new Uri(uri))
@@ -125,34 +142,68 @@ builder.Services.AddVersionedApiExplorer(options =>
 
 // Добавляем контроллеры
 builder.Services.AddAuthorization();
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options => 
-{
-    var authOptions = builder.Configuration
-        .GetSection("Auth")
-        .Get<AuthOptions>()!;
-    
-    options.TokenValidationParameters = new TokenValidationParameters
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => 
     {
-        ValidateIssuer = true,
-        ValidIssuer = authOptions.Issuer,
-
-        ValidateAudience = true,
-        ValidAudience = authOptions.Audience,
-
-        ValidateLifetime = true,
-        IssuerSigningKey = authOptions.GetSymmetricSecurityKey(),
-        ValidateIssuerSigningKey = true
-    };
-    
-    options.Events = new JwtBearerEvents
-    {
-        OnAuthenticationFailed = context =>
+        var authOptions = builder.Configuration
+            .GetSection("Auth")
+            .Get<AuthOptions>()!;
+        
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            if (context.Exception.GetType() == typeof(SecurityTokenExpiredException))
-                context.Response.Headers.Append("Token-Expired", "true");
-            return Task.CompletedTask;
-        }
-    };
+            ValidateIssuer = true,
+            ValidIssuer = authOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = authOptions.Audience,
+            ValidateLifetime = true,
+            IssuerSigningKey = authOptions.GetSymmetricSecurityKey(),
+            ValidateIssuerSigningKey = true
+        };
+        
+        // Получение токена из cookie вместо заголовка
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                // ПЕРВОЕ - проверяем заголовок Authorization (для Swagger)
+                var authHeader = context.Request.Headers["Authorization"].ToString();
+                if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+                {
+                    context.Token = authHeader.Substring("Bearer ".Length);
+                    return Task.CompletedTask;
+                }
+                
+                // ВТОРОЕ - проверяем cookie (для браузера)
+                if (context.Request.Cookies.TryGetValue("access_token", out var token))
+                {
+                    context.Token = token;
+                }
+                
+                return Task.CompletedTask;
+            },
+            
+            OnAuthenticationFailed = context =>
+            {
+                if (context.Exception.GetType() == typeof(SecurityTokenExpiredException))
+                    context.Response.Headers.Append("Token-Expired", "true");
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.Configure<CookiePolicyOptions>(options =>
+{
+    options.CheckConsentNeeded = _ => false;
+    options.MinimumSameSitePolicy = SameSiteMode.None;
+});
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.Name = "access_token";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(JwtTokenService.AccessTokenLifetimeMinute); // Настройте по необходимости
 });
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -170,7 +221,8 @@ builder.Services.AddCors(options =>
                 "https://chatflowonline.ru"
             )
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 
@@ -182,14 +234,24 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options => {
+    // Основная схема аутентификации через Bearer token (для Swagger)
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Введите JWT токен авторизации.",
+        Description = "Введите JWT токен авторизации. Пример: Bearer {token}",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.Http,
         BearerFormat = "JWT",
         Scheme = "bearer"
+    });
+    
+    // Дополнительная схема через cookie (опционально)
+    options.AddSecurityDefinition("cookie", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Cookie,
+        Name = "access_token",
+        Description = "JWT Token from cookie"
     });
     
     options.OperationFilter<AuthorizeCheckOperationFilter>();
@@ -214,7 +276,6 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Conn
 string? connectionString = builder.Configuration["MySql"];
 builder.Services.AddDbContext<ApplicationContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-
 var app = builder.Build();
 
 app.UseMiddleware<RequestIdMiddleware>();
@@ -227,8 +288,14 @@ if (app.Environment.IsDevelopment())
     app.UseDeveloperExceptionPage();
 
 app.UseWebSockets();
-
 app.UseStatusCodePages();
+
+// --- Swagger с Basic Auth ---
+app.UseSwaggerBasicAuth(
+    username: builder.Configuration["Swagger:UserName"]!,
+    password: builder.Configuration["Swagger:Password"]!
+);
+
 app.UseSwagger(c =>
 {
     c.RouteTemplate = "swagger/{documentName}/swagger.json";
@@ -248,49 +315,15 @@ app.UseSwaggerUI(options =>
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Метрики Prometheus с Basic Auth
+app.UseMetricsBasicAuth(
+    username: builder.Configuration["Metrics:UserName"]!,
+    password: builder.Configuration["Metrics:Password"]!
+);
+
 app.UseHttpMetrics();
 app.MapControllers();
-
-// Настройка метриков
-app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/metrics"), appBuilder =>
-{
-    appBuilder.Use(async (context, next) =>
-    {
-        var username = builder.Configuration["Metrics:UserName"];
-        var password = builder.Configuration["Metrics:Password"];
-        
-        var headers = context.Request.Headers;
-        if (!headers.ContainsKey("Authorization"))
-        {
-            context.Response.Headers["WWW-Authenticate"] = "Basic";
-            context.Response.StatusCode = 401;
-            await context.Response.WriteAsync("Unauthorized");
-            return;
-        }
-
-        var authHeader = headers["Authorization"].ToString();
-        var encodedUsernamePassword = authHeader.Substring("Basic ".Length).Trim();
-        var decodedBytes = Convert.FromBase64String(encodedUsernamePassword);
-        var decoded = System.Text.Encoding.UTF8.GetString(decodedBytes);
-        var parts = decoded.Split(':');
-        
-        if (parts.Length != 2 || parts[0] != username || parts[1] != password)
-        {
-            context.Response.StatusCode = 403;
-            await context.Response.WriteAsync("Forbidden");
-            return;
-        }
-        
-        await next(context);
-    });
-    
-    appBuilder.UseRouting();
-    appBuilder.UseAuthorization();
-    appBuilder.UseEndpoints(endpoints =>
-    {
-        endpoints.MapMetrics();
-    });
-});
 
 app.MapGet("/", () => "Hello World!");
 

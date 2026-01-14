@@ -32,8 +32,7 @@ public class WebSocketController(ILogger<WebSocketController> logger, WebSocketS
             return;
         }
         
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         if (!HttpContext.WebSockets.IsWebSocketRequest)
         {

@@ -3,6 +3,7 @@ using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChatFlow.Controllers;
@@ -29,8 +30,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> GetProfileSummary()
     {
         logger.LogInformation("Начало обработки запроса: (краткая информация пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetSummaryProfileData(token);
 
@@ -57,8 +57,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> GetProfileSummary([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (краткая информация пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetSummaryProfileData(token, personId);
 
@@ -85,8 +84,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     {
         logger.LogInformation("Начало обработки запроса: (все фотографии пользователя)");
 
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetProfileImages(token);
 
@@ -112,8 +110,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> GetProfileImages([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (все фотографии пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetProfileImages(token, personId);
 
@@ -139,8 +136,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> GetFullProfile()
     {
         logger.LogInformation("Начало обработки запроса: (полная информация пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetProfileData(token);
 
@@ -167,8 +163,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> GetFullProfile([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (полная информация пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetProfileData(token, personId);
 
@@ -195,8 +190,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     public async Task<IActionResult> UpdateProfile([FromBody] Profile profile)
     {
         logger.LogInformation("Начало обработки запроса: (обновление информации в профиле)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.UpdateProfileData(token, profile);
 

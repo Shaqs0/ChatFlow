@@ -25,8 +25,7 @@ public class SessionsController(ILogger<SessionsController> logger, ISessionServ
     public async Task<IActionResult> GetSessions()
     {
         logger.LogInformation("Начало обработки запроса: (все сессии)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetSessions(token);
 
@@ -52,8 +51,7 @@ public class SessionsController(ILogger<SessionsController> logger, ISessionServ
     public async Task<IActionResult> DeleteSessions()
     {
         logger.LogInformation("Начало обработки запроса: (удаление всех сессий)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.RevokeSession(token);
 
@@ -80,8 +78,7 @@ public class SessionsController(ILogger<SessionsController> logger, ISessionServ
     public async Task<IActionResult> DeleteSessions([FromRoute] string sessionId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление сессии)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.RevokeSession(token, sessionId);
 

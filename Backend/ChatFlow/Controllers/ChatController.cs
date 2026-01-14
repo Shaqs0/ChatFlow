@@ -30,8 +30,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> CreatePrivateChat([Required] [FromBody] CreatePrivateChatRequest request)
     {
         logger.LogInformation("Начало обработки запроса: (создание личного чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.CreatePrivateChat(token, request.ParticipantId);
 
@@ -61,8 +60,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> CreateSecretPrivateChat([Required] [FromBody] CreatePrivateChatRequest request)
     {
         logger.LogInformation("Начало обработки запроса: (создание защищенного личного чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.CreateSecretPrivateChat(token, request.ParticipantId);
 
@@ -86,8 +84,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> GetChats()
     {
         logger.LogInformation("Начало обработки запроса: (все чаты пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetChats(token);
 
@@ -114,8 +111,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> GetChatInfo([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (информация чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetChatInfo(token, chatId);
 
@@ -147,8 +143,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> DeleteAllMessages([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление истории чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.DeleteAllMessages(token, chatId);
 
@@ -177,8 +172,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> DeleteAllMessagesAllPersons([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление истории чата для всех)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.DeleteAllMessages(token, chatId, true);
 
@@ -208,8 +202,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> DeleteChat([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление чата)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.DeleteChat(token, chatId);
 
@@ -236,8 +229,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> DeleteChatAllPersons([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление чата для всех)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.DeleteChat(token, chatId, true);
 
@@ -265,8 +257,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> PinnedMessage([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (закрепление сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.PinnedMessage(token, chatId, messageId);
 
@@ -294,8 +285,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> PinnedMessageAll([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (закрепление сообщения для всех)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.PinnedMessage(token, chatId, messageId, true);
 
@@ -323,8 +313,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> UnPinnedMessage([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (открепление сообщения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.UnPinnedMessage(token, chatId, messageId);
 
@@ -352,8 +341,7 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     public async Task<IActionResult> UnPinnedMessageAll([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId)
     {
         logger.LogInformation("Начало обработки запроса: (открепление сообщения для всех)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.UnPinnedMessage(token, chatId, messageId, true);
 
@@ -373,15 +361,14 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     /// <response code="404">Чат не найден</response>
     [Authorize]
     [ApiVersion("1.0")]
-    [HttpGet("{chatId}/messages/{messageId}/pinned")]
+    [HttpGet("{chatId}/messages/pinned")]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, PinnedMessage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPinnedMessage([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (выдача закрепленных сообщений)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
         
         var response = await service.GetPinnedMessage(token, chatId);
 

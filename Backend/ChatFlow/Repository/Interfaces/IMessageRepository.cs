@@ -62,9 +62,18 @@ public interface  IMessageRepository
     /// </summary>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="messageId">Идентификатор сообщения</param>
-    /// <param name="personId"></param>
+    /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task<MessageData?> GetMessageByIdAsync(string chatId, string messageId, string personId);
+    
+    /// <summary>
+    /// Возвращает данные сообщения
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="messageIds">Список идентификаторов сообщений</param>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task<List<MessageData>> GetMessagesByIdsAsync(string chatId, List<string> messageIds, string personId);
 
     /// <summary>
     /// Обновляет данные сообщения

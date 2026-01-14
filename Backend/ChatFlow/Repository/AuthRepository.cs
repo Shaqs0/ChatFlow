@@ -96,30 +96,6 @@ public class AuthRepository: IAuthRepository
         bool isBannedSession = await _database.SetContainsAsync(tagSession, sessionId);
         return isBanned || isBannedSession;
     }
-    
-    public async Task<bool> IsBlockedAsync(string ip)
-    {
-        string redisKey = $"login_attempts:{ip}";
-        var attemptsValue = await _database.StringGetAsync(redisKey);
-
-        if (attemptsValue.HasValue)
-        {
-            var attemptsStr = (string?)attemptsValue;
-            if (!string.IsNullOrWhiteSpace(attemptsStr) && int.TryParse(attemptsStr, out var attempts) && attempts >= MaxAttempts)
-                return true; // IP заблокирован
-        }
-
-        return false;
-    }
-
-    public async Task IncrementLoginAttemptsAsync(string ip)
-    {
-        string redisKey = $"login_attempts:{ip}";
-        var newCount = await _database.StringIncrementAsync(redisKey);
-
-        if (newCount == 1)
-            await _database.KeyExpireAsync(redisKey, AttemptPeriod);
-    }
 
     public async Task SaveChangesAsync()
     {

@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using ChatFlow.Models.Response;
+using ChatFlow.Scripts;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,15 +35,14 @@ public class TokenController(ILogger<TokenController> logger, ITokenService serv
         logger.LogInformation("Начало обработки запроса: (обновление токена)");
         if (!Request.Headers.TryGetValue("User-Agent", out var userAgent) || string.IsNullOrWhiteSpace(userAgent))
             return BadRequest("User-Agent header is missing.");
-
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
-
-        var response = await service.RefreshAccessToken(token);
+        
+        var refreshToken = Request.Cookies["refresh_token"]!;
+        var response = await service.RefreshAccessToken(refreshToken);
 
         if (!response.Successfully)
             return StatusCode(response.Status, response);
 
+        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken, response.Data!.RefreshToken);
         return Ok(response);
     }
 }

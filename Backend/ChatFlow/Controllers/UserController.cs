@@ -17,6 +17,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     /// </summary>
     /// <param name="personId"></param>
     /// <returns></returns>
+    [AllowAnonymous]
     [ApiVersion("1.0")]
     [HttpGet("{personId}/public-keys")]
     public async Task<IActionResult> UploadAvatar(string personId)
@@ -74,8 +75,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
                 Errors = "BadRequest", Data = null
             });
 
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.UploadFile(file, token, top, left);
 
@@ -101,8 +101,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> CountImages()
     {
         logger.LogInformation("Начало обработки запроса: (кол-во изображений пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetCountImages(token);
 
@@ -129,8 +128,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> CountImages([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (кол-во изображений пользователя)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetCountImages(token, personId);
 
@@ -156,8 +154,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> GetPrimaryImages()
     {
         logger.LogInformation("Начало обработки запроса: (главное изображение)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetPrimaryImage(token);
 
@@ -184,8 +181,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> GetPrimaryImages([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (главное изображение)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetPrimaryImage(token, personId);
 
@@ -212,8 +208,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> UpdatePrimaryImages([FromRoute] string imageId)
     {
         logger.LogInformation("Начало обработки запроса: (установка основного изображения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.SetImageIsPrimary(token, imageId);
 
@@ -240,8 +235,7 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     public async Task<IActionResult> DeleteImages([FromRoute] string imageId)
     {
         logger.LogInformation("Начало обработки запроса: (удаление изображения)");
-        var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
-        var token = authHeader.Substring("Bearer ".Length);
+        var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.DeleteImage(token, imageId);
 

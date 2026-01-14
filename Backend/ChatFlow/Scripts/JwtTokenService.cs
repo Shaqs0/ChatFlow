@@ -14,11 +14,13 @@ public class JwtTokenService: IJwtTokenService
 {
     private readonly AuthOptions _authOptions;
     private readonly IAuthRepository _authRepository;
+    private readonly ILogger<JwtTokenService> _logger;
 
-    public JwtTokenService(IOptions<AuthOptions> options, IAuthRepository authRepository)
+    public JwtTokenService(IOptions<AuthOptions> options, IAuthRepository authRepository, ILogger<JwtTokenService> logger)
     {
         _authOptions = options.Value;
         _authRepository = authRepository;
+        _logger = logger;
     }
     
     public const int AccessTokenLifetimeMinute = 60;

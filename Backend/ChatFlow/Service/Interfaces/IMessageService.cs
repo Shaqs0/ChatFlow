@@ -114,4 +114,13 @@ public interface IMessageService
     /// <param name="messageId">Идентификатор сообщения</param>
     /// <returns></returns>
     public Task<BaseResponse<string, CountReadMessage>> GetTheCountReadMessage(string accessToken, string chatId, string messageId);
+
+    /// <summary>
+    /// Проверяет подпись и расшифровывает сообщение
+    /// </summary>
+    /// <param name="messageData">Данные сообщения</param>
+    /// <returns></returns>
+    public MessageData? DecryptAndVerify(MessageData messageData);
+
+    public List<MessageData> DecryptAndVerifyMany(List<MessageData> messages);
 }

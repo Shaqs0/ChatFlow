@@ -183,7 +183,35 @@ public class MessageRepository: IMessageRepository
             return null;
         }
     }
-    
+
+    public async Task<List<MessageData>> GetMessagesByIdsAsync(string chatId, List<string> messageIds, string personId)
+    {
+        var result = new List<MessageData>();
+
+        try
+        {
+            var chat = await GetChatAsync(chatId);
+            chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
+            
+            var filter = Builders<MessageData>.Filter.And(
+                Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
+                Builders<MessageData>.Filter.In(x => x.MessageId, messageIds)
+            );
+            
+            if (clearedAt != default)
+                filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
+            
+            result = await _messageCollections
+                .Find(filter)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при получении сообщений по списку Id для чата {ChatId}", chatId);
+        }
+        return result;
+    }
+
     public async Task<bool> UpdateMessageAsync(MessageData updatedMessage)
     {
         try

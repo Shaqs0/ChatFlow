@@ -52,7 +52,7 @@ public class ChatDocument
     public List<ChatUser> Persons { get; set; } = new();
 
     /// <summary>
-    /// Время, когда пользователь скрыл чат для себя
+    /// Пользователи которые скрыли для себя чат
     /// Value = PersonId
     /// </summary>
     public List<string> HiddenForUsers { get; set; } = new();

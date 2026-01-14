@@ -10,5 +10,5 @@ public class PinnedMessage
     /// <summary>
     /// Идентификатор закрепленных сообщений
     /// </summary>
-    public List<string>? Messages { get; set; }
+    public List<PinnedMessageData>? Messages { get; set; }
 }

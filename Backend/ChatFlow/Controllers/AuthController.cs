@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ChatFlow.Enums;
 using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
+using ChatFlow.Scripts;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -115,6 +116,7 @@ public class AuthController(ILogger<AuthController> logger, IAuthService service
         if (!response.Successfully)
             return StatusCode(response.Status, response);
         
+        CookiesManager.SetAccessTokenCookie(Response, response.Data!.AccessToken, response.Data!.RefreshToken);
         return Ok(response);
     }
 }

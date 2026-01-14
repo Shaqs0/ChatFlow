@@ -280,7 +280,7 @@ public class MessageService: IMessageService
         if (message is null)
             return CreateErrorResponse<string, string>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
-        if (message.OwnerId == dataToken.PersonId)
+        if (message.SenderId == dataToken.PersonId)
             return CreateErrorResponse<string, string>("Вы не можете это сделать для своего сообщения", ResponseType.MessageView, 403, "Forbidden");
         
         if (message.Views.All(v => v.PersonId != dataToken.PersonId))
@@ -292,7 +292,7 @@ public class MessageService: IMessageService
             };
             message.Views.Add(readMessage);
             await _messageRepository.UpdateMessageAsync(message);
-            await _manager.SendMessageViewMessage(chatId, messageId, chat.Persons.FirstOrDefault(p => p.PersonId == message.OwnerId)!);
+            await _manager.SendMessageViewMessage(chatId, messageId, chat.Persons.FirstOrDefault(p => p.PersonId == message.SenderId)!);
         }
         
         return new BaseResponse<string, string>
@@ -324,7 +324,7 @@ public class MessageService: IMessageService
         if (message is null)
             return CreateErrorResponse<string, List<PersonReadMessage>>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
-        if (message.OwnerId != dataToken.PersonId)
+        if (message.SenderId != dataToken.PersonId)
             return CreateErrorResponse<string, List<PersonReadMessage>>("Вы не можете это сделать для чужого сообщения", ResponseType.MessageView, 403, "Forbidden");
 
         List<PersonReadMessage> readMessages = new List<PersonReadMessage>();
@@ -489,7 +489,7 @@ public class MessageService: IMessageService
         {
             OriginalChatId = chatId,
             OriginalMessageId = forwardFromMessageId,
-            OriginalSenderId = searchMessage.OwnerId
+            OriginalSenderId = searchMessage.SenderId
         };
         MessageData mainForwardMessage = new MessageData
         {
@@ -499,7 +499,7 @@ public class MessageService: IMessageService
             ForwardedFrom = forwardInfo,
             Created = DateTime.UtcNow,
             MessageType = MessageStatus.Send,
-            OwnerId = searchMessage.OwnerId
+            SenderId = searchMessage.SenderId
         };
         
         var copyMessage = (MessageData)mainForwardMessage.Clone();
@@ -591,13 +591,8 @@ public class MessageService: IMessageService
 
         return (encryptedText, ivBase64, hmac);
     }
-
-    /// <summary>
-    /// Проверяет подпись и расшифровывает сообщение
-    /// </summary>
-    /// <param name="messageData">Данные сообщения</param>
-    /// <returns></returns>
-    private MessageData? DecryptAndVerify(MessageData messageData)
+    
+    public MessageData? DecryptAndVerify(MessageData messageData)
     {
         IHmacService hmacService = new HmacService(_hmacKey);
         var result = hmacService.VerifyHmac(messageData.Text, messageData.HMAC!);
@@ -615,7 +610,7 @@ public class MessageService: IMessageService
         return messageData;
     }
     
-    private List<MessageData> DecryptAndVerifyMany(List<MessageData> messages)
+    public List<MessageData> DecryptAndVerifyMany(List<MessageData> messages)
     {
         return messages
             .Select(DecryptAndVerify)
@@ -639,7 +634,7 @@ public class MessageService: IMessageService
             Text = message.Text,
             Created = DateTime.UtcNow,
             MessageType = MessageStatus.Send,
-            OwnerId = ownerPersonId,
+            SenderId = ownerPersonId,
             Signature = message.Signature,
             Keys = message.Keys
         };
