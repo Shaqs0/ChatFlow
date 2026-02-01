@@ -22,8 +22,8 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed top-0 left-0 h-[93vh] mt-[7vh] w-[291px] bg-white shadow-lg z-50 flex flex-col 
-             mr-[8px]  rounded-r-xl"
+						className="fixed top-0 left-0 h-[93vh] mt-[7vh] w-72.75 bg-white shadow-lg z-50 flex flex-col 
+             mr-2  rounded-r-xl"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '-100%' }}

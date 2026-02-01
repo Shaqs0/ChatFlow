@@ -4,16 +4,16 @@ import { saveRefreshToken, clearRefreshToken } from '../../shared/storage/tokenS
 import { refreshTokenApi } from '../../features/auth/api/authApi';
 import { redirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
+import { BASE_URL } from '../config/env';
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 	_retry?: boolean;
 }
 
-const BASE_URL = 'https://api.chatflowonline.ru/v1';
-
 export const api = axios.create({
 	baseURL: BASE_URL,
 	headers: { 'Content-Type': 'application/json' },
+	withCredentials: true,
 });
 
 api.interceptors.request.use(config => {

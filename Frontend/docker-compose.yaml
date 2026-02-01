@@ -1,0 +1,11 @@
+services:
+  frontend:
+    user: "0:0"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '4173:4173'
+    volumes:
+      - ./:/app:rw,cached
+    command: [ "sh", "-c", "pnpm build && pnpm preview --host" ]

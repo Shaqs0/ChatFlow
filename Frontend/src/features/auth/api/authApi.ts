@@ -1,7 +1,6 @@
 import axios from 'axios';
 import type { AuthData } from '../model/types';
-
-const BASE_URL = 'https://api.chatflowonline.ru/v1';
+import { BASE_URL } from '../../../shared/config/env';
 
 export async function refreshTokenApi(refreshToken: string): Promise<AuthData> {
 	const { data } = await axios.post(
