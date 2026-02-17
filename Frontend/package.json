@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "docker compose -f docker-compose.yaml up",
+    "dev": "vite",
+    "dev-docker": "docker compose -f docker-compose.yaml up",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

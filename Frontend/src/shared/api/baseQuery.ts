@@ -1,10 +1,9 @@
 import axios, { AxiosError } from 'axios';
-import { $auth, patchAuthData, clearAuthData } from '../../features/auth/model/auth';
-import { saveRefreshToken, clearRefreshToken } from '../../shared/storage/tokenStore';
-import { refreshTokenApi } from '../../features/auth/api/authApi';
 import { redirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
+import { refreshTokenApi } from '@/features/auth/api/authApi';
 import { BASE_URL } from '../config/env';
+import { $auth, clearAuthData } from '@/features/auth/model/auth';
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 	_retry?: boolean;
@@ -17,8 +16,6 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(config => {
-	const token = $auth.getState()?.accessToken;
-	if (token) config.headers.Authorization = `Bearer ${token}`;
 	return config;
 });
 
@@ -32,31 +29,15 @@ api.interceptors.response.use(
 			originalRequest._retry = true;
 
 			const auth = $auth.getState();
-			if (!auth?.refreshToken) {
-				clearAuthData();
-				await clearRefreshToken();
+			if (!auth) {
 				throw redirect({ to: '/login' });
 			}
 
 			try {
-				const newData = await refreshTokenApi(auth.refreshToken);
-
-				patchAuthData({
-					accessToken: newData.accessToken,
-					refreshToken: newData.refreshToken,
-					accessExpiresAt: newData.accessExpiresAt,
-				});
-				await saveRefreshToken(newData.refreshToken);
-
-				originalRequest.headers = {
-					...originalRequest.headers,
-					Authorization: `Bearer ${newData.accessToken}`,
-				};
-
+				await refreshTokenApi();
 				return api(originalRequest);
 			} catch {
 				clearAuthData();
-				await clearRefreshToken();
 				throw redirect({ to: '/login' });
 			}
 		}

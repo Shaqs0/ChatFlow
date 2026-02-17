@@ -1,6 +1,6 @@
 export interface LoginRequest {
-	login: string;
-	password: string;
+  login: string;
+  password: string;
 }
 
 export interface LoginResponse {
@@ -14,11 +14,8 @@ export interface LoginResponse {
 export interface AuthDataResponse {
   personId: string;
   deviceId: string;
-  accessToken: string;
-  refreshToken: string;
-  'access-expires-at': string;
 }
 
-export interface ILoginInput  extends LoginRequest {
+export interface ILoginInput extends LoginRequest {
   publicKey: string;
 }

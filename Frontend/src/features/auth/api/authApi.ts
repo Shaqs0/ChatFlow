@@ -1,16 +1,12 @@
-import axios from 'axios';
 import type { AuthData } from '../model/types';
-import { BASE_URL } from '../../../shared/config/env';
+import { api } from '../../../shared/api/baseQuery';
 
-export async function refreshTokenApi(refreshToken: string): Promise<AuthData> {
-	const { data } = await axios.post(
-		`${BASE_URL}/token/refresh`,
+export async function refreshTokenApi(): Promise<AuthData> {
+	const { data } = await api.post(
+		'/token/refresh',
 		{},
 		{
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${refreshToken}`, 
-			},
+			headers: { 'Content-Type': 'application/json' },
 		}
 	);
 

@@ -1,6 +1,5 @@
 import { createEvent, createStore } from 'effector';
 
-// Для бургер-меню
 export const sidebarToggled = createEvent();
 export const sidebarClosed = createEvent();
 
@@ -8,7 +7,6 @@ export const $isSidebarOpen = createStore(false)
 	.on(sidebarToggled, (state) => !state)
 	.on(sidebarClosed, () => false);
 
-// Для иконки поиска
 export const searchSidebarToggled = createEvent();
 export const searchSidebarClosed = createEvent();
 
@@ -16,8 +14,7 @@ export const $isSearchSidebarOpen = createStore(false)
 	.on(searchSidebarToggled, (state) => !state)
 	.on(searchSidebarClosed, () => false);
 
-	
-// Для поиска
+
 export const queryChanged = createEvent<string>();
 export const filterChanged = createEvent<'people' | 'groups' | 'channels'>();
 
