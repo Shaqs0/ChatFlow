@@ -71,6 +71,49 @@ public class ChatsController(ILogger<ChatsController> logger, IChatService servi
     }
 
     /// <summary>
+    /// Создание группового чата
+    /// </summary>
+    /// <param name="request">Информация чата</param>
+    /// <returns></returns>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpPost("group")]
+    public async Task<IActionResult> CreateGroupChat([Required] [FromBody] CreateGroupChatRequest request)
+    {
+        logger.LogInformation("Начало обработки запроса: (создание группового чата)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        List<string> personIds = request.PersonIds ?? new List<string>();
+        var response = await service.CreateGroupChat(token, request.Title, personIds);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
+    
+    /// <summary>
+    /// Присоединение в чат
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpPost("group/{chatId}")]
+    public async Task<IActionResult> JoinGroupChat([Required] [FromQuery] string chatId)
+    {
+        logger.LogInformation("Начало обработки запроса: (присоединение в чат)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+        
+        var response = await service.CreateGroupChat(token, chatId);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
+    
+    /// <summary>
     /// Возвращает все чаты пользователя
     /// </summary>
     /// <returns></returns>

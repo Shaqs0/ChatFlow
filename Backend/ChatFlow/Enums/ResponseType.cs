@@ -190,5 +190,15 @@ public enum ResponseType
     /// <summary>
     /// Неизвестный чат
     /// </summary>
-    UnknownChatType
+    UnknownChatType,
+    
+    /// <summary>
+    /// Слишком много пользователей
+    /// </summary>
+    MistakeLotOfPeople,
+    
+    /// <summary>
+    /// Пользователи не найдены
+    /// </summary>
+    MissingPersons
 }

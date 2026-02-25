@@ -136,7 +136,40 @@ public class ChatService: IChatService
             Data = new CreateChat { ChatId = newChatId}
         };
     }
-    
+
+    public async Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return new BaseResponse<string, CreateChat> 
+                { Message = "Не удалось проверить корректность jwt токена", Type = ResponseType.JwtTokenVerificationFailed, Errors = "Forbidden", Status = 403, Successfully = false, Data = null};
+
+        if (personIds.Count > 200)
+            return new BaseResponse<string, CreateChat>
+                { Message = "Невозможно добавить в чат больше 200 человек", Type = ResponseType.MistakeLotOfPeople, Errors = "Forbidden", Status = 403, Successfully = false, Data = null};
+
+        var existingPersons = await _chatRepository.GetExistingPersonsAsync(personIds);
+        var missingPersons = personIds.Except(existingPersons).ToList();
+        
+        if (missingPersons.Any())
+            return new BaseResponse<string, CreateChat>
+                { Message = "Некоторые пользователи не найдены", Type = ResponseType.MissingPersons, Errors = "NotFound", Status = 404, Successfully = false, Data = null};
+
+        var resultChat = await _chatRepository.CreateGroupChatAsync(title, dataToken.PersonId, personIds);
+        
+        // TODO: Задачи:
+        // Проверить наличие пользователей (Если хоть одного нет, выдать ошибку)
+        // Сохранить чат в БД 
+        // Оповестить всех пользователей
+        // Добавить в ElasticSearch
+        
+        return new BaseResponse<string, CreateChat>
+        {
+            Message = "Групповой чат", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = new CreateChat { ChatId = resultChat.ChatId}
+        };
+    }
+
     public async Task<BaseResponse<string, Chats>> GetChats(string accessToken)
     {
         var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
@@ -223,6 +256,7 @@ public class ChatService: IChatService
             {
                 ChatId = chat.ChatId,
                 Title = $"{personData!.Surname} {personData.Name}",
+                Type = chat.Type,
                 ImageUrl = personData.Image?.Url,
                 PersonId = personId.PersonId
             };
@@ -234,7 +268,8 @@ public class ChatService: IChatService
             {
                 ChatId = chat.ChatId,
                 Title = chat.Title,
-                ImageUrl = chat.PhotoId
+                ImageUrl = chat.PhotoId,
+                Type = chat.Type,
             };
         }
 

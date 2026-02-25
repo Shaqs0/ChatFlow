@@ -19,7 +19,16 @@ public interface IChatService
     /// <param name="otherPersonId">Идентификатор второго пользователя</param>
     /// <returns></returns>
     public Task<BaseResponse<string, CreateChat>> CreateSecretPrivateChat(string accessToken, string otherPersonId);
-
+    
+    /// <summary>
+    /// Создает групповой чат
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="title">Название чата</param>
+    /// <param name="personIds">Id добавляемых пользователей</param>
+    /// <returns></returns>
+    public Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds);
+    
     /// <summary>
     /// Возвращает чаты пользователя
     /// </summary>

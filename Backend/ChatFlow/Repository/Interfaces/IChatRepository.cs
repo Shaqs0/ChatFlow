@@ -26,6 +26,22 @@ public interface IChatRepository
     /// <param name="otherPersonId">Идентификатор второго пользователя</param>
     /// <returns></returns>
     public Task<ChatDocument> CreatePrivateChatAsync(string personId, string otherPersonId);
+
+    /// <summary>
+    /// Возвращает список существующих пользователей
+    /// </summary>
+    /// <param name="personIds">Идентификаторы пользователей</param>
+    /// <returns></returns>
+    public Task<List<string>> GetExistingPersonsAsync(List<string> personIds);
+    
+    /// <summary>
+    /// Создание группового чата
+    /// </summary>
+    /// <param name="title">Название чата</param>
+    /// <param name="ownerPersonId">Id создателя</param>
+    /// <param name="personIds">Id добавляемых пользователей</param>
+    /// <returns></returns>
+    public Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds);
     
     /// <summary>
     /// Возвращает все чаты пользователя

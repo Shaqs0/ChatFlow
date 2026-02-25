@@ -92,6 +92,47 @@ public class ChatRepository: IChatRepository
         return chat;
     }
 
+    public async Task<List<string>> GetExistingPersonsAsync(List<string> personIds)
+    {
+        var existingUserIds = await _context.Persons
+            .Where(u => personIds.Contains(u.PersonId))
+            .Select(u => u.PersonId)
+            .ToListAsync();
+        return existingUserIds;
+    }
+
+    public async Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds)
+    {
+        var chat = new ChatDocument
+        {
+            ChatId = Guid.NewGuid().ToString(),
+            Type = ChatType.Group,
+            CreatedAt = DateTime.UtcNow,
+            Title = title,
+            Persons = new List<ChatUser>
+            {
+                new ()
+                {
+                    PersonId = ownerPersonId,
+                    Role = Roles.Owner
+                }
+            }
+            
+        };
+        
+        chat.Persons.AddRange(
+            personIds.Select(
+                id => new ChatUser
+                {
+                    PersonId = id,
+                    Role = Roles.User
+                })
+        );
+        
+        await _chatCollections.InsertOneAsync(chat);
+        return chat;
+    }
+
     public async Task<List<ChatDocument>?> GetChats(string personId)
     {
         var filter = Builders<ChatDocument>.Filter.And(
