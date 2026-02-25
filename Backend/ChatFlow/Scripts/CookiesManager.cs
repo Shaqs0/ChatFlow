@@ -12,13 +12,12 @@ public class CookiesManager
             Expires = DateTimeOffset.Now.AddMinutes(JwtTokenService.AccessTokenLifetimeMinute)
         };
 
-        // Refresh Token - всегда максимально защищен
         var refreshCookieOptions = new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.Now.AddDays(JwtTokenService.RefreshTokenLifetimeDay) // Долгий срок
+            SameSite = SameSiteMode.None,
+            Expires = DateTimeOffset.Now.AddDays(JwtTokenService.RefreshTokenLifetimeDay)
         };
     
         response.Cookies.Append("access_token", accessToken, accessCookieOptions);
