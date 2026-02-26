@@ -19,6 +19,7 @@ public class CookiesManager
             SameSite = SameSiteMode.None,
             Expires = DateTimeOffset.Now.AddDays(JwtTokenService.RefreshTokenLifetimeDay)
         };
+        
     
         response.Cookies.Append("access_token", accessToken, accessCookieOptions);
         response.Cookies.Append("refresh_token", refreshToken, refreshCookieOptions);
