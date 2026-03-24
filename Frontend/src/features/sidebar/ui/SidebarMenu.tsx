@@ -4,9 +4,13 @@ import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
+import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
+import { $auth } from '../../auth/model/auth';
+
 
 export function SidebarMenu() {
 	const [isOpen, close] = useUnit([$isSidebarOpen, sidebarClosed]);
+	const userInfo = useUnit($auth);
 
 	return (
 		<AnimatePresence>
@@ -14,7 +18,7 @@ export function SidebarMenu() {
 				<>
 					{/* Overlay */}
 					<motion.div
-						className="fixed inset-0 bg-black/40 z-40"
+						className="fixed inset-0 z-40 bg-black/40"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -22,38 +26,56 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed top-0 left-0 h-[93vh] mt-[7vh] w-72.75 bg-white shadow-lg z-50 flex flex-col 
-             mr-2  rounded-r-xl"
+						className="fixed top-0 left-0 z-50 mt-[7vh] mr-[8px] flex h-[93vh] w-[291px] flex-col rounded-r-xl 
+             bg-white  shadow-lg"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '-100%' }}
 						transition={{ type: 'tween', duration: 0.3 }}
 					>
-						<div className="p-4 border-b">
-							<div className="w-12 h-12 bg-blue-500 rounded-full mb-2" />
-							<p className="font-semibold">Матвей Гончаров</p>
+						<div className="border-b border-[#cecece] p-4">
+							<div className="mb-2 h-12 w-12 rounded-full bg-[var(--color-primary-blue)]" />
+							<p className="font-extrabold ">{userInfo.name} {userInfo.surname}</p>
 						</div>
 
 						<nav className="flex flex-col gap-4 p-4">
-							<Link to={ROUTES.profile} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.profile} onClick={close} className="sidebar_link">
+								<span>
+									<ProfileIcon/>
+								</span>
       Профиль
 							</Link>
-							<Link to={ROUTES.group_create} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.group_create} onClick={close} className="sidebar_link">
+								<span>
+									<GroupIcon/>
+								</span>
       Создать группу
 							</Link>
-							<Link to={ROUTES.calls} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.calls} onClick={close} className="sidebar_link">
+								<span>
+									<CallIcon/>
+								</span>
       Звонки
 							</Link>
-							<Link to={ROUTES.favorites} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.favorites} onClick={close} className="sidebar_link">
+								<span>
+									<FavoriteIcon/>
+								</span>
       Избранное
 							</Link>
-							<Link to={ROUTES.settings} onClick={close} className="flex items-center gap-2">
+							<Link to={ROUTES.settings} onClick={close} className="sidebar_link">
+								<span>
+									<SettingsIcon/>
+								</span>
       Настройки
 							</Link>
 						</nav>
 
-						<div className="mt-auto p-4 border-t flex items-center justify-between">
-							<span>Ночной режим</span>
+						<div className="mt-auto flex items-center border-t border-[#cecece] p-4">
+							<div className='mr-[65px] flex items-center gap-[10px]'>
+								<span><ThemeChangeIcon/></span>
+								<span className='text-sm font-extrabold text-nowrap'>Ночной режим</span>
+							</div>
 							<Switch />
 						</div>
 					</motion.aside>

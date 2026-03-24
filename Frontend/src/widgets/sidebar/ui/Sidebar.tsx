@@ -1,23 +1,32 @@
 import { sidebarToggled } from '../../../features/sidebar/model/sidebar';
+import { ChatsList } from '../../../features/sidebar/ui/ChatList';
 import { SearchPanel } from '../../../features/sidebar/ui/SearchPanel';
 import { SearchToggle } from '../../../features/sidebar/ui/SearchToggle';
 import { SidebarMenu } from '../../../features/sidebar/ui/SidebarMenu';
+import { api } from '../../../shared/api/baseQuery';
 import { BurgerMenu, Logo } from '../../../shared/assets';
 import { useUnit } from 'effector-react';
+import { $chatsLoading } from '../../../entities/chat/model/store';
+import { LoadingIndicator } from '@/entities';
 
 export function Sidebar() {
-	const toggle = useUnit(sidebarToggled);
+	const [toggle, chatsLoading] = useUnit([sidebarToggled, $chatsLoading]);
 
 	return (
-		<div className="bg-[#E9EEF5] h-screen relative">
-			<div className="flex justify-between items-center p-3">
+		<div className="relative h-screen bg-[#E9EEF5]">
+			<div className="flex items-center justify-between p-3">
 				<BurgerMenu className="cursor-pointer" onClick={toggle} />
-				<Logo className="w-38.25 h-9.25 mx-2" />
+				<div className="flex items-center gap-2">
+					<Logo className="h-9.25 w-38.25" />
+					<LoadingIndicator isLoading={chatsLoading} />
+				</div>
 				<SearchToggle />
 			</div>
 
 			<SidebarMenu />
+			<ChatsList />
 			<SearchPanel />
+			<button onClick={() => api.post('account/exit')} className=' rounded-sm bg-[black] p-2  text-[white]'>Выйти</button>
 		</div>
 	);
 }
