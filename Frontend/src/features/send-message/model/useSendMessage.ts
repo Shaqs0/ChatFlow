@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addMessage } from '../../../entities/message/model/store';
-import { sendChatMessage } from '../../../shared/api/chat';
+import { sendChatMessage } from '../../../entities/api/chat';
 import { nanoid } from 'nanoid';
 import { useUnit } from 'effector-react';
 import { $session } from '../../auth/model/auth';
@@ -21,7 +21,9 @@ export function useSendMessage(chatId?: string, scrollToBottom?: () => void) {
 			chatId,
 			text,
 			senderId: session.personId,
+			messageType: 'Send',
 			created: new Date().toISOString(),
+			updated: new Date().toISOString(),
 			pending: true,
 			error: false,
 		});

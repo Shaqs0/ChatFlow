@@ -18,7 +18,7 @@ export function SearchPanel() {
 		$isSearchSidebarOpen,
 		$query,
 		queryChanged,
-		searchSidebarClosed, 
+		searchSidebarClosed,
 	]);
 
 	const { data, isLoading, isError } = useSearchResults(query);
@@ -34,50 +34,50 @@ export function SearchPanel() {
 
 	const hasResults =
 		(results.user?.length ?? 0) +
-			(results.group?.length ?? 0) +
-			(results.channel?.length ?? 0) > 0;
+		(results.group?.length ?? 0) +
+		(results.channel?.length ?? 0) > 0;
 
 	const renderResults = () => {
 		if (!hasResults) return null;
 
 		switch (activeFilter) {
-		case 'user':
-			return results.user.map((u) => (
-				<div
-					key={u.personId}
-					onClick={() => {
-						closeSearch();
-					}}
-				>
-					<UserCardWithOpenChat
-						personId={u.personId}
-						avatar={`https://ui-avatars.com/api/?name=${u.name}+${u.surname}`}
-						name={`${u.name} ${u.surname}`}
-						username={u.tag.replace('@', '')}
+			case 'user':
+				return results.user.map((u: any) => (
+					<div
+						key={u.personId}
+						onClick={() => {
+							closeSearch();
+						}}
+					>
+						<UserCardWithOpenChat
+							personId={u.personId}
+							avatar={`https://ui-avatars.com/api/?name=${u.name}+${u.surname}`}
+							name={`${u.name} ${u.surname}`}
+							username={u.tag.replace('@', '')}
+						/>
+					</div>
+				));
+
+			case 'group':
+				return results.group.map((g: any) => (
+					<GroupCard
+						key={g.groupId}
+						title={g.title ?? 'Группа'}
+						membersCount={g.membersCount ?? 0}
 					/>
-				</div>
-			));
+				));
 
-		case 'group':
-			return results.group.map((g: any) => (
-				<GroupCard
-					key={g.groupId}
-					title={g.title ?? 'Группа'}
-					membersCount={g.membersCount ?? 0}
-				/>
-			));
+			case 'channel':
+				return results.channel.map((c: any) => (
+					<ChannelCard
+						key={c.channelId}
+						title={c.title ?? 'Канал'}
+						description={c.description ?? ''}
+					/>
+				));
 
-		case 'channel':
-			return results.channel.map((c: any) => (
-				<ChannelCard
-					key={c.channelId}
-					title={c.title ?? 'Канал'}
-					description={c.description ?? ''}
-				/>
-			));
-
-		default:
-			return null;
+			default:
+				return null;
 		}
 	};
 
@@ -125,8 +125,8 @@ export function SearchPanel() {
 											onClick={() => setActiveFilter(f.key)}
 											className={`rounded-full px-3 py-1 text-sm font-medium transition
 												${activeFilter === f.key
-											? 'bg-[var(--color-primary-blue)] text-white'
-											: 'bg-white text-black hover:bg-gray-100'}
+													? 'bg-[var(--color-primary-blue)] text-white'
+													: 'bg-white text-black hover:bg-gray-100'}
 												${disabled ? 'cursor-not-allowed bg-gray-200 text-gray-400' : ''}
 											`}
 										>

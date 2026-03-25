@@ -33,7 +33,8 @@ export function MessageItem({
 	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
 	const messageRef = useRef<HTMLDivElement>(null);
 
-	const formatTime = (dateStr: string) => {
+	const formatTime = (dateStr?: string) => {
+		if (!dateStr) return '';
 		const date = new Date(dateStr);
 		return `${date.getHours().toString().padStart(2, '0')}:${date
 			.getMinutes()
@@ -41,21 +42,26 @@ export function MessageItem({
 			.padStart(2, '0')}`;
 	};
 
-	// 👇 Клик по блоку сообщения
-	const handleClick = (e: React.MouseEvent) => {
+	const handleClick = (_e: React.MouseEvent) => {
 		if (!messageRef.current) return;
 
 		const rect = messageRef.current.getBoundingClientRect();
 
 		setMenuPos({
-			x: rect.left + rect.width / 2 - 88, // центр по горизонтали (половина ширины меню)
-			y: rect.top - 70, // над сообщением
+			x: rect.left + rect.width / 2 - 88,
+			y: rect.top - 70,
 		});
 		setMenuVisible(true);
 	};
 
-	const handleEdit = () => start({ chatId, messageId, text });
-	const handleDelete = () => delFx({ chatId, messageId });
+	const handleEdit = () => {
+		if (!chatId) return;
+		start({ chatId, messageId, text });
+	};
+	const handleDelete = () => {
+		if (!chatId) return;
+		delFx({ chatId, messageId });
+	};
 
 	useEffect(() => {
 		const handleOutside = (e: MouseEvent) => {
@@ -74,8 +80,8 @@ export function MessageItem({
 				onClick={handleClick}
 				className={`mb-1 flex max-w-[70%] cursor-pointer flex-col px-3 py-2 text-sm transition-all
           ${isMine
-			? 'ml-auto rounded-l-lg rounded-tr-lg bg-blue-500 text-white'
-			: 'mr-auto rounded-tl-lg rounded-r-lg bg-gray-200 text-gray-900'}
+						? 'ml-auto rounded-l-lg rounded-tr-lg bg-blue-500 text-white'
+						: 'mr-auto rounded-tl-lg rounded-r-lg bg-gray-200 text-gray-900'}
           ${pending ? 'italic opacity-70' : ''} 
           ${error ? 'border border-red-500' : ''}`}
 			>

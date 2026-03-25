@@ -5,30 +5,30 @@ import { editMessageFx } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
 
 interface SendMessageFormProps {
-  senderId: string;
-  chatId: string;
-  onUserInteraction?: () => void;
+	senderId: string;
+	chatId: string;
+	onUserInteraction?: () => void;
 }
 
 interface MessageInputProps {
-  value: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  disabled?: boolean;
+	value: string;
+	onChange: (value: string) => void;
+	placeholder: string;
+	disabled?: boolean;
 }
 
 interface ActionButtonsProps {
-  isEditing: boolean;
-  onCancel: () => void;
-  onSubmit: () => void;
-  disabled: boolean;
+	isEditing: boolean;
+	onCancel: () => void;
+	onSubmit: () => void;
+	disabled: boolean;
 }
 
-const MessageInput = memo<MessageInputProps>(({ 
-	value, 
-	onChange, 
-	placeholder, 
-	disabled = false 
+const MessageInput = memo<MessageInputProps>(({
+	value,
+	onChange,
+	placeholder,
+	disabled = false
 }) => (
 	<input
 		type="text"
@@ -42,10 +42,10 @@ const MessageInput = memo<MessageInputProps>(({
 
 MessageInput.displayName = 'MessageInput';
 
-const ActionButtons = memo<ActionButtonsProps>(({ 
-	isEditing, 
-	onCancel, 
-	disabled 
+const ActionButtons = memo<ActionButtonsProps>(({
+	isEditing,
+	onCancel,
+	disabled
 }) => (
 	<>
 		{isEditing && (
@@ -54,17 +54,16 @@ const ActionButtons = memo<ActionButtonsProps>(({
 				onClick={onCancel}
 				className="rounded-xl bg-gray-400 px-4 py-2 text-white transition-colors hover:bg-gray-500"
 			>
-        Отмена
+				Отмена
 			</button>
 		)}
 		<button
 			type="submit"
 			disabled={disabled}
-			className={`rounded-xl px-4 py-2 text-white transition-colors disabled:opacity-50 ${
-				isEditing 
-					? 'bg-green-500 hover:bg-green-600' 
+			className={`rounded-xl px-4 py-2 text-white transition-colors disabled:opacity-50 ${isEditing
+					? 'bg-green-500 hover:bg-green-600'
 					: 'bg-blue-500 hover:bg-blue-600'
-			}`}
+				}`}
 		>
 			{isEditing ? 'Сохранить' : 'Отправить'}
 		</button>
@@ -73,10 +72,10 @@ const ActionButtons = memo<ActionButtonsProps>(({
 
 ActionButtons.displayName = 'ActionButtons';
 
-export const SendMessageForm = memo<SendMessageFormProps>(({ 
-	senderId, 
-	chatId, 
-	onUserInteraction 
+export const SendMessageForm = memo<SendMessageFormProps>(({
+	senderId,
+	chatId,
+	onUserInteraction
 }) => {
 	const [text, setText] = useState('');
 
@@ -107,7 +106,7 @@ export const SendMessageForm = memo<SendMessageFormProps>(({
 			});
 			cancel();
 		} else {
-			send({ chatId, text, senderId });
+			send({ text });
 		}
 
 		setText('');

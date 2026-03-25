@@ -4,18 +4,18 @@ import { $chatInfo, loadChatInfo } from '../../../features/index';
 import { checkEmptyChatRequested } from '../../../features/index';
 
 interface UseChatStateReturn {
-  chatInfo: ReturnType<typeof $chatInfo.getState>;
-  hasUserInteracted: boolean;
-  handleUserInteraction: () => void;
-  loadChatInfo: (chatId: string) => void;
+	chatInfo: ReturnType<typeof $chatInfo.getState>;
+	hasUserInteracted: boolean;
+	handleUserInteraction: () => void;
+	loadChatInfo: (chatId: string) => void;
 }
 
 export function useChatState(chatId?: string): UseChatStateReturn {
 	const chatInfo = useUnit($chatInfo);
 	const loadInfo = useUnit(loadChatInfo);
-  
+
 	const [hasUserInteracted, setHasUserInteracted] = useState(false);
-	const previousChatIdRef = useRef<string | null>(null);
+	const previousChatIdRef = useRef<string | undefined>(undefined);
 
 	const handleUserInteraction = useCallback(() => {
 		setHasUserInteracted(true);

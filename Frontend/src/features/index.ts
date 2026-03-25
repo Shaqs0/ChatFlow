@@ -3,8 +3,6 @@ export * from './auth/api/loginApi';
 export * from './auth/api/registerApi';
 export * from './auth/model/auth';
 export * from './auth/model/authGuard';
-export * from './auth/model/initAuth';
-export * from './auth/model/useAuthorization';
 export * from './auth/model/useLogin';
 export * from './auth/model/useLoginMutation';
 export * from './auth/model/useRegister';
@@ -17,8 +15,8 @@ export * from './auth/ui/RegisterForm/RegisterForm';
 
 export * from './chat/api/deleteChatApi';
 export * from './chat/model/chatInfo';
-export { 
-	deleteChatForMeRequested, 
+export {
+	deleteChatForMeRequested,
 	deleteChatForAllRequested,
 	deleteChatForMeFx,
 	deleteChatForAllFx

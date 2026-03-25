@@ -8,8 +8,8 @@ type GroupChat = { chatId: string; title: string; imageUrl?: string };
 type Chat = PrivateChat | GroupChat;
 
 interface AnimatedChatsListProps {
-  chats: Chat[];
-  onContextMenu: (e: React.MouseEvent<HTMLDivElement | HTMLAnchorElement>, chatId: string) => void;
+	chats: Chat[];
+	onContextMenu: (e: React.MouseEvent<HTMLDivElement | HTMLAnchorElement>, chatId: string) => void;
 }
 
 function isGroupChat(chat: Chat): chat is GroupChat {
@@ -21,16 +21,17 @@ const ChatItem = memo(function ChatItem({
 	index,
 	onContextMenu,
 }: {
-  chat: Chat;
-  index: number;
-  onContextMenu: AnimatedChatsListProps['onContextMenu'];
+	chat: Chat;
+	index: number;
+	onContextMenu: AnimatedChatsListProps['onContextMenu'];
 }) {
 	const navigate = useNavigate({ from: '/' });
 	const search = useSearch({ from: '/' });
 
 	const handleClick = (e: React.MouseEvent) => {
 		e.preventDefault();
-		if (search.chatId !== chat.chatId) {
+		const currentChatId = (search as { chatId?: string }).chatId;
+		if (currentChatId !== chat.chatId) {
 			navigate({ to: '/', search: { chatId: chat.chatId } });
 		}
 	};
@@ -58,11 +59,10 @@ const ChatItem = memo(function ChatItem({
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroupChat(chat) ? chat.title : `Чат с пользователем ${chat.targetPersonId}`}
-				className={`group relative flex items-center transition-all duration-200 ${
-					isGroupChat(chat) 
-						? 'rounded-lg p-2 hover:bg-gray-100/80' 
+				className={`group relative flex items-center transition-all duration-200 ${isGroupChat(chat)
+						? 'rounded-lg p-2 hover:bg-gray-100/80'
 						: 'h-[70px] w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
-				}`}
+					}`}
 			>
 				{isGroupChat(chat) ? (
 					<>
@@ -134,14 +134,14 @@ export const AnimatedChatsList = memo(function AnimatedChatsList({
 		>
 			<AnimatePresence mode="popLayout">
 				{isVisible &&
-          chats.map((chat, index) => (
-          	<ChatItem
-          	key={chat.chatId}
-          		chat={chat}
-          		index={index}
-          		onContextMenu={onContextMenu}
-          	/>
-          ))}
+					chats.map((chat, index) => (
+						<ChatItem
+							key={chat.chatId}
+							chat={chat}
+							index={index}
+							onContextMenu={onContextMenu}
+						/>
+					))}
 			</AnimatePresence>
 		</motion.div>
 	);

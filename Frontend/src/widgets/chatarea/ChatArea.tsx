@@ -70,7 +70,6 @@ const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction }) => 
 
 			<div className="relative flex-shrink-0 border-t bg-white p-4">
 				<SendMessageForm
-					chatId={chatId}
 					onUserInteraction={onUserInteraction}
 				/>
 			</div>
@@ -96,14 +95,14 @@ ChatLoadingState.displayName = 'ChatLoadingState';
 
 export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	const search = useSearch({ from: '/' });
-	const chatId = propChatId || search.chatId;
+	const chatId = propChatId || (search as { chatId?: string }).chatId;
 
 	const chatInfo = useUnit($chatInfo);
 	const loadInfo = useUnit(loadChatInfo);
 
 
 	const hasUserInteractedRef = useRef(false);
-	const previousChatIdRef = useRef<string | null>(null);
+	const previousChatIdRef = useRef<string | undefined>(undefined);
 
 	const handlePersonClick = useCallback((personId: string) => {
 		openPersonInfo(personId);

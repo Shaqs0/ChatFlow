@@ -3,9 +3,9 @@ import { useUnit } from 'effector-react';
 import { $persons } from './store';
 import { fetchPersonSummaryFx } from '../api/personApi';
 
-export function usePerson(personId: string) {
+export function usePerson(personId: string | null) {
 	const persons = useUnit($persons);
-	const person = persons[personId];
+	const person = personId ? persons[personId] : undefined;
 
 	useEffect(() => {
 		if (personId && !person) {

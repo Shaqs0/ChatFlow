@@ -6,11 +6,10 @@ import { editMessageFx } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
 
 type Props = {
-  chatId: string;
-  onUserInteraction?: () => void;
+	onUserInteraction?: () => void;
 };
 
-export function SendMessageForm({ chatId, onUserInteraction }: Props) {
+export function SendMessageForm({ onUserInteraction }: Props) {
 	const [text, setText] = useState('');
 
 	const send = useUnit(sendMessage);
@@ -91,11 +90,10 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
 					</button>
 				</motion.div>
 			)}
-			<form 
-				onSubmit={handleSubmit} 
-				className={`flex items-end gap-2 transition-all ${
-					editing ? 'pt-2 pb-2' : 'py-2 pb-2'
-				}`}
+			<form
+				onSubmit={handleSubmit}
+				className={`flex items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
+					}`}
 			>
 				<div className="relative flex-1">
 					<input
@@ -103,11 +101,10 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
 						value={text}
 						onChange={(e) => setText(e.target.value)}
 						placeholder={editing ? 'Редактирование сообщения...' : 'Напишите сообщение...'}
-						className={`w-full rounded-2xl border px-4 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${
-							editing
-								? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50'
-								: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400'
-						}`}
+						className={`w-full rounded-2xl border px-4 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${editing
+							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50'
+							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400'
+							}`}
 					/>
 				</div>
 				{editing ? (

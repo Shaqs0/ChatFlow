@@ -22,29 +22,14 @@ sample({
 	target: updateMessage,
 });
 
-sample({
-	clock: editMessageFx.doneData,
-	fn: (message) => ({
-		messageId: message.messageId,
-		text: message.text,
-		pending: false,
-		error: false,
-		messageType: 'Updated',
-		updated: message.updated,
-	}),
-	target: updateMessage,
-});
-
-sample({
-	clock: editMessageFx.failData,
-	source: editMessage,
-	fn: (params) => ({
-		messageId: params.messageId,
-		pending: false,
-		error: true,
-	}),
-	target: updateMessage,
-});
+sample(editMessageFx.doneData, updateMessage, (message) => ({
+	messageId: message.messageId,
+	text: message.text,
+	pending: false,
+	error: false,
+	messageType: 'Updated',
+	updated: message.updated,
+}));
 
 sample({
 	clock: editMessage,

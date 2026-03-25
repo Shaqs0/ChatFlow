@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
 import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
-import { $auth } from '../../auth/model/auth';
+import { $auth } from '@/features/auth/model/auth';
 
 
 export function SidebarMenu() {
@@ -26,7 +26,7 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed top-0 left-0 z-50 mt-[7vh] mr-[8px] flex h-[93vh] w-[291px] flex-col rounded-r-xl 
+						className="fixed top-0 left-0 z-50 mt-[7vh] mr-2 flex h-[93vh] w-[291px] flex-col rounded-r-xl 
              bg-white  shadow-lg"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
@@ -35,45 +35,45 @@ export function SidebarMenu() {
 					>
 						<div className="border-b border-[#cecece] p-4">
 							<div className="mb-2 h-12 w-12 rounded-full bg-[var(--color-primary-blue)]" />
-							<p className="font-extrabold ">{userInfo.name} {userInfo.surname}</p>
+							<p className="font-extrabold ">{userInfo?.personId}</p>
 						</div>
 
 						<nav className="flex flex-col gap-4 p-4">
 							<Link to={ROUTES.profile} onClick={close} className="sidebar_link">
 								<span>
-									<ProfileIcon/>
+									<ProfileIcon />
 								</span>
-      Профиль
+								Профиль
 							</Link>
 							<Link to={ROUTES.group_create} onClick={close} className="sidebar_link">
 								<span>
-									<GroupIcon/>
+									<GroupIcon />
 								</span>
-      Создать группу
+								Создать группу
 							</Link>
 							<Link to={ROUTES.calls} onClick={close} className="sidebar_link">
 								<span>
-									<CallIcon/>
+									<CallIcon />
 								</span>
-      Звонки
+								Звонки
 							</Link>
 							<Link to={ROUTES.favorites} onClick={close} className="sidebar_link">
 								<span>
-									<FavoriteIcon/>
+									<FavoriteIcon />
 								</span>
-      Избранное
+								Избранное
 							</Link>
 							<Link to={ROUTES.settings} onClick={close} className="sidebar_link">
 								<span>
-									<SettingsIcon/>
+									<SettingsIcon />
 								</span>
-      Настройки
+								Настройки
 							</Link>
 						</nav>
 
 						<div className="mt-auto flex items-center border-t border-[#cecece] p-4">
-							<div className='mr-[65px] flex items-center gap-[10px]'>
-								<span><ThemeChangeIcon/></span>
+							<div className='mr-16.25 flex items-center gap-2.5'>
+								<span><ThemeChangeIcon /></span>
 								<span className='text-sm font-extrabold text-nowrap'>Ночной режим</span>
 							</div>
 							<Switch />

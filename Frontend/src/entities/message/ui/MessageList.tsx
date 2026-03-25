@@ -5,8 +5,8 @@ import type { RefObject } from 'react';
 type Props = {
 	messages: Message[];
 	chatId: string;
-	containerRef: RefObject<HTMLDivElement>;
-	endRef: RefObject<HTMLDivElement>;
+	containerRef: RefObject<HTMLDivElement | null>;
+	endRef: RefObject<HTMLDivElement | null>;
 	onScroll: () => void;
 };
 
@@ -31,7 +31,7 @@ export function MessageList({
 	};
 
 	const grouped = messages.reduce<Record<string, Message[]>>((acc, msg) => {
-		const dateKey = new Date(msg.created).toISOString().split('T')[0];
+		const dateKey = new Date(msg.created!).toISOString().split('T')[0];
 		if (!acc[dateKey]) acc[dateKey] = [];
 		acc[dateKey].push(msg);
 		return acc;
@@ -59,14 +59,14 @@ export function MessageList({
 					{grouped[dateKey]
 						.sort(
 							(a, b) =>
-								new Date(a.created).getTime() -
-      new Date(b.created).getTime()
+								new Date(a.created!).getTime() -
+								new Date(b.created!).getTime()
 						)
 						.map((msg) => (
 							<MessageItem
-								key={msg.id ?? msg.messageId}
+								key={msg.messageId}
 								{...msg}
-							
+
 							/>
 						))}
 

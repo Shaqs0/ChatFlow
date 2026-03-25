@@ -5,7 +5,7 @@ import { sendMessage } from '../model/sendMessageFx';
 import { editMessage } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing, finishEditing } from '../../edit-message/model/editing';
 
-export function ChatInput({ senderId }: { senderId: string }) {
+export function ChatInput() {
 	const [text, setText] = useState('');
 
 	const [editing, send, edit, cancel, finish] = useUnit([
@@ -17,7 +17,7 @@ export function ChatInput({ senderId }: { senderId: string }) {
 	]);
 
 	const search = useSearch({ from: '/' });
-	const chatId = search.chatId as string | undefined;
+	const chatId = (search as { chatId?: string }).chatId;
 
 	useEffect(() => {
 		if (editing) setText(editing.text);
@@ -29,11 +29,10 @@ export function ChatInput({ senderId }: { senderId: string }) {
 
 		if (editing && chatId) {
 			edit({ chatId, messageId: editing.messageId, text });
-			finish(); 
+			finish();
 		} else {
-			send({ chatId, text, senderId });
+			send({ text });
 		}
-
 		setText('');
 	};
 
@@ -50,7 +49,7 @@ export function ChatInput({ senderId }: { senderId: string }) {
 						}}
 						className="text-blue-500 hover:underline"
 					>
-            ✕
+						✕
 					</button>
 				</div>
 			)}
@@ -70,7 +69,7 @@ export function ChatInput({ senderId }: { senderId: string }) {
 						type="submit"
 						className="rounded-xl bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
 					>
-            Сохранить
+						Сохранить
 					</button>
 					<button
 						type="button"
@@ -80,7 +79,7 @@ export function ChatInput({ senderId }: { senderId: string }) {
 						}}
 						className="rounded-xl border px-4 py-2 text-gray-600 hover:bg-gray-100"
 					>
-            Отмена
+						Отмена
 					</button>
 				</>
 			) : (
@@ -89,7 +88,7 @@ export function ChatInput({ senderId }: { senderId: string }) {
 					disabled={!text.trim()}
 					className="rounded-xl bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:opacity-50"
 				>
-          Отправить
+					Отправить
 				</button>
 			)}
 		</form>

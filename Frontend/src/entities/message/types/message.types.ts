@@ -9,13 +9,13 @@ export interface Message {
 	chatId: string;
 	text: string;
 	senderId: string;
-	messageType: 'Send' | 'Receive';
-	created: string;
-	updated: string;
+	messageType: 'Send' | 'Receive' | 'Updated';
+	created?: string;
+	updated?: string;
 	signature?: string;
 	keys?: Record<string, string>;
 	pending?: boolean;
-	error?: boolean; 
+	error?: boolean;
 	serverId?: string;
 }
 

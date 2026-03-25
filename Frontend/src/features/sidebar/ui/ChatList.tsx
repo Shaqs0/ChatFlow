@@ -15,7 +15,6 @@ export function ChatsList() {
 	} | null>(null);
 
 	const [showContent, setShowContent] = useState(false);
-	const [isFirstLoad, setIsFirstLoad] = useState(true);
 
 	useEffect(() => {
 		chatsRefreshed();
@@ -25,13 +24,11 @@ export function ChatsList() {
 		if (!loading && chats.length > 0) {
 			const timer = setTimeout(() => {
 				setShowContent(true);
-				setIsFirstLoad(false);
 			}, 200);
 
 			return () => clearTimeout(timer);
 		} else if (!loading && chats.length === 0) {
 			setShowContent(true);
-			setIsFirstLoad(false);
 		}
 	}, [loading, chats.length]);
 
