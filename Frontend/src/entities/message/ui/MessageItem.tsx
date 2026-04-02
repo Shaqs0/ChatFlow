@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { $session } from '../../../features/auth/model/auth';
+import { $auth } from '../../../features/auth/model/auth';
 import { startEditing } from '../../../features/edit-message/model/editing';
 import { deleteMessageFx } from '../../../features/delete-message/model/deleteMessageFx';
 import { $chatInfo } from '../../../features/chat/model/chatInfo';
@@ -21,12 +21,12 @@ export function MessageItem({
 	senderId,
 	messageType,
 }: Props) {
-	const session = useUnit($session);
+	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
 	const chatInfo = useUnit($chatInfo);
 	const chatId = chatInfo?.chatId;
 
-	const personId = session?.personId;
+	const personId = auth?.personId;
 	const isMine = pending || personId === senderId;
 
 	const [menuVisible, setMenuVisible] = useState(false);

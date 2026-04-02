@@ -45,7 +45,6 @@ export * from './pin-message/ui/PinnedMessagesPanel';
 export * from './search/model/search';
 
 export * from './send-message/model/sendMessageFx';
-export * from './send-message/model/useSendMessage';
 export * from './send-message/ui/ChatInput';
 export * from './send-message/ui/SendMessageForm';
 

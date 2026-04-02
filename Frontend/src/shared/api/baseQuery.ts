@@ -1,9 +1,9 @@
 import axios, { AxiosError } from 'axios';
 import { redirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
-import { refreshTokenApi } from '@/features/auth/api/authApi';
 import { BASE_URL } from '../config/env';
 import { $auth, clearAuthData } from '@/features/auth/model/auth';
+import { ensureAuth } from '@/features/auth/model/ensureAuth';
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 	_retry?: boolean;
@@ -34,7 +34,7 @@ api.interceptors.response.use(
 			}
 
 			try {
-				await refreshTokenApi();
+				await ensureAuth();
 				return api(originalRequest);
 			} catch {
 				clearAuthData();

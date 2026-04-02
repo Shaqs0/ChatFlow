@@ -1,5 +1,5 @@
 import { Outlet, createRootRoute } from '@tanstack/react-router';
-import { refreshTokenApi } from '@/features/auth/api/authApi';
+import { ensureAuth } from '@/features/auth/model/ensureAuth';
 
 export const Route = createRootRoute({
 	beforeLoad: async () => {
@@ -9,7 +9,7 @@ export const Route = createRootRoute({
 		}
 		if (pathname.includes('/login') || pathname.includes('register')) return;
 
-		await refreshTokenApi();
+		await ensureAuth();
 	},
 	component: () => <Outlet />,
 });

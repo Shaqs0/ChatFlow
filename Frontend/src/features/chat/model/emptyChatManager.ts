@@ -11,6 +11,11 @@ export const checkEmptyChatRequested = createEvent<EmptyChatCheckParams>();
 
 const removeCheckingChat = createEvent<string>();
 
+function hasLocalMessagesForChat(chatId: string) {
+	const localMessages = $messages.getState();
+	return localMessages.some((m) => m.chatId === chatId && !m.error && !m.pending);
+}
+
 const $checkingChats = createStore<Set<string>>(new Set())
 	.on(checkEmptyChatRequested, (state, { chatId }) => {
 		const newSet = new Set(state);
@@ -37,10 +42,7 @@ export const checkEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckPa
 			return { chatId, isEmpty: true };
 		}
 
-		const localMessages = $messages.getState();
-		const hasLocalMessages = localMessages.some(
-			(m) => m.chatId === chatId && !m.error && !m.pending
-		);
+		const hasLocalMessages = hasLocalMessagesForChat(chatId);
 
 		if (!hasLocalMessages) {
 			return { chatId, isEmpty: true };
@@ -51,10 +53,7 @@ export const checkEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckPa
 });
 
 export const autoDeleteEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCheckParams) => {
-	const localMessages = $messages.getState();
-	const hasLocalMessages = localMessages.some(
-		(m) => m.chatId === chatId && !m.error && !m.pending
-	);
+	const hasLocalMessages = hasLocalMessagesForChat(chatId);
 
 	if (hasLocalMessages) {
 		return { chatId, isEmpty: false };

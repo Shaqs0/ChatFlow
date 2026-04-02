@@ -1,35 +1,24 @@
 import { useEffect, useState } from 'react';
-import { fetchPinnedMessagesFx } from '../model/fetchPinnedMessagesFx';
+import { useUnit } from 'effector-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
-type PinnedMessage = {
-  messageId: string;
-  text: string;
-};
+import { $pinnedMessages, pinnedMessagesRequested } from '../model/pinnedMessages';
 
 type Props = {
   chatId: string;
 };
 
 export function PinnedMessagesPanel({ chatId }: Props) {
-	const [pinned, setPinned] = useState<{ count: number; messages: PinnedMessage[] }>({
-		count: 0,
-		messages: [],
-	});
+	const [pinned, requestPinned] = useUnit([$pinnedMessages, pinnedMessagesRequested]);
 	const [open, setOpen] = useState(false);
 
 	useEffect(() => {
 		if (chatId) {
-			fetchPinnedMessagesFx({ chatId }).then((res) => {
-				setPinned({
-					count: res.countPinnedMessage,
-					messages: res.messages || [],
-				});
-			});
+			requestPinned({ chatId });
 		}
-	}, [chatId]);
+	}, [chatId, requestPinned]);
 
-	if (!pinned.count) return null;
+	const visibleCount = pinned.messages.length;
+	if (!visibleCount) return null;
 
 	const first = pinned.messages[0];
 
@@ -60,9 +49,9 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 						<span className="text-xs font-medium text-gray-600">
 							Закреплено
 						</span>
-						{pinned.count > 1 && (
+						{visibleCount > 1 && (
 							<span className="text-xs text-gray-500">
-								· {pinned.count}
+								· {visibleCount}
 							</span>
 						)}
 					</div>
@@ -122,9 +111,9 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 									<h2 className="text-lg font-semibold text-gray-900">
 										Закреплённые сообщения
 									</h2>
-									{pinned.count > 1 && (
+									{visibleCount > 1 && (
 										<span className="rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-600">
-											{pinned.count}
+											{visibleCount}
 										</span>
 									)}
 								</div>

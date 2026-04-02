@@ -17,19 +17,36 @@ sample({
 	fn: ({ messageId, text }) => ({
 		messageId,
 		text,
+		messageType: 'Updated' as const,
+		updated: new Date().toISOString(),
 		pending: true,
+		error: false,
 	}),
 	target: updateMessage,
 });
 
-sample(editMessageFx.doneData, updateMessage, (message) => ({
-	messageId: message.messageId,
-	text: message.text,
-	pending: false,
-	error: false,
-	messageType: 'Updated',
-	updated: message.updated,
-}));
+sample({
+	clock: editMessageFx.doneData,
+	fn: (message) => ({
+		messageId: message.messageId,
+		text: message.text,
+		pending: false,
+		error: false,
+		messageType: 'Updated' as const,
+		updated: message.updated,
+	}),
+	target: updateMessage,
+});
+
+sample({
+	clock: editMessageFx.fail,
+	fn: ({ params }) => ({
+		messageId: params.messageId,
+		pending: false,
+		error: true,
+	}),
+	target: updateMessage,
+});
 
 sample({
 	clock: editMessage,

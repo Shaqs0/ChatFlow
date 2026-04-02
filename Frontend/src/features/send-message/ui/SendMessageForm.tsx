@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useUnit } from 'effector-react';
 import { motion } from 'framer-motion';
 import { sendMessage } from '../model/sendMessageFx';
-import { editMessageFx } from '../../edit-message/model/editMessageFx';
+import { editMessage } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
 
 type Props = {
@@ -13,7 +13,7 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 	const [text, setText] = useState('');
 
 	const send = useUnit(sendMessage);
-	const editMessage = useUnit(editMessageFx);
+	const edit = useUnit(editMessage);
 	const editing = useUnit($editingMessage);
 	const cancel = useUnit(cancelEditing);
 
@@ -24,7 +24,7 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 		onUserInteraction?.();
 
 		if (editing) {
-			editMessage({
+			edit({
 				chatId: editing.chatId,
 				messageId: editing.messageId,
 				text,

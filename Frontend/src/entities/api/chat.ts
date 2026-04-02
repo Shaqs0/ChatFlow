@@ -1,5 +1,6 @@
 import type { FetchMessagesResponse, MessagesResponse, SendMessageRequest } from '../../entities/message/types/message.types';
 import { api } from './baseQuery';
+import { normalizeMessage } from '../message/model/normalizeMessage';
 
 export async function getChats() {
 	const res = await api.get('/chats');
@@ -17,12 +18,14 @@ export async function getChatMessages(
 
 	const root: MessagesResponse | any = res.data;
 	const data = root.data ?? root;
+	const rawMessages = data.messages ?? data.items ?? [];
+	const messages = Array.isArray(rawMessages) ? rawMessages.map(normalizeMessage) : [];
 
 	return {
-		messages: data.messages ?? data.items ?? [],
+		messages,
 		pagination: data.pagination ?? {
-			totalCount: (data.messages ?? data.items ?? []).length,
-			returnedCount: (data.messages ?? data.items ?? []).length,
+			totalCount: messages.length,
+			returnedCount: messages.length,
 			limit,
 			offset,
 			nextOffset: offset,

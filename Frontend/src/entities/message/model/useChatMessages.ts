@@ -8,6 +8,7 @@ import {
 	setMessagesLoading,
 } from './store';
 import { fetchMessagesFx } from './fetchMessagesFx';
+import { normalizeMessage } from './normalizeMessage';
 
 const LIMIT = 30;
 
@@ -40,7 +41,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
 
 			const normalized = res.messages.map((msg) => ({
-				...msg,
+				...normalizeMessage(msg),
 				pending: false,
 				error: false,
 			}));

@@ -3,6 +3,7 @@ import { api } from '../../../shared/api/baseQuery';
 import type { ChatInfo, ChatInfoResponse } from '../types/chat.types';
 import { checkEmptyChatRequested } from './emptyChatManager';
 import { router } from '@/app/providers/router.instance';
+import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 
 
 export const fetchChatInfoFx = createEffect(async (chatId: string) => {
@@ -13,7 +14,7 @@ export const fetchChatInfoFx = createEffect(async (chatId: string) => {
 		if (error?.response?.status === 404) {
 			checkEmptyChatRequested({ chatId });
 
-			const currentChatId = (router.state.location.search as any)?.chatId;
+			const currentChatId = getChatIdFromSearch(router.state.location.search);
 			if (currentChatId === chatId) {
 				router.navigate({ to: '/' });
 			}

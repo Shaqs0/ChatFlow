@@ -1,11 +1,12 @@
 import { createEffect, createEvent, sample } from 'effector';
-import { addMessage, updateMessage, replaceMessageId } from '../../../entities/message/model/store';
+import { addMessage, updateMessage } from '../../../entities/message/model/store';
 import { nanoid } from 'nanoid';
 import { $chatInfo } from '../../chat/model/chatInfo';
-import { $editingMessage, startEditing } from '../../edit-message/model/editing';
+import { $editingMessage } from '../../edit-message/model/editing';
 import type { Message } from '../../../entities/message/types/message.types';
 import { sendChatMessage } from '@/entities';
-import { $session } from '@/features/auth/model/auth';
+import { $auth } from '@/features/auth/model/auth';
+import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
 
 export const sendMessage = createEvent<{ text: string }>();
 
@@ -37,12 +38,12 @@ export const sendMessageFx = createEffect<
 
 sample({
 	clock: sendMessage,
-	source: { chatInfo: $chatInfo, session: $session },
-	filter: ({ chatInfo, session }) => !!chatInfo?.chatId && !!session?.personId,
-	fn: ({ chatInfo, session }, { text }) => ({
+	source: { chatInfo: $chatInfo, auth: $auth },
+	filter: ({ chatInfo, auth }) => !!chatInfo?.chatId && !!auth?.personId,
+	fn: ({ chatInfo, auth }, { text }) => ({
 		chatId: chatInfo!.chatId,
 		text,
-		senderId: session!.personId,
+		senderId: auth!.personId,
 		tempId: nanoid(),
 	}),
 	target: [tempMessagePrepared, sendMessageFx],
@@ -66,43 +67,22 @@ sample({
 
 sample({
 	clock: sendMessageFx.doneData,
-	filter: ({ message, tempId }) => tempId !== message.messageId,
-	fn: ({ message, tempId }) => ({
-		oldId: tempId,
-		newId: message.messageId,
+	source: { editing: $editingMessage, auth: $auth },
+	fn: ({ editing, auth }, { message, tempId }) => ({
+		tempMessageId: tempId,
+		serverMessageId: message.messageId,
+		senderId:
+			auth?.personId ??
+			message.senderId ??
+			(message as any)?.OwnerId ??
+			(message as any)?.ownerId,
+		text: message.text,
+		created: message.created,
+		updated: message.updated || message.created,
+		messageType: message.messageType || 'Send',
+		editing,
 	}),
-	target: replaceMessageId,
-});
-
-sample({
-	clock: sendMessageFx.doneData,
-	source: $editingMessage,
-	filter: (editing, { tempId }) => !!editing && editing.messageId === tempId,
-	fn: (editing, { message }) => ({
-		chatId: editing!.chatId,
-		messageId: message.messageId,
-		text: editing!.text,
-	}),
-	target: startEditing,
-});
-
-sample({
-	clock: sendMessageFx.doneData,
-	fn: ({ message, chatId, tempId }) => {
-		const serverId = message.messageId;
-		return {
-			messageId: tempId === serverId ? tempId : serverId,
-			chatId,
-			text: message.text,
-			created: message.created,
-			updated: message.updated || message.created,
-			senderId: message.senderId,
-			messageType: message.messageType || 'Send',
-			pending: false,
-			error: false,
-		};
-	},
-	target: updateMessage,
+	target: reconcileTempMessageWithServer,
 });
 
 
