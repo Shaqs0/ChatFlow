@@ -1,4 +1,3 @@
-export * from './api/baseQuery';
 export * from './api/chat';
 export * from './assets/index';
 export * from './config/routes';
@@ -12,8 +11,6 @@ export * from './providers/WebSocketProvider';
 export * from './channel/ChannelCard';
 export * from './group/GroupCard';
 export * from './storage/secureStore';
-export * from './ui/Button/Button';
-export * from './ui/Switch/Switch';
 export * from './ui/ChatSkeleton/ChatSkeleton';
 export * from './ui/ChatSkeletonList/ChatSkeletonList';
 export * from './ui/LoadingIndicator/LoadingIndicator';

@@ -1,12 +1,26 @@
 import { api } from '../../../shared/api/baseQuery';
 
-export async function pinMessage(chatId: string, messageId: string) {
-	try {
-		const { data } = await api.post(`/chats/${chatId}/messages/${messageId}/pinned`);
-		console.log('[API pinMessage] Ответ сервера:', data);
-		return data;
-	} catch (error) {
-		console.error('[API pinMessage] Ошибка:', error);
-		throw error;
-	}
+export interface PinMessageParams {
+	chatId: string;
+	messageId: string;
+}
+
+export async function pinMessageForMe({ chatId, messageId }: PinMessageParams) {
+	const { data } = await api.post(`/chats/${chatId}/messages/${messageId}/pinned`);
+	return data;
+}
+
+export async function unpinMessageForMe({ chatId, messageId }: PinMessageParams) {
+	const { data } = await api.delete(`/chats/${chatId}/messages/${messageId}/pinned`);
+	return data;
+}
+
+export async function pinMessageForAll({ chatId, messageId }: PinMessageParams) {
+	const { data } = await api.post(`/chats/${chatId}/messages/${messageId}/pinned/all`);
+	return data;
+}
+
+export async function unpinMessageForAll({ chatId, messageId }: PinMessageParams) {
+	const { data } = await api.delete(`/chats/${chatId}/messages/${messageId}/pinned/all`);
+	return data;
 }

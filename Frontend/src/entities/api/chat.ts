@@ -1,5 +1,5 @@
 import type { FetchMessagesResponse, MessagesResponse, SendMessageRequest } from '../../entities/message/types/message.types';
-import { api } from './baseQuery';
+import { api } from '../../shared/api/baseQuery';
 import { normalizeMessage } from '../message/model/normalizeMessage';
 
 export async function getChats() {
@@ -16,10 +16,16 @@ export async function getChatMessages(
 		params: { limit, offset },
 	});
 
-	const root: MessagesResponse | any = res.data;
-	const data = root.data ?? root;
-	const rawMessages = data.messages ?? data.items ?? [];
-	const messages = Array.isArray(rawMessages) ? rawMessages.map(normalizeMessage) : [];
+	type ChatMessagesPayload = {
+		messages?: Array<Record<string, unknown>>;
+		items?: Array<Record<string, unknown>>;
+		pagination?: FetchMessagesResponse['pagination'];
+	};
+
+	const root = res.data as MessagesResponse | { data?: ChatMessagesPayload };
+	const data = (root as { data?: ChatMessagesPayload }).data ?? (root as ChatMessagesPayload);
+	const rawMessages: Array<Record<string, unknown>> = data.messages ?? data.items ?? [];
+	const messages = rawMessages.map(normalizeMessage);
 
 	return {
 		messages,

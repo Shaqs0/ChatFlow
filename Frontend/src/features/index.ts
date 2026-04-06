@@ -18,8 +18,12 @@ export * from './chat/model/chatInfo';
 export {
 	deleteChatForMeRequested,
 	deleteChatForAllRequested,
+	clearChatHistoryRequested,
+	clearChatHistoryForAllRequested,
 	deleteChatForMeFx,
-	deleteChatForAllFx
+	deleteChatForAllFx,
+	clearChatHistoryFx,
+	clearChatHistoryForAllFx,
 } from './chat/model/deleteChatFx';
 export * from './chat/model/emptyChatManager';
 export * from './chat/types/chat.types';
@@ -54,6 +58,9 @@ export * from './sidebar/ui/ChatList';
 export * from './sidebar/ui/SearchPanel';
 export * from './sidebar/ui/SearchToggle';
 export * from './sidebar/ui/SidebarMenu';
+
+export * from './settings/api/settingsApi';
+export * from './settings/model/useSettings';
 
 export * from './theme/model/theme';
 

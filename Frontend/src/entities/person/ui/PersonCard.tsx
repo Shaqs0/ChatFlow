@@ -1,4 +1,5 @@
 import { usePerson } from '../model/usePerson';
+import { formatPersonName } from '@/shared/lib/formatPersonName';
 
 export function PersonCard({ personId }: { personId: string }) {
 	const person = usePerson(personId);
@@ -11,17 +12,18 @@ export function PersonCard({ personId }: { personId: string }) {
 			</div>
 		);
 	}
+	const fullName = formatPersonName(person);
 
 	return (
 		<div className="flex items-center gap-2">
 			<img
 				src={person.image?.url || '/default-avatar.png'}
-				alt={`${person.name} ${person.surname}`}
+				alt={fullName}
 				className="h-10 w-10 rounded-full object-cover"
 			/>
 			<div>
 				<div className="font-medium">
-					{person.name} {person.surname}
+					{fullName}
 				</div>
 			</div>
 		</div>

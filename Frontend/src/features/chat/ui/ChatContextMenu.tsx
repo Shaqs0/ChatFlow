@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { deleteChatForMeRequested, deleteChatForAllRequested } from '../../../features/chat/model/deleteChatFx';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/Button/Button';
+import { TrashIcon } from '@/shared/ui/icons/ActionIcons';
+import {
+	deleteChatForMeRequested,
+	deleteChatForAllRequested,
+	clearChatHistoryRequested,
+	clearChatHistoryForAllRequested,
+} from '../../../features/chat/model/deleteChatFx';
 
 interface ChatContextMenuProps {
   chatId: string;
@@ -11,8 +19,11 @@ interface ChatContextMenuProps {
 }
 
 export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatContextMenuProps) {
+	const { t } = useTranslation();
 	const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 	const [deleteForAll, setDeleteForAll] = useState(false);
+	const [showConfirmClear, setShowConfirmClear] = useState(false);
+	const [clearForAll, setClearForAll] = useState(false);
 
 	const handleDeleteForMe = () => {
 		setDeleteForAll(false);
@@ -39,6 +50,31 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 		setDeleteForAll(false);
 	};
 
+	const handleClearForMe = () => {
+		setClearForAll(false);
+		setShowConfirmClear(true);
+	};
+
+	const handleClearForAll = () => {
+		setClearForAll(true);
+		setShowConfirmClear(true);
+	};
+
+	const confirmClear = () => {
+		if (clearForAll) {
+			clearChatHistoryForAllRequested({ chatId });
+		} else {
+			clearChatHistoryRequested({ chatId });
+		}
+		setShowConfirmClear(false);
+		onClose();
+	};
+
+	const cancelClear = () => {
+		setShowConfirmClear(false);
+		setClearForAll(false);
+	};
+
 	if (!isOpen) return null;
 
 	return createPortal(
@@ -55,68 +91,82 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 						left: position.x,
 					}}
 				>
-					{!showConfirmDelete ? (
+					{!showConfirmDelete && !showConfirmClear ? (
 						<div className="py-1">
+							<button
+								onClick={handleClearForMe}
+								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+							>
+								{t('chatMenu.clearForMe')}
+							</button>
+							<button
+								onClick={handleClearForAll}
+								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+							>
+								{t('chatMenu.clearForAll')}
+							</button>
 							<button
 								onClick={handleDeleteForMe}
 								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
 							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									className="h-4 w-4"
-								>
-									<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-								</svg>
-                Удалить для себя
+								<TrashIcon className="h-4 w-4" />
+								{t('chatMenu.deleteForMe')}
 							</button>
 							<button
 								onClick={handleDeleteForAll}
 								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
 							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									className="h-4 w-4"
-								>
-									<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-								</svg>
-                Удалить для всех
+								<TrashIcon className="h-4 w-4" />
+								{t('chatMenu.deleteForAll')}
 							</button>
+						</div>
+					) : showConfirmDelete ? (
+						<div className="p-4">
+							<p className="mb-3 text-sm text-gray-700">
+								{deleteForAll
+									? t('chatMenu.confirmDeleteForAll')
+									: t('chatMenu.confirmDeleteForMe')
+								}
+							</p>
+							<div className="flex gap-2">
+								<Button
+									onClick={confirmDelete}
+									size="sm"
+									variant={deleteForAll ? 'danger' : 'secondary'}
+								>
+									{t('chatMenu.delete')}
+								</Button>
+								<Button
+									onClick={cancelDelete}
+									size="sm"
+									variant="secondary"
+								>
+									{t('common.cancel')}
+								</Button>
+							</div>
 						</div>
 					) : (
 						<div className="p-4">
 							<p className="mb-3 text-sm text-gray-700">
-								{deleteForAll 
-									? 'Удалить чат для всех участников? Это действие нельзя отменить.'
-									: 'Удалить чат только для себя?'
-								}
+								{clearForAll
+									? t('chatMenu.confirmClearForAll')
+									: t('chatMenu.confirmClearForMe')}
 							</p>
 							<div className="flex gap-2">
-								<button
-									onClick={confirmDelete}
-									className={`rounded px-3 py-1 text-sm text-white ${
-										deleteForAll ? 'bg-red-500 hover:bg-red-600' : 'bg-gray-500 hover:bg-gray-600'
-									}`}
+								<Button
+									onClick={confirmClear}
+									size="sm"
+									variant={clearForAll ? 'danger' : 'secondary'}
 								>
-                  Удалить
-								</button>
-								<button
-									onClick={cancelDelete}
-									className="rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
+									{t('chatMenu.clear')}
+								</Button>
+								<Button
+									onClick={cancelClear}
+									size="sm"
+									variant="secondary"
 								>
-                  Отмена
-								</button>
+									{t('common.cancel')}
+								</Button>
 							</div>
 						</div>
 					)}

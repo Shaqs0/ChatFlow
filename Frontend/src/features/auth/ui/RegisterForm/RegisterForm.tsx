@@ -6,8 +6,10 @@ import type { IRegistrationInput } from '../../types/register.types';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ROUTES } from '../../../../shared/config/routes';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function RegisterForm() {
+	const { t } = useTranslation();
 	const {
 		register,
 		handleSubmit,
@@ -47,12 +49,12 @@ export function RegisterForm() {
 				isPending ? 'opacity-70 pointer-events-none' : ''
 			}`}
 		>
-			<p className="text-2xl font-extrabold text-center">Регистрация</p>
+			<p className="text-2xl font-extrabold text-center">{t('auth.register.title')}</p>
 
 			<div className="mt-4">
 				<input
-					{...register('surname', { required: 'Фамилия обязательна' })}
-					placeholder="Фамилия"
+					{...register('surname', { required: t('auth.register.validation.surnameRequired') })}
+					placeholder={t('auth.register.surnamePlaceholder')}
 					className="input_border"
 					autoComplete="family-name"
 					disabled={isPending}
@@ -64,8 +66,8 @@ export function RegisterForm() {
 
 			<div className="mt-0.5">
 				<input
-					{...register('name', { required: 'Имя обязательно' })}
-					placeholder="Имя"
+					{...register('name', { required: t('auth.register.validation.nameRequired') })}
+					placeholder={t('auth.register.namePlaceholder')}
 					className="input_border"
 					autoComplete="given-name"
 					disabled={isPending}
@@ -80,10 +82,10 @@ export function RegisterForm() {
 					name="login"
 					control={control}
 					rules={{
-						required: 'Телефон обязателен',
+						required: t('auth.register.validation.phoneRequired'),
 						pattern: {
 							value: /^\d{10}$/,
-							message: 'Неверный формат телефона',
+							message: t('auth.register.validation.phoneInvalid'),
 						},
 					}}
 					defaultValue=""
@@ -95,7 +97,7 @@ export function RegisterForm() {
 							onAccept={onChange}
 							onBlur={onBlur}
 							inputRef={ref}
-							placeholder="+7 (900) 000-00-00"
+							placeholder={t('auth.register.phonePlaceholder')}
 							className="input_border"
 							autoComplete="tel"
 							disabled={isPending}
@@ -111,10 +113,10 @@ export function RegisterForm() {
 				<input
 					type="password"
 					{...register('password', {
-						required: 'Пароль обязателен',
-						minLength: { value: 10, message: 'Минимум 10 символов' },
+						required: t('auth.register.validation.passwordRequired'),
+						minLength: { value: 10, message: t('auth.register.validation.passwordMinLength') },
 					})}
-					placeholder="Пароль"
+					placeholder={t('auth.register.passwordPlaceholder')}
 					className="input_border"
 					autoComplete="new-password"
 					disabled={isPending}
@@ -128,10 +130,10 @@ export function RegisterForm() {
 				<input
 					type="password"
 					{...register('confirmPassword', {
-						required: 'Повтор пароля обязателен',
-						validate: (value) => value === password || 'Пароли не совпадают',
+						required: t('auth.register.validation.confirmPasswordRequired'),
+						validate: (value) => value === password || t('auth.register.validation.passwordMismatch'),
 					})}
-					placeholder="Повтор пароля"
+					placeholder={t('auth.register.confirmPasswordPlaceholder')}
 					className="input_border"
 					autoComplete="new-password"
 					disabled={isPending}
@@ -142,14 +144,14 @@ export function RegisterForm() {
 			</div>
 
 			<div className="flex items-center justify-center mt-4">
-				<Button variant="primary" disabled={isPending}>
-					{isPending ? 'Загрузка...' : 'Зарегистрироваться'}
+				<Button variant="primary" size="auth" isLoading={isPending}>
+					{t('auth.register.submit')}
 				</Button>
 			</div>
 
 			{isSuccess && (
 				<p className="font-semibold text-sm text-center">
-					Регистрация успешна!
+					{t('auth.register.success')}
 				</p>
 			)}
 
@@ -158,9 +160,9 @@ export function RegisterForm() {
 			)}
 			<div className="flex justify-between text-sm text-blue-600 mt-1">
 				<Link to={ROUTES.login} className="hover:underline">
-								Есть аккаунт?
+					{t('auth.register.hasAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">Вход по QR-коду</span>
+				<span className="cursor-pointer hover:underline">{t('auth.register.qrLogin')}</span>
 			</div>
 		</form>
 		

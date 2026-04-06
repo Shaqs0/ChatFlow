@@ -37,4 +37,3 @@ export const LoadingIndicator = memo<LoadingIndicatorProps>(({ isLoading, classN
 	);
 });
 
-LoadingIndicator.displayName = 'LoadingIndicator';

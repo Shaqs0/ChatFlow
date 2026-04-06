@@ -1,0 +1,93 @@
+import { api } from '@/shared/api/baseQuery';
+import type { Profile } from '@/features/auth/types/profile.types';
+
+type ApiResponse<T> = {
+	message: string;
+	successfully: boolean;
+	status: number;
+	type: string;
+	errors?: string;
+	data: T;
+};
+
+export type SessionInfo = {
+	ipAddress: string;
+	city: string;
+	country: string;
+	device: string;
+	os: string;
+	browser: string;
+	createAt: string;
+	lastUsedAt: string;
+	sessionId: string;
+	isYou: boolean;
+};
+
+export type SessionListGroup = {
+	count: number;
+	sessions: SessionInfo[];
+};
+
+export type UserImage = {
+	imageId: string;
+	url: string;
+};
+
+export type ProfileUpdatePayload = Pick<Profile, 'name' | 'surname' | 'tag' | 'description'>;
+
+export async function getMyProfile(): Promise<Profile> {
+	const { data } = await api.get<ApiResponse<Profile>>('/profiles');
+	return data.data;
+}
+
+export async function updateMyProfile(payload: ProfileUpdatePayload): Promise<void> {
+	await api.put('/profiles', payload);
+}
+
+export async function getMyImages(): Promise<UserImage[]> {
+	const { data } = await api.get<ApiResponse<UserImage[]>>('/users/me/images');
+	return data.data ?? [];
+}
+
+export async function getMyImagesCount(): Promise<number> {
+	const { data } = await api.get<ApiResponse<{ count: number }>>('/users/me/images/count');
+	return data.data?.count ?? 0;
+}
+
+export async function getMyPrimaryImage(): Promise<UserImage | null> {
+	const { data } = await api.get<ApiResponse<UserImage>>('/users/me/images/primary');
+	return data.data ?? null;
+}
+
+export async function uploadMyAvatar(file: File, top = 0, left = 0): Promise<void> {
+	const formData = new FormData();
+	formData.append('file', file);
+
+	await api.post('/users/me/avatar', formData, {
+		params: { top, left },
+		headers: { 'Content-Type': 'multipart/form-data' },
+	});
+}
+
+export async function setPrimaryImage(imageId: string): Promise<void> {
+	await api.put(`/users/me/images/${imageId}/primary`);
+}
+
+export async function deleteMyImage(imageId: string): Promise<void> {
+	await api.delete(`/users/me/images/${imageId}`);
+}
+
+export async function getSessions(): Promise<SessionInfo[]> {
+	const { data } = await api.get<ApiResponse<SessionListGroup[]>>('/sessions');
+	const sessions = data.data?.flatMap((group) => group.sessions ?? []) ?? [];
+	return sessions;
+}
+
+export async function deleteOtherSessions(): Promise<void> {
+	await api.delete('/sessions');
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+	await api.delete(`/sessions/${sessionId}`);
+}
+

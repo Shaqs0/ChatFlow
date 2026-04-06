@@ -10,10 +10,13 @@ import {
 import { GroupCard, ChannelCard } from '../../../entities';
 import { useSearchResults } from '../../search/model/search';
 import { UserCardWithOpenChat } from '../../openChat/ui/UserCardWithOpenChat';
+import { useTranslation } from 'react-i18next';
+import { formatPersonName } from '@/shared/lib/formatPersonName';
 
 type Filter = 'user' | 'group' | 'channel';
 
 export function SearchPanel() {
+	const { t } = useTranslation();
 	const [isOpen, query, setQuery, closeSearch] = useUnit([
 		$isSearchSidebarOpen,
 		$query,
@@ -27,9 +30,9 @@ export function SearchPanel() {
 	const results = data?.data?.search ?? { user: [], group: [], channel: [] };
 
 	const filters: { key: Filter; label: string }[] = [
-		{ key: 'user', label: 'Люди' },
-		{ key: 'group', label: 'Группы' },
-		{ key: 'channel', label: 'Каналы' },
+		{ key: 'user', label: t('search.people') },
+		{ key: 'group', label: t('search.groups') },
+		{ key: 'channel', label: t('search.channels') },
 	];
 
 	const hasResults =
@@ -52,7 +55,7 @@ export function SearchPanel() {
 						<UserCardWithOpenChat
 							personId={u.personId}
 							avatar={`https://ui-avatars.com/api/?name=${u.name}+${u.surname}`}
-							name={`${u.name} ${u.surname}`}
+							name={formatPersonName({ name: u.name, surname: u.surname })}
 							username={u.tag.replace('@', '')}
 						/>
 					</div>
@@ -62,7 +65,7 @@ export function SearchPanel() {
 				return results.group.map((g: any) => (
 					<GroupCard
 						key={g.groupId}
-						title={g.title ?? 'Группа'}
+						title={g.title ?? t('search.defaultGroupTitle')}
 						membersCount={g.membersCount ?? 0}
 					/>
 				));
@@ -71,7 +74,7 @@ export function SearchPanel() {
 				return results.channel.map((c: any) => (
 					<ChannelCard
 						key={c.channelId}
-						title={c.title ?? 'Канал'}
+						title={c.title ?? t('search.defaultChannelTitle')}
 						description={c.description ?? ''}
 					/>
 				));
@@ -89,12 +92,12 @@ export function SearchPanel() {
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: -30, opacity: 0 }}
 					transition={{ duration: 0.25 }}
-					className="absolute top-12 right-0 left-0 flex h-[94.6vh] flex-col rounded-lg bg-[#E9EEF5] shadow-lg"
+					className="absolute inset-0 z-30 flex h-full flex-col bg-[#E9EEF5] shadow-lg"
 				>
 					<div className="p-3">
 						<input
 							type="text"
-							placeholder="Поиск..."
+						placeholder={t('search.placeholder')}
 							value={query}
 							onChange={(e) => setQuery(e.target.value)}
 							className="h-[30px] w-full rounded-lg border border-gray-300 bg-white p-2 outline-none"
@@ -102,12 +105,12 @@ export function SearchPanel() {
 					</div>
 
 					{isLoading && (
-						<div className="p-3 text-center text-gray-500">Загрузка...</div>
+					<div className="p-3 text-center text-gray-500">{t('search.loading')}</div>
 					)}
 
 					{isError && (
 						<div className="p-3 text-center text-red-500">
-							Ошибка загрузки результатов
+						{t('search.loadError')}
 						</div>
 					)}
 
@@ -143,7 +146,7 @@ export function SearchPanel() {
 					)}
 
 					{!isLoading && query.length > 0 && !hasResults && (
-						<div className="p-3 text-center text-gray-400">Ничего не найдено</div>
+					<div className="p-3 text-center text-gray-400">{t('search.nothingFound')}</div>
 					)}
 				</motion.div>
 			)}

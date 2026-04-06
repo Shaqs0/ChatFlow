@@ -1,7 +1,9 @@
 import { memo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { DialogCard } from '../../../entities/dialog/DialogCard';
+import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 
 type PrivateChat = { chatId: string; targetPersonId: string };
 type GroupChat = { chatId: string; title: string; imageUrl?: string };
@@ -25,12 +27,13 @@ const ChatItem = memo(function ChatItem({
 	index: number;
 	onContextMenu: AnimatedChatsListProps['onContextMenu'];
 }) {
-	const navigate = useNavigate({ from: '/' });
-	const search = useSearch({ from: '/' });
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const search = useRouterState({ select: (state) => state.location.search });
 
 	const handleClick = (e: React.MouseEvent) => {
 		e.preventDefault();
-		const currentChatId = (search as { chatId?: string }).chatId;
+		const currentChatId = getChatIdFromSearch(search);
 		if (currentChatId !== chat.chatId) {
 			navigate({ to: '/', search: { chatId: chat.chatId } });
 		}
@@ -58,7 +61,7 @@ const ChatItem = memo(function ChatItem({
 				to="/"
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
-				aria-label={isGroupChat(chat) ? chat.title : `Чат с пользователем ${chat.targetPersonId}`}
+				aria-label={isGroupChat(chat) ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
 				className={`group relative flex items-center transition-all duration-200 ${isGroupChat(chat)
 						? 'rounded-lg p-2 hover:bg-gray-100/80'
 						: 'h-[70px] w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
@@ -110,7 +113,6 @@ const ChatItem = memo(function ChatItem({
 	);
 });
 
-ChatItem.displayName = 'ChatItem';
 
 export const AnimatedChatsList = memo(function AnimatedChatsList({
 	chats,
@@ -147,4 +149,3 @@ export const AnimatedChatsList = memo(function AnimatedChatsList({
 	);
 });
 
-AnimatedChatsList.displayName = 'AnimatedChatsList';

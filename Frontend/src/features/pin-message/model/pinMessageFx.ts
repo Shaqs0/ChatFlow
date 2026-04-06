@@ -1,9 +1,28 @@
 import { createEffect } from 'effector';
-import { pinMessage } from '../api/pinMessage';
+import {
+	pinMessageForMe,
+	unpinMessageForMe,
+	pinMessageForAll,
+	unpinMessageForAll,
+	type PinMessageParams,
+} from '../api/pinMessage';
 
-export const pinMessageFx = createEffect(
-	async ({ chatId, messageId }: { chatId: string; messageId: string }) => {
-		const response = await pinMessage(chatId, messageId);
-		return response.data;
-	}
-);
+export const pinMessageForMeFx = createEffect(async (params: PinMessageParams) => {
+	const response = await pinMessageForMe(params);
+	return response.data;
+});
+
+export const unpinMessageForMeFx = createEffect(async (params: PinMessageParams) => {
+	const response = await unpinMessageForMe(params);
+	return response.data;
+});
+
+export const pinMessageForAllFx = createEffect(async (params: PinMessageParams) => {
+	const response = await pinMessageForAll(params);
+	return response.data;
+});
+
+export const unpinMessageForAllFx = createEffect(async (params: PinMessageParams) => {
+	const response = await unpinMessageForAll(params);
+	return response.data;
+});

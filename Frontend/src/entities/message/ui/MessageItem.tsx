@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { $auth } from '../../../features/auth/model/auth';
 import { startEditing } from '../../../features/edit-message/model/editing';
 import { deleteMessageFx } from '../../../features/delete-message/model/deleteMessageFx';
@@ -21,6 +22,7 @@ export function MessageItem({
 	senderId,
 	messageType,
 }: Props) {
+	const { t } = useTranslation();
 	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
 	const chatInfo = useUnit($chatInfo);
@@ -91,7 +93,7 @@ export function MessageItem({
 				>
 					{formatTime(created)}
 					{(messageType === 'Updated' || (updated && updated !== created)) && (
-						<span className="ml-1 text-[10px] text-gray-200 italic">(отредактировано)</span>
+						<span className="ml-1 text-[10px] text-gray-200 italic">({t('message.edited')})</span>
 					)}
 				</span>
 			</div>

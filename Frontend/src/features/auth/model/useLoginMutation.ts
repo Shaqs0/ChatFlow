@@ -3,6 +3,7 @@ import { getItem } from '../../../shared/storage/secureStore';
 import { loginUserWithKeys } from '../api/loginApi';
 import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
 import { setAuthData } from '../model/auth';
+import { clearLoggedOutMark } from '../model/logoutSessionFlag';
 import type { ILoginInput, LoginResponse } from '../types/login.types';
 
 type LoginFormInput = Omit<ILoginInput, 'publicKey'>;
@@ -31,6 +32,7 @@ export const useLoginMutation = () => {
 		onSuccess: async (response) => {
 			const { data } = response;
 
+			clearLoggedOutMark();
 			setAuthData({
 				personId: data.personId,
 				deviceId: data.deviceId,

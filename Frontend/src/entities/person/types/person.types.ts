@@ -6,3 +6,16 @@ export type PersonSummary = {
     url: string;
   };
 };
+
+export type PersonImage = {
+  imageId: string;
+  url: string;
+};
+
+export type PersonProfile = {
+  name: string;
+  surname: string;
+  tag: string;
+  description: string;
+  images: PersonImage[];
+};

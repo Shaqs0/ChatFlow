@@ -6,20 +6,21 @@ import { router } from '@/app/providers/router.instance';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 
 
-export const fetchChatInfoFx = createEffect(async (chatId: string) => {
+export const fetchChatInfoFx = createEffect<string, ChatInfo | null>(async (chatId: string) => {
 	try {
 		const { data } = await api.get<ChatInfoResponse>(`/chats/${chatId}/info`);
 		return data.data;
 	} catch (error: any) {
-		if (error?.response?.status === 404) {
+		const status = error?.response?.status;
+		if (status === 404 || status === 403) {
 			checkEmptyChatRequested({ chatId });
 
 			const currentChatId = getChatIdFromSearch(router.state.location.search);
 			if (currentChatId === chatId) {
-				router.navigate({ to: '/' });
+				router.navigate({ to: '/', search: {} });
 			}
 
-			throw error;
+			return null;
 		}
 		throw error;
 	}

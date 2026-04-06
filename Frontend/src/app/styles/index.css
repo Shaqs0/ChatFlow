@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-primary: #2044ee;
+  --color-brand-primary-hover: #4361ee;
+  --color-brand-danger: #ef4444;
+  --color-brand-danger-hover: #dc2626;
+}
+
 /* *{
   outline: 1px solid grey !important;
 } */

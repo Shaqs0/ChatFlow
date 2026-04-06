@@ -1,12 +1,22 @@
 import axios, { AxiosError } from 'axios';
-import { redirect } from '@tanstack/react-router';
+import { redirect, isRedirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
 import { BASE_URL } from '../config/env';
-import { $auth, clearAuthData } from '@/features/auth/model/auth';
-import { ensureAuth } from '@/features/auth/model/ensureAuth';
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 	_retry?: boolean;
+}
+
+type AuthHandlers = {
+	getAuth: () => unknown;
+	refreshAuth: () => Promise<unknown>;
+	clearAuth: () => void;
+};
+
+let authHandlers: AuthHandlers | null = null;
+
+export function configureApiAuthHandlers(handlers: AuthHandlers) {
+	authHandlers = handlers;
 }
 
 export const api = axios.create({
@@ -24,20 +34,22 @@ api.interceptors.response.use(
 	res => res,
 	async (error: AxiosError) => {
 		const originalRequest = error.config as CustomAxiosRequestConfig;
+		const handlers = authHandlers;
 
-		if (error.response?.status === 401 && !originalRequest._retry) {
+		if (error.response?.status === 401 && !originalRequest._retry && handlers) {
 			originalRequest._retry = true;
 
-			const auth = $auth.getState();
+			const auth = handlers.getAuth();
 			if (!auth) {
 				throw redirect({ to: '/login' });
 			}
 
 			try {
-				await ensureAuth();
+				await handlers.refreshAuth();
 				return api(originalRequest);
-			} catch {
-				clearAuthData();
+			} catch (e) {
+				if (isRedirect(e)) throw e;
+				handlers.clearAuth();
 				throw redirect({ to: '/login' });
 			}
 		}

@@ -1,11 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useForm, type SubmitHandler } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../../../../shared/ui/Button/Button';
 import type { ILoginInput } from '../../types/login.types';
 import { useLoginMutation } from '../../model/useLoginMutation';
 import { ROUTES } from '../../../../shared/config/routes';
 
 export function LoginForm() {
+	const { t } = useTranslation();
 	const {
 		register,
 		handleSubmit,
@@ -31,12 +33,12 @@ export function LoginForm() {
 				isPending ? 'opacity-70 pointer-events-none' : ''
 			}`}
 		>
-			<p className="text-2xl font-extrabold text-center">Авторизация</p>
+			<p className="text-2xl font-extrabold text-center">{t('auth.login.title')}</p>
 
 			<div className="mt-3">
 				<input
-					{...register('login', { required: 'Логин обязателен' })}
-					placeholder="Логин"
+					{...register('login', { required: t('auth.login.validation.loginRequired') })}
+					placeholder={t('auth.login.loginPlaceholder')}
 					className="input_border"
 					autoComplete="username"
 					disabled={isPending}
@@ -50,10 +52,10 @@ export function LoginForm() {
 				<input
 					type="password"
 					{...register('password', {
-						required: 'Пароль обязателен',
-						minLength: { value: 6, message: 'Минимум 6 символов' },
+						required: t('auth.login.validation.passwordRequired'),
+						minLength: { value: 6, message: t('auth.login.validation.passwordMinLength') },
 					})}
-					placeholder="Пароль"
+					placeholder={t('auth.login.passwordPlaceholder')}
 					className="input_border"
 					autoComplete="current-password"
 					disabled={isPending}
@@ -64,14 +66,14 @@ export function LoginForm() {
 			</div>
 
 			<div className="flex items-center justify-center mt-4">
-				<Button variant="primary" disabled={isPending}>
-					{isPending ? 'Загрузка...' : 'Войти'}
+				<Button variant="primary" size="auth" isLoading={isPending}>
+					{t('auth.login.submit')}
 				</Button>
 			</div>
 
 			{isSuccess && (
 				<p className="font-semibold text-sm text-center">
-					Успешный вход!
+					{t('auth.login.success')}
 				</p>
 			)}
 
@@ -83,9 +85,9 @@ export function LoginForm() {
 
 			<div className="flex justify-between text-sm text-blue-600 mt-1">
 				<Link to={ROUTES.register} className="hover:underline">
-					Нет аккаунта?
+					{t('auth.login.noAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">Вход по QR-коду</span>
+				<span className="cursor-pointer hover:underline">{t('auth.login.qrLogin')}</span>
 			</div>
 		</form>
 	);

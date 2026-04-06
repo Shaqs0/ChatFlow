@@ -27,3 +27,8 @@ export async function clearChatHistory({ chatId }: DeleteChatParams): Promise<De
 	const response = await api.delete(`/chats/${chatId}/messages`);
 	return response.data;
 }
+
+export async function clearChatHistoryForAll({ chatId }: DeleteChatParams): Promise<DeleteChatResponse> {
+	const response = await api.delete(`/chats/${chatId}/messages/all`);
+	return response.data;
+}

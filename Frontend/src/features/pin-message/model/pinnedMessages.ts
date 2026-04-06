@@ -1,7 +1,12 @@
 import { createEvent, createStore, sample } from 'effector';
 import type { PinnedMessage, PinnedMessagesResponse } from '../api/fetchPinnedMessages';
 import { fetchPinnedMessagesFx } from './fetchPinnedMessagesFx';
-import { pinMessageFx } from './pinMessageFx';
+import {
+	pinMessageForMeFx,
+	unpinMessageForMeFx,
+	pinMessageForAllFx,
+	unpinMessageForAllFx,
+} from './pinMessageFx';
 import { messageDeleted } from '@/features/delete-message/model/deleteMessageFx';
 
 export const pinnedMessagesRequested = createEvent<{ chatId: string }>();
@@ -34,7 +39,12 @@ sample({
 });
 
 sample({
-	clock: pinMessageFx.done,
+	clock: [
+		pinMessageForMeFx.done,
+		unpinMessageForMeFx.done,
+		pinMessageForAllFx.done,
+		unpinMessageForAllFx.done,
+	],
 	fn: ({ params }) => ({ chatId: params.chatId }),
 	target: pinnedMessagesRequested,
 });

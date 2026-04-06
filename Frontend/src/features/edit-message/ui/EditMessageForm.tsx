@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useUnit } from 'effector-react';
+import { useTranslation } from 'react-i18next';
 import { editMessage } from '../model/editMessageFx';
 
 interface EditMessageFormProps {
@@ -15,6 +16,7 @@ export function EditMessageForm({
 	initialText,
 	onCancel,
 }: EditMessageFormProps) {
+	const { t } = useTranslation();
 	const [text, setText] = useState(initialText);
 	const edit = useUnit(editMessage);
 
@@ -38,14 +40,14 @@ export function EditMessageForm({
 				type="submit"
 				className="rounded-xl bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
 			>
-        Сохранить
+				{t('common.save')}
 			</button>
 			<button
 				type="button"
 				onClick={onCancel}
 				className="rounded-xl border px-4 py-2 text-gray-600 hover:bg-gray-100"
 			>
-        Отмена
+				{t('common.cancel')}
 			</button>
 		</form>
 	);

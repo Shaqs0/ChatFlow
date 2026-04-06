@@ -6,12 +6,5 @@ export const fetchPinnedMessagesFx = createEffect<
   { chatId: string },
   PinnedMessagesResponse
 >(async ({ chatId }) => {
-	console.groupCollapsed('[fetchPinnedMessagesFx]');
-	console.log('📨 chatId:', chatId);
-
-	const res = await fetchPinnedMessages(chatId);
-	console.log('✅ Ответ от API:', res);
-	console.groupEnd();
-
-	return res;
+	return await fetchPinnedMessages(chatId);
 });

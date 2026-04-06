@@ -30,4 +30,3 @@ export const ChatsListContent = memo<ChatsListContentProps>(({ chats, onContextM
 	);
 });
 
-ChatsListContent.displayName = 'ChatsListContent';

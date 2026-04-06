@@ -10,7 +10,7 @@ export const fetchMessagesFx = createEffect<
 	try {
 		return await getChatMessages(chatId, limit, offset);
 	} catch (err: any) {
-		if (err.response?.status === 404) {
+		if (err.response?.status === 404 || err.response?.status === 403) {
 			checkEmptyChatRequested({ chatId });
 
 			return {
