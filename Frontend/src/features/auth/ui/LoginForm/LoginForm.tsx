@@ -1,25 +1,42 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useForm, type SubmitHandler } from 'react-hook-form';
+import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../../shared/ui/Button/Button';
-import type { ILoginInput } from '../../types/login.types';
+import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
 import { useLoginMutation } from '../../model/useLoginMutation';
 import { ROUTES } from '../../../../shared/config/routes';
+import { loginSchema, type LoginFormValues } from '../../model/authSchemas';
+import { AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
+import { applySchemaErrors } from '../../lib/applySchemaErrors';
 
 export function LoginForm() {
 	const { t } = useTranslation();
 	const {
+		control,
 		register,
 		handleSubmit,
+		setError,
+		clearErrors,
 		formState: { errors },
 		reset,
-	} = useForm<ILoginInput>();
+	} = useForm<LoginFormValues>({
+		defaultValues: {
+			login: '',
+			password: '',
+		},
+	});
 
 	const navigate = useNavigate();
 
 	const { mutate, isPending, isSuccess, error } = useLoginMutation();
 
-	const onSubmit: SubmitHandler<ILoginInput> = (formData) => {
+	const onSubmit: SubmitHandler<LoginFormValues> = (formData) => {
+		clearErrors();
+		const parsed = loginSchema.safeParse(formData);
+		if (!parsed.success) {
+			applySchemaErrors(parsed.error.issues, setError, ['login', 'password']);
+			return;
+		}
 		mutate(formData, {
 			onSuccess: () => reset(),
 		});
@@ -36,32 +53,36 @@ export function LoginForm() {
 			<p className="text-2xl font-extrabold text-center">{t('auth.login.title')}</p>
 
 			<div className="mt-3">
-				<input
-					{...register('login', { required: t('auth.login.validation.loginRequired') })}
-					placeholder={t('auth.login.loginPlaceholder')}
-					className="input_border"
-					autoComplete="username"
-					disabled={isPending}
+				<Controller
+					control={control}
+					name="login"
+					render={({ field }) => (
+						<PhoneInput
+							value={field.value}
+							onChange={(value) => field.onChange(value ?? '')}
+							error={Boolean(errors.login)}
+							disabled={isPending}
+							placeholder={t('auth.phone.placeholder')}
+						/>
+					)}
 				/>
 				{errors.login && (
-					<span className="text-red-500 text-sm">{errors.login.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.login.message ?? 'auth.login.validation.loginRequired')}</span>
 				)}
 			</div>
 
 			<div className="mt-0.5">
 				<input
 					type="password"
-					{...register('password', {
-						required: t('auth.login.validation.passwordRequired'),
-						minLength: { value: 6, message: t('auth.login.validation.passwordMinLength') },
-					})}
+					{...register('password')}
 					placeholder={t('auth.login.passwordPlaceholder')}
 					className="input_border"
 					autoComplete="current-password"
+					maxLength={AUTH_PASSWORD_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.password && (
-					<span className="text-red-500 text-sm">{errors.password.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.password.message ?? 'auth.login.validation.passwordRequired')}</span>
 				)}
 			</div>
 

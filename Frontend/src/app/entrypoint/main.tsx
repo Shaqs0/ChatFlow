@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import 'react-phone-number-input/style.css';
 import { routeTree } from '../../routeTree.gen';
 import '../styles/index.css';
 import '@/shared/config/i18n/i18n';

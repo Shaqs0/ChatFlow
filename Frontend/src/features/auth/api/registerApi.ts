@@ -12,5 +12,5 @@ export const registerUser = async (
 		data
 	);
 
-	return response.data; 
+	return response.data;
 };

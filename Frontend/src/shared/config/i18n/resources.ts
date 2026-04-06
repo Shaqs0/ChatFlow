@@ -114,6 +114,9 @@ export const resources = {
 				clear: 'Очистить',
 			},
 			auth: {
+				validation: {
+					maxLength: 'Превышена максимальная длина поля',
+				},
 				login: {
 					title: 'Авторизация',
 					loginPlaceholder: 'Логин',
@@ -124,6 +127,7 @@ export const resources = {
 					qrLogin: 'Вход по QR-коду',
 					validation: {
 						loginRequired: 'Логин обязателен',
+						phoneInvalid: 'Неверный формат телефона',
 						passwordRequired: 'Пароль обязателен',
 						passwordMinLength: 'Минимум 6 символов',
 					},
@@ -149,6 +153,9 @@ export const resources = {
 						confirmPasswordRequired: 'Повтор пароля обязателен',
 						passwordMismatch: 'Пароли не совпадают',
 					},
+				},
+				phone: {
+					placeholder: '+7 900 000 00 00',
 				},
 			},
 			pinned: {
@@ -287,6 +294,9 @@ export const resources = {
 				clear: 'Clear',
 			},
 			auth: {
+				validation: {
+					maxLength: 'Maximum field length exceeded',
+				},
 				login: {
 					title: 'Sign in',
 					loginPlaceholder: 'Login',
@@ -297,6 +307,7 @@ export const resources = {
 					qrLogin: 'QR code login',
 					validation: {
 						loginRequired: 'Login is required',
+						phoneInvalid: 'Invalid phone number',
 						passwordRequired: 'Password is required',
 						passwordMinLength: 'Minimum 6 characters',
 					},
@@ -322,6 +333,9 @@ export const resources = {
 						confirmPasswordRequired: 'Password confirmation is required',
 						passwordMismatch: 'Passwords do not match',
 					},
+				},
+				phone: {
+					placeholder: '+1 213 373 4253',
 				},
 			},
 			pinned: {
