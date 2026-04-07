@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PhoneNumbers;
 
 namespace ChatFlow.Extensions;
 
@@ -11,10 +12,18 @@ public static class CheckExtensions
     /// <returns>True - это номер телефона</returns>
     public static bool IsNumberPhone(this string text)
     {
-        string pattern = @"^8\d{10}$";
+        var phoneUtil = PhoneNumberUtil.GetInstance();
 
-        bool isMatch = Regex.IsMatch(text, pattern);
-        return isMatch;
+        try
+        {
+            var number = phoneUtil.Parse(text, null);
+
+            return phoneUtil.IsValidNumber(number);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

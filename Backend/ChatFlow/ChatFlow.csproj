@@ -11,6 +11,7 @@
 
     <ItemGroup>
         <PackageReference Include="AWSSDK.S3" Version="3.7.410.12" />
+        <PackageReference Include="libphonenumber-csharp" Version="9.0.27" />
         <PackageReference Include="Serilog.Enrichers.Context" Version="4.6.5" />
         <PackageReference Include="SixLabors.ImageSharp" Version="3.1.8" />
         
