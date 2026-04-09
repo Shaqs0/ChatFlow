@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ChatFlow.Enums;
 
 namespace ChatFlow.Models.Requests;
 
@@ -13,5 +14,10 @@ public class CreateGroupChatRequest
     /// <summary>
     /// Id пользователей добавляемые в группу
     /// </summary>
-    public List<string>? PersonIds {get; set; }
+    public List<string>? PersonIds { get; set; }
+    
+    /// <summary>
+    /// Тип чата - приватный, публичный
+    /// </summary>
+    public GroupTypeChat ChatType { get; set; }
 }

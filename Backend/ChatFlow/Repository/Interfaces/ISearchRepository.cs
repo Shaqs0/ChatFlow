@@ -1,4 +1,5 @@
 using ChatFlow.Models.DB;
+using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
 using Nest;
 
@@ -12,6 +13,9 @@ public interface ISearchRepository
     /// <param name="user">Объект пользователя</param>
     /// <returns></returns>
     public Task CreatePersonAsync(UserCreated user);
+
+    
+    public Task CreateGroupAsync(ChatDocument data);
 
     /// <summary>
     /// Производит поиск чатов

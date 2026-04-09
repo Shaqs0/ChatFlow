@@ -8,7 +8,6 @@ using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
 using ChatFlow.Monitoring;
 using ChatFlow.Repository.Interfaces;
-using ChatUser = ChatFlow.Models.DB.ChatUser;
 
 namespace ChatFlow.Repository;
 
@@ -118,6 +117,36 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
         await SendToPersonAsync(personId, payload);
     }
 
+    public async Task SendMessageCreateGroupChat(string chatId, List<string> personIds)
+    {
+        var payload = new WsMessage<string>("new-group-chat", chatId);
+        await SendToPersonsAsync(personIds, payload);
+    }
+    
+    public async Task SendMessageNewPersonInChat(string chatId, string personId, List<string> personIds)
+    {
+        var payload = new WsMessage<string>("new-person-in-group", chatId);
+        await SendToPersonsAsync(personIds, payload);
+    }
+
+    public async Task SendMessageDeleteGroup(string chatId, List<string> personIds)
+    {
+        var payload = new WsMessage<string>("delete-group", chatId);
+        await SendToPersonsAsync(personIds, payload);
+    }
+
+    public async Task SendMessageUpdateGroup(string chatId, List<string> personIds)
+    {
+        var payload = new WsMessage<string>("update-group", chatId);
+        await SendToPersonsAsync(personIds, payload);
+    }
+
+    public async Task SendMessageRemovePersonInChat(string chatId, string personId, List<string> personIds)
+    {
+        var payload = new WsMessage<string>("remove-person-in-group", chatId);
+        await SendToPersonsAsync(personIds, payload);
+    }
+
     public async Task SendMessageMigrationChat(string oldChatId, string newChatId, ChatDocument chatData)
     {
         var payload = new WsMessage<MigrationChatPayload>("migration-chat", new MigrationChatPayload(oldChatId, newChatId, chatData.Type));
@@ -141,8 +170,37 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
         var payload = new WsMessage<string>("delete-chat", chatId);
         await SendToPersonsAsync(persons.Select(p => p.PersonId), payload);
     }
+
+    public async Task SendMessageAddNewPhoto(string chatId, string photoId, List<string> persons)
+    {
+        var payload = new WsMessage<NewPhoto>("add-photo-chat", new NewPhoto(chatId, photoId));
+        await SendToPersonsAsync(persons, payload);
+    }
     
+    public async Task SendMessageIsNewMainPhoto(string chatId, string photoId, List<string> persons)
+    {
+        var payload = new WsMessage<NewPhoto>("set-main-photo-chat", new NewPhoto(chatId, photoId));
+        await SendToPersonsAsync(persons, payload);
+    }
     
+    public async Task SendMessageDeletePhoto(string chatId, string photoId, List<string> persons)
+    {
+        var payload = new WsMessage<NewPhoto>("delete-photo-chat", new NewPhoto(chatId, photoId));
+        await SendToPersonsAsync(persons, payload);
+    }
+
+    public async Task SendMessageChangeRole(string chatId, string personId, string toPersonId, Roles newRole, List<string> persons)
+    {
+        var payload = new WsMessage<ChangeRole>("change-role-chat", new ChangeRole(chatId, personId, toPersonId, newRole));
+        await SendToPersonsAsync(persons, payload);
+    }
+
+    public async Task SendMessageTransferRole(string chatId, string personId, string toPersonId, List<string> persons)
+    {
+        var payload = new WsMessage<ChangeRole>("transfer-role-chat", new ChangeRole(chatId, personId, toPersonId, Roles.Owner));
+        await SendToPersonsAsync(persons, payload);
+    }
+
     private Task SendToPersonsAsync(IEnumerable<string> personIds, object payload)
     {
         var tasks = personIds.Select(personId => SendToPersonAsync(personId, payload));
@@ -156,6 +214,7 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
             return;
         }
 
+        // TODO: оптимизировать сериализацию
         var json = JsonSerializer.Serialize(payload, JsonOptions);
         var buffer = Encoding.UTF8.GetBytes(json);
         var segment = new ArraySegment<byte>(buffer);
@@ -180,9 +239,10 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
         }
     }
     
-    
+    private record ChangeRole(string chatId, string personId, string toPersonId, Roles newRole);
     private record WsMessage<T>(string Type, T Data);
     private record DeleteMessagePayload(string ChatId, string MessageId);
     private record MigrationChatPayload(string OldChatId, string NewChatId, ChatType NewChatType);
     private record ViewMessage(string ChatId, string MessageId);
+    private record NewPhoto(string ChatId, string PhotoId);
 }

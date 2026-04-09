@@ -17,4 +17,6 @@ public interface IS3Service
     /// <returns></returns>
     /// <exception cref="FileLoadException">Ошибка загрузки файла</exception>
     public Task<string> UploadFileAsync(IFormFile file);
+
+    public Task<byte[]> GetFileAsync(string key);
 }

@@ -180,7 +180,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <response code="403">Невалидный jwt токен или запрещено отправлять сообщения</response>
     /// <response code="404">Чат не найден</response>
     [Authorize]
-    [HttpPost("{chatId}/messages/send")]
+    [HttpPost("{chatId}/messages")]
     [ApiVersion("1.0")]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status403Forbidden)]
@@ -293,7 +293,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <response code="404">Чат или сообщение не найдено</response>
     [Authorize]
     [ApiVersion("1.0")]
-    [HttpPost("{chatId}/messages/{messageId}/view")]
+    [HttpPost("{chatId}/messages/{messageId}/read")]
     [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status404NotFound)]
@@ -321,7 +321,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <response code="404">Чат или сообщение не найдено</response>
     [Authorize]
     [ApiVersion("1.0")]
-    [HttpGet("{chatId}/messages/{messageId}/view")]
+    [HttpGet("{chatId}/messages/{messageId}/read")]
     [ProducesResponseType(typeof(BaseResponse<string, List<PersonReadMessage>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, List<PersonReadMessage>>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, List<PersonReadMessage>>), StatusCodes.Status404NotFound)]
@@ -349,7 +349,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <response code="404">Чат или сообщение не найдено</response>
     [Authorize]
     [ApiVersion("1.0")]
-    [HttpGet("{chatId}/messages/{messageId}/view/count")]
+    [HttpGet("{chatId}/messages/{messageId}/read/count")]
     [ProducesResponseType(typeof(BaseResponse<string, CountReadMessage>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, CountReadMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, CountReadMessage>), StatusCodes.Status404NotFound)]

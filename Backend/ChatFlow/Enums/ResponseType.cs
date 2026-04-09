@@ -200,5 +200,25 @@ public enum ResponseType
     /// <summary>
     /// Пользователи не найдены
     /// </summary>
-    MissingPersons
+    MissingPersons,
+    
+    /// <summary>
+    /// Группа переполнена
+    /// </summary>
+    GroupIsCrowded,
+    
+    /// <summary>
+    /// Ошибка создания приватного чата
+    /// </summary>
+    ErrorCreatePrivateChat,
+    
+    /// <summary>
+    /// Нет прав
+    /// </summary>
+    PermissionDenied,
+    
+    /// <summary>
+    /// Ссылка приглашения не найдена
+    /// </summary>
+    InviteNotFound
 }

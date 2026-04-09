@@ -5,7 +5,9 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace ChatFlow.Models.DB.Other;
 
-public class ChatDocument
+[BsonDiscriminator("Chat")]
+[BsonKnownTypes(typeof(PrivateChatDocument), typeof(GroupChatDocument))]
+public abstract class ChatDocument
 {
     [BsonId]
     [BsonRepresentation(BsonType.ObjectId)]
@@ -41,12 +43,6 @@ public class ChatDocument
     public string? Description { get; set; }
 
     /// <summary>
-    /// Id фотографии чата
-    /// </summary>
-    [BsonIgnoreIfNull]
-    public string? PhotoId { get; set; }
-
-    /// <summary>
     /// Список пользователей
     /// </summary>
     public List<ChatUser> Persons { get; set; } = new();
@@ -68,4 +64,12 @@ public class ChatDocument
     /// Key = PersonId, Value = список закреплённых сообщений
     /// </summary>
     public Dictionary<string, List<PinnedMessageInfo>> PinnedMessages  { get; set; } = new();
+}
+
+public class Permissions
+{
+    /// <summary>
+    /// Возможность писать в чат
+    /// </summary>
+    public bool ICanWriteToChat { get; set; } = true;
 }

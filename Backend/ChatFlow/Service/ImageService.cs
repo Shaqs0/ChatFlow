@@ -244,7 +244,7 @@ public class ImageService: IImageService
         };
     }
     
-    private static async Task<Image?> CropImageAsync(IFormFile file, int cropWidth, int cropHeight, int x, int y)
+    public static async Task<Image?> CropImageAsync(IFormFile file, int cropWidth, int cropHeight, int x, int y)
     {
         var image = await Image.LoadAsync(file.OpenReadStream());
 

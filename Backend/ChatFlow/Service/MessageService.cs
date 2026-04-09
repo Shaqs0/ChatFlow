@@ -65,6 +65,7 @@ public class MessageService: IMessageService
         switch (chat.Type)
         {
             case ChatType.Private:
+            case ChatType.Group:
                 (messages, totalCount) = await _messageRepository.GetMessagesByChatIdAsync(chatId, limit, offset, dataToken.PersonId);
                 if (messages.Count == 0)
                     return CreateErrorResponse<string, MessagesPagination>("Сообщения не найдены!", ResponseType.MessageNotFound, 404, "Not Found");
@@ -76,7 +77,7 @@ public class MessageService: IMessageService
                 if (messages.Count == 0)
                     return CreateErrorResponse<string, MessagesPagination>("Сообщения не найдены!", ResponseType.MessageNotFound, 404, "Not Found");
                 break;
-
+            
             default:
                 return CreateErrorResponse<string, MessagesPagination>("Неизвестный тип чата", ResponseType.UnknownChatType, 400, "Bad Request");
         }
@@ -100,7 +101,7 @@ public class MessageService: IMessageService
             return CreateErrorResponse<string, MessageData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
         MessageData? message = null;
-        if (chat.Type == ChatType.Private)
+        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
         {
             message = await _messageRepository.GetLastMessageAsync(chatId, dataToken.PersonId);
 
@@ -206,7 +207,7 @@ public class MessageService: IMessageService
         if (message.ForwardedFrom is not null)
             return CreateErrorResponse<string, MessageData>("Пересланное сообщение нельзя изменить", ResponseType.DeniedForwardMessageUpdated, 403, "Forbidden");
         
-        if (chat.Type == ChatType.Private)
+        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
         {
             MessageData? updateMessage = DecryptAndVerify(message);
             
@@ -417,7 +418,7 @@ public class MessageService: IMessageService
         if (replyMessageId is not null)
             messageData.ReplyMessageId = replyMessageId;
 
-        if (chat.Type == ChatType.Private)
+        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
         {
             if (message.Keys is not null || message.Signature is not null)
                 return CreateErrorResponse<string, SendMessage>("Использование полей 'Signature' и 'Keys' запрещено для данного типа чата.", ResponseType.InvalidMessageFields, 400, "Bad Request");

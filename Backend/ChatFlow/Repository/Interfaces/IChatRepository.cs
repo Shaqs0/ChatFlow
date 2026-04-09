@@ -1,4 +1,7 @@
+using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
+using ChatFlow.Models.Other;
+using ChatFlow.Models.Requests;
 
 namespace ChatFlow.Repository.Interfaces;
 
@@ -42,6 +45,69 @@ public interface IChatRepository
     /// <param name="personIds">Id добавляемых пользователей</param>
     /// <returns></returns>
     public Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds);
+    
+    /// <summary>
+    /// Добавление пользователя в группу
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Идентификатор добавляемого пользователя</param>
+    /// <returns></returns>
+    public Task<ChatDocument> AddPersonToGroupChat(string chatId, string personId);
+
+    /// <summary>
+    /// Удаление пользователя из группы
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Идентификатор добавляемого пользователя</param>
+    /// <returns></returns>
+    public Task<ChatDocument?> RemovePersonFromGroupChat(string chatId, string personId);
+
+    /// <summary>
+    /// Удаляет группу
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    public Task<bool> DeleteGroupChat(string chatId);
+
+    /// <summary>
+    /// Редактирует данные группы
+    /// </summary>
+    /// <param name="chatId">Идентификатор группы</param>
+    /// <param name="data">Новые данные группы</param>
+    /// <returns></returns>
+    public Task<ChatDocument?> EditGroupChat(string chatId, EditGroupChatInfo data);
+
+    /// <summary>
+    /// Изменение Invite кода
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="inviteCode"></param>
+    /// <param name="data"></param>
+    /// <returns></returns>
+    public Task<ChatDocument?> SetInviteCode(string chatId, string inviteCode, CreateInviteCode data);
+    
+    /// <summary>
+    /// Получение ChatId из Invite кода
+    /// </summary>
+    /// <param name="inviteCode"></param>
+    /// <returns></returns>
+    public Task<string?> GetChatIdFromInviteCode(string inviteCode);
+    
+    public Task<ChatDocument?> AddPhotoToGroupChat(string chatId, string photoId);
+
+    public Task<bool> IsPhotoInGroup(string chatId, string photoId);
+
+    public Task<ChatDocument?> SetMainPhoto(string chatId, string photoId);
+
+    public Task<List<string>> GetAllPhotos(string chatId);
+
+    public Task<string> GetMainPhotoId(string chatId);
+
+    public Task<GroupPhotosResponse> GetGroupPhotos(string chatId);
+
+    public Task<ChatDocument?> RemovePhotoFromGroup(string chatId, string photoId);
+
+    public Task<ChatDocument?> ChangeUserRole(string chatId, string personId, Roles newRole);
     
     /// <summary>
     /// Возвращает все чаты пользователя

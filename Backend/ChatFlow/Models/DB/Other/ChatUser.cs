@@ -1,8 +1,9 @@
 using ChatFlow.Enums;
+using ChatFlow.Models.DB.Other;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 
-namespace ChatFlow.Models.DB;
+namespace ChatFlow.Models.DB.Other;
 
 public class ChatUser
 {
@@ -21,4 +22,9 @@ public class ChatUser
     /// Дата, когда пользователь присоединился к чату
     /// </summary>
     public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
+    
+    /// <summary>
+    /// Разрешения участника
+    /// </summary>
+    public Permissions Permissions { get; set; }
 }

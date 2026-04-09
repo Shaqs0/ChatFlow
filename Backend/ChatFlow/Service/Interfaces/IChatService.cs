@@ -1,3 +1,5 @@
+using ChatFlow.Enums;
+using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 
 namespace ChatFlow.Service.Interfaces;
@@ -19,15 +21,16 @@ public interface IChatService
     /// <param name="otherPersonId">Идентификатор второго пользователя</param>
     /// <returns></returns>
     public Task<BaseResponse<string, CreateChat>> CreateSecretPrivateChat(string accessToken, string otherPersonId);
-    
+
     /// <summary>
     /// Создает групповой чат
     /// </summary>
     /// <param name="accessToken">Access токен</param>
     /// <param name="title">Название чата</param>
     /// <param name="personIds">Id добавляемых пользователей</param>
+    /// <param name="groupTypeChat">Тип группового чата</param>
     /// <returns></returns>
-    public Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds);
+    public Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds, GroupTypeChat groupTypeChat);
     
     /// <summary>
     /// Возвращает чаты пользователя
@@ -89,4 +92,162 @@ public interface IChatService
     /// <param name="chatId">Идентификатор чата</param>
     /// <returns></returns>
     public Task<BaseResponse<string, PinnedMessage>> GetPinnedMessage(string accessToken, string chatId);
+    
+    
+    
+    /// <summary>
+    /// Добавление пользователя в группу
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Кого добавляют</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> AddPersonToGroup(string accessToken, string chatId, string personId);
+    
+    /// <summary>
+    /// Добавление пользователя в публичную группу
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> JoinPersonToGroup(string accessToken, string chatId);
+
+    /// <summary>
+    /// Выйти из группы
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> LeaveGroup(string accessToken, string chatId);
+
+    /// <summary>
+    /// Удалить из группы
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Кого удаляют</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> KickPerson(string accessToken, string chatId, string personId);
+
+    /// <summary>
+    /// Удаление группы
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> DeleteGroup(string accessToken, string chatId);
+
+    /// <summary>
+    /// Редактирование группы
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="data">Данные для редактирования</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> EditGroup(string accessToken, string chatId, EditGroupChatInfo data);
+
+    /// <summary>
+    /// Получить подробные данные о группе
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, ChatData>> GetGroup(string accessToken, string chatId);
+
+    /// <summary>
+    /// Получить ссылку приглашение
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, InviteData>> GetInvite(string accessToken, string chatId);
+
+    /// <summary>
+    /// Создать/перевыпустить ссылку приглашение
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="inviteSettings"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, InviteData>> CreateInvite(string accessToken, string chatId, CreateInviteCode inviteSettings);
+
+    /// <summary>
+    /// Присоединиться в группу по ссылке приглашения
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="inviteCode">Инвайт код</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> JoinByInvite(string accessToken, string inviteCode);
+
+    /// <summary>
+    /// Назначение ролей
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор пользователя</param>
+    /// <param name="toPersonId">Идентификатор пользователя кому меняется роль</param>
+    /// <param name="newRole">Новая роль пользователю</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> ChangeRole(string accessToken, string chatId, string toPersonId, Roles newRole);
+    
+    /// <summary>
+    /// Выдает информацию приватного чата
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="inviteCode">Инвайт код</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, GetInfoPrivateChat>> GetInfoInvite(string accessToken, string inviteCode);
+    
+    /// <summary>
+    /// Загружает изображение для чата
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <param name="file"></param>
+    /// <param name="top"></param>
+    /// <param name="left"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> UploadGroupPhoto(string accessToken, string chatId, IFormFile file, double top, double left);
+
+    /// <summary>
+    /// Устанавливает изображение основным
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <param name="photoId"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> SetMainPhoto(string accessToken, string chatId, string photoId);
+
+    /// <summary>
+    /// Возвращает список всех фотографий
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, List<string>>> GetAllPhotos(string accessToken, string chatId);
+
+    /// <summary>
+    /// Возвращает основное фото
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, byte[]>> GetMainPhoto(string accessToken, string chatId);
+
+    /// <summary>
+    /// Возвращает фото по id
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <param name="photoId"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, byte[]>> GetPhotoById(string accessToken, string chatId, string photoId);
+    
+    /// <summary>
+    /// Удаляет фото в группе по id
+    /// </summary>
+    /// <param name="accessToken"></param>
+    /// <param name="chatId"></param>
+    /// <param name="photoId"></param>
+    /// <returns></returns>
+    Task<BaseResponse<string, string>> DeleteGroupPhoto(string accessToken, string chatId, string photoId);
 }
