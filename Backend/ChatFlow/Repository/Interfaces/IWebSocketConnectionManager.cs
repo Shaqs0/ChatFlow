@@ -1,7 +1,7 @@
 using System.Net.WebSockets;
+using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
-using ChatUser = ChatFlow.Models.DB.ChatUser;
 
 namespace ChatFlow.Repository.Interfaces;
 
@@ -65,6 +65,48 @@ public interface IWebSocketConnectionManager
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task SendMessageCreateChat(string chatId, string personId);
+    
+    /// <summary>
+    /// Отправляет сообщение пользователям о создании группового чата
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="personIds"></param>
+    /// <returns></returns>
+    public Task SendMessageCreateGroupChat(string chatId, List<string> personIds);
+
+    /// <summary>
+    /// Отправляет сообщение о добавлении нового пользователя
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="personId"></param>
+    /// <param name="personIds"></param>
+    /// <returns></returns>
+    public Task SendMessageNewPersonInChat(string chatId, string personId, List<string> personIds);
+    
+    /// <summary>
+    /// Отправляет сообщение об удалении группы
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="personIds"></param>
+    /// <returns></returns>
+    public Task SendMessageDeleteGroup(string chatId, List<string> personIds);
+    
+    /// <summary>
+    /// Отправляет сообщение об редактировании группы
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="personIds"></param>
+    /// <returns></returns>
+    public Task SendMessageUpdateGroup(string chatId, List<string> personIds);
+    
+    /// <summary>
+    /// Отправляет сообщение об удалении пользователя
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="personId"></param>
+    /// <param name="personIds"></param>
+    /// <returns></returns>
+    public Task SendMessageRemovePersonInChat(string chatId, string personId, List<string> personIds);
 
     /// <summary>
     /// Оповещает пользователей о миграции чата
@@ -99,4 +141,38 @@ public interface IWebSocketConnectionManager
     /// <param name="persons">Объект пользователя</param>
     /// <returns></returns>
     public Task SendMessageDeleteChat(string chatId, List<ChatUser> persons);
+    
+    /// <summary>
+    /// Отправляет сообщение о добавлении нового файла
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <param name="photoId"></param>
+    /// <param name="persons"></param>
+    /// <returns></returns>
+    public Task SendMessageAddNewPhoto(string chatId, string photoId, List<string> persons);
+    
+    public Task SendMessageIsNewMainPhoto(string chatId, string photoId, List<string> persons);
+    
+    public Task SendMessageDeletePhoto(string chatId, string photoId, List<string> persons);
+    
+    /// <summary>
+    /// Отправляет сообщение о назначение новых прав
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Кто назначил новую роль</param>
+    /// <param name="toPersonId">Кому была назначена новая роль</param>
+    /// <param name="newRole">Новая роль</param>
+    /// <param name="persons">Список пользователей в чате</param>
+    /// <returns></returns>
+    public Task SendMessageChangeRole(string chatId, string personId, string toPersonId, Roles newRole, List<string> persons);
+    
+    /// <summary>
+    /// Отправляет сообщение о передачи роль Onwer
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Кто передал роль</param>
+    /// <param name="toPersonId">Кому передали роль</param>
+    /// <param name="persons">Список пользователей в чате</param>
+    /// <returns></returns>
+    public Task SendMessageTransferRole(string chatId, string personId, string toPersonId, List<string> persons);
 }

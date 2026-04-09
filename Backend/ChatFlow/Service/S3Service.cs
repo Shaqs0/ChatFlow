@@ -28,6 +28,29 @@ public class S3Service: IS3Service
         _s3Client = new AmazonS3Client(credentials, config);
     }
     
+    public async Task<byte[]> GetFileAsync(string key)
+    {
+        try
+        {
+            var request = new GetObjectRequest
+            {
+                BucketName = BucketName,
+                Key = key
+            };
+
+            using var response = await _s3Client.GetObjectAsync(request);
+
+            await using var memoryStream = new MemoryStream();
+            await response.ResponseStream.CopyToAsync(memoryStream);
+
+            return memoryStream.ToArray();
+        }
+        catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new FileNotFoundException("Файл не найден", ex);
+        }
+    }
+    
     public async Task DeleteFileAsync(string key)
     {
         var deleteRequest = new DeleteObjectRequest
@@ -37,12 +60,9 @@ public class S3Service: IS3Service
         };
 
         var response = await _s3Client.DeleteObjectAsync(deleteRequest);
-            
-        if (response.HttpStatusCode == System.Net.HttpStatusCode.NoContent)
-            throw new FileNotFoundException("Файл не был найден");
-
-        if (response.HttpStatusCode != System.Net.HttpStatusCode.OK)
-            throw new FileLoadException("Произошла ошибка при удаление файла");
+        
+        if (response.HttpStatusCode != System.Net.HttpStatusCode.NoContent)
+            throw new FileLoadException("Ошибка при удалении файла");
     }
     
     public async Task<string> UploadFileAsync(IFormFile file)

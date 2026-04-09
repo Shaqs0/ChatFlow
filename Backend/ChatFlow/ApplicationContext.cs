@@ -12,6 +12,7 @@ public class ApplicationContext: DbContext
     public DbSet<DataPersons> DataPersons { get; set; }
     public DbSet<Sessions> Sessions { get; set; }
     public DbSet<Images> Images { get; set; }
+    public DbSet<Invite> Invites { get; set; }
     
     public ApplicationContext(DbContextOptions<ApplicationContext> options) : base(options) { }
 
@@ -58,6 +59,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
         
         builder.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
             .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true);
+
 
         var configuration = builder.Build();
         var connectionString = configuration["MySql-Migration"];

@@ -1,11 +1,16 @@
+using System.Security.Cryptography;
 using ChatFlow.Enums;
 using ChatFlow.Models.DB;
 using ChatFlow.Models.DB.Other;
+using ChatFlow.Models.Other;
+using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 using ChatFlow.Monitoring;
 using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service.Interfaces;
+using SixLabors.ImageSharp;
+using Image = SixLabors.ImageSharp.Image;
 
 namespace ChatFlow.Service;
 
@@ -18,7 +23,11 @@ public class ChatService: IChatService
     private readonly IWebSocketConnectionManager _manager;
     private readonly IMessageRepository _messageRepository;
     private readonly IMessageService _messageService;
-    private readonly IWebSocketConnectionManager _webSocketConnectionManager;
+    private readonly ISearchRepository _searchRepository;
+    private readonly IS3Service _s3Service;
+    
+    private const long MaxFileSize = 4_194_304; // 4 МБ
+    private const int MinImageSize = 500;
 
     public ChatService(
         ILogger<ChatService> logger, 
@@ -28,7 +37,8 @@ public class ChatService: IChatService
         IWebSocketConnectionManager manager, 
         IMessageRepository messageRepository,  
         IMessageService messageService,
-        IWebSocketConnectionManager webSocketConnectionManager)
+        ISearchRepository searchRepository,
+        IS3Service s3Service)
     {
         _logger = logger;
         _chatRepository = chatRepository;
@@ -37,7 +47,8 @@ public class ChatService: IChatService
         _manager = manager;
         _messageRepository = messageRepository;
         _messageService = messageService;
-        _webSocketConnectionManager = webSocketConnectionManager;
+        _searchRepository = searchRepository;
+        _s3Service = s3Service;
     }
     
     public async Task<BaseResponse<string, CreateChat>> CreatePrivateChat(string accessToken, string otherPersonId)
@@ -136,7 +147,39 @@ public class ChatService: IChatService
             Data = new CreateChat { ChatId = newChatId}
         };
     }
-    
+
+    public async Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds, GroupTypeChat groupTypeChat)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return new BaseResponse<string, CreateChat> 
+                { Message = "Не удалось проверить корректность jwt токена", Type = ResponseType.JwtTokenVerificationFailed, Errors = "Forbidden", Status = 403, Successfully = false, Data = null};
+
+        if (personIds.Count > 200)
+            return new BaseResponse<string, CreateChat>
+                { Message = "Невозможно добавить в чат больше 200 человек", Type = ResponseType.MistakeLotOfPeople, Errors = "Bad Request", Status = 400, Successfully = false, Data = null};
+
+        var existingPersons = await _chatRepository.GetExistingPersonsAsync(personIds);
+        var missingPersons = personIds.Except(existingPersons).ToList();
+        
+        if (missingPersons.Any())
+            return new BaseResponse<string, CreateChat>
+                { Message = "Некоторые пользователи не найдены", Type = ResponseType.MissingPersons, Errors = "NotFound", Status = 404, Successfully = false, Data = null};
+
+        var resultChat = await _chatRepository.CreateGroupChatAsync(title, dataToken.PersonId, personIds);
+        
+        if (groupTypeChat == GroupTypeChat.Pub)
+            await _searchRepository.CreateGroupAsync(resultChat);
+        
+        await _manager.SendMessageCreateGroupChat(resultChat.ChatId, personIds);
+        
+        return new BaseResponse<string, CreateChat>
+        {
+            Message = "Групповой чат", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = new CreateChat { ChatId = resultChat.ChatId}
+        };
+    }
+
     public async Task<BaseResponse<string, Chats>> GetChats(string accessToken)
     {
         var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
@@ -223,18 +266,21 @@ public class ChatService: IChatService
             {
                 ChatId = chat.ChatId,
                 Title = $"{personData!.Surname} {personData.Name}",
+                Type = chat.Type,
                 ImageUrl = personData.Image?.Url,
                 PersonId = personId.PersonId
             };
         }
         else
         {
+            PrivateChatDocument privateChat = (PrivateChatDocument)chat;
             // TODO: исправить идентификатор на ссылку 
             info = new ChatInfo
             {
                 ChatId = chat.ChatId,
                 Title = chat.Title,
-                ImageUrl = chat.PhotoId
+                ImageUrl = privateChat.PhotoId,
+                Type = chat.Type,
             };
         }
 
@@ -267,7 +313,7 @@ public class ChatService: IChatService
         if (isAll || chat.Type == ChatType.SecretPrivate)
         {
             success = await _messageRepository.DeleteAllMessageAsync(chatId);
-            if (success) _ = _webSocketConnectionManager.SendMessageDeleteHistoryChat(chatId, chat.Persons);
+            if (success) _ = _manager.SendMessageDeleteHistoryChat(chatId, chat.Persons);
         }
         else
         {
@@ -519,6 +565,760 @@ public class ChatService: IChatService
         };
     }
     
+    public async Task<BaseResponse<string, string>> AddPersonToGroup(string accessToken, string chatId, string personId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        bool result = await _profileRepository.UserExistsAsync(personId);
+        
+        if (!result)
+            return CreateErrorResponse<string, string>("Добавляемый пользователь не найден", ResponseType.PersonNotFound, 404, "Not Found");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (chat.Persons.Count >= 200)
+            return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
+        
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 404, "Not Found");
+
+        if (me.Role != Roles.Owner && me.Role != Roles.Admin)
+            return CreateErrorResponse<string, string>("У вас нет прав на добавление новых пользователей", ResponseType.AccessDenied, 403, "Forbidden");
+
+        await _manager.SendMessageNewPersonInChat(chatId, personId, chat.Persons.Select(p => p.PersonId).ToList());
+        await _chatRepository.AddPersonToGroupChat(chatId, personId);
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Пользователь успешно добавлен", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = personId
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> JoinPersonToGroup(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        GroupChatDocument group = (GroupChatDocument)chat;
+        
+        if (group.TypeGroup != GroupTypeChat.Pub)
+            return CreateErrorResponse<string, string>("Группа не является публичной", ResponseType.AccessDenied, 403, "Forbidden");
+        
+        if (chat.Persons.Count >= 200)
+            return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
+        
+        
+        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
+        await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Пользователь успешно добавлен", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = dataToken.PersonId
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> LeaveGroup(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me.Role == Roles.Owner)
+            return CreateErrorResponse<string, string>("Нужно передать роль Owner чтобы покинуть группу", ResponseType.AccessDenied, 403, "Forbidden");
+        
+        await _chatRepository.RemovePersonFromGroupChat(chatId, dataToken.PersonId);
+        await _manager.SendMessageRemovePersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
+
+        return new BaseResponse<string, string>
+        {
+            Message = "Пользователь успешно удален из группы", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = dataToken.PersonId
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> KickPerson(string accessToken, string chatId, string personId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        _logger.LogInformation("{id} || {role}", me.PersonId, me.Role);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role != Roles.Owner && me.Role != Roles.Admin)
+            return CreateErrorResponse<string, string>("У вас нет прав на удаление пользователей", ResponseType.AccessDenied, 403, "Forbidden");
+        
+        await _chatRepository.RemovePersonFromGroupChat(chatId, personId);
+        await _manager.SendMessageRemovePersonInChat(chatId, personId, chat.Persons.Select(p => p.PersonId).ToList());
+
+        return new BaseResponse<string, string>
+        {
+            Message = "Пользователь успешно удален из группы", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = dataToken.PersonId
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> DeleteGroup(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role != Roles.Owner)
+            return CreateErrorResponse<string, string>("Только создатель может удалить группу", ResponseType.AccessDenied, 403, "Forbidden");
+
+        await _chatRepository.DeleteGroupChat(chatId);
+        await _manager.SendMessageDeleteGroup(chatId, chat.Persons.Select(p => p.PersonId).ToList());
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Группа успешно удалена", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = chatId
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> EditGroup(string accessToken, string chatId, EditGroupChatInfo data)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, string>("У вас нет прав редактировать эту группу", ResponseType.AccessDenied, 403, "Forbidden");
+
+        GroupChatDocument group = (GroupChatDocument)chat;
+
+        if (group.TypeGroup == GroupTypeChat.Pub && data.TypeGroup == GroupTypeChat.Pri)
+            return CreateErrorResponse<string, string>("Публичную группу нельзя перевести в приватную", ResponseType.ErrorCreatePrivateChat, 403, "Forbidden");
+        
+        if (group.TypeGroup == GroupTypeChat.Pri && data.TypeGroup == GroupTypeChat.Pub)
+            await _searchRepository.CreateGroupAsync(group);
+        
+        await _chatRepository.EditGroupChat(chatId, data);
+        await _manager.SendMessageUpdateGroup(chatId, chat.Persons.Select(p => p.PersonId).ToList());
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Группа успешно отредактирована", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = chatId
+        };
+    }
+
+    public async Task<BaseResponse<string, ChatData>> GetGroup(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, ChatData>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, ChatData>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        GroupChatDocument group = (GroupChatDocument)chat;
+        
+        if (me is null && group.TypeGroup == GroupTypeChat.Pri)
+            return CreateErrorResponse<string, ChatData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+        
+        if (me.Role == Roles.User)
+        {
+            ChatData data = new ChatData
+            {
+                ChatId = group.ChatId,
+                Title = group.Title,
+                Description = group.Description,
+                PersonIds = group.Persons,
+                ImageIds = group.PhotoIds ?? new List<string>(),
+                MainPhotoId = group.MainPhotoId
+            };
+            
+            return new BaseResponse<string, ChatData>
+            {
+                Message = "Данные группы", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+                Data = data
+            };
+        }
+        else
+        {
+            ChatData data = new ChatData
+            {
+                ChatId = group.ChatId,
+                Title = group.Title,
+                Description = group.Description,
+                PersonIds = group.Persons,
+                ImageIds = group.PhotoIds ?? new List<string>(),
+                MainPhotoId = group.MainPhotoId
+            };
+            
+            if (group.InviteCode is not null)
+            {
+                data.InviteUrl = "https://chatflowonline.ru/invites/" + group.InviteCode;
+                data.ExpiresUrl = group.ExpiresInviteCode;
+                data.MaxPersonUrl = group.MaxPersonInInvite;
+                data.CurrentPersonUrl = group.CurrentPersonInInvite;
+            }
+                
+            
+            return new BaseResponse<string, ChatData>
+            {
+                Message = "Данные группы", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+                Data = data
+            };
+        }
+    }
+
+    public async Task<BaseResponse<string, InviteData>> GetInvite(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, InviteData>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, InviteData>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, InviteData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, InviteData>("У вас недостаточно прав!", ResponseType.PermissionDenied, 403, "Forbidden");
+
+        GroupChatDocument group = (GroupChatDocument)chat;
+
+        if (group.InviteCode is null)
+            return CreateErrorResponse<string, InviteData>("Ссылка приглашения не найдена", ResponseType.InviteNotFound, 404, "NotFound");
+        
+        InviteData data = new InviteData
+        {
+            InviteUrl = "https://chatflowonline.ru/invites/" + group.InviteCode,
+            ExpiresUrl = group.ExpiresInviteCode,
+            MaxPersonUrl = group.MaxPersonInInvite,
+            CurrentPersonUrl = group.CurrentPersonInInvite
+        };
+        
+        return new BaseResponse<string, InviteData>
+        {
+            Message = "Данные ссылки-приглашения", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = data
+        };
+    }
+
+    public async Task<BaseResponse<string, InviteData>> CreateInvite(string accessToken, string chatId, CreateInviteCode inviteSettings)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, InviteData>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, InviteData>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, InviteData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, InviteData>("У вас недостаточно прав!", ResponseType.PermissionDenied, 403, "Forbidden");
+
+        var inviteCode = GenerateInviteCode();
+        
+        var chat1 = await _chatRepository.SetInviteCode(chatId, inviteCode, inviteSettings);
+        
+        if (chat1 is null)
+            return CreateErrorResponse<string, InviteData>("Не удалось обновить ссылку", ResponseType.PermissionDenied, 418, "I`m a teapot");
+        
+        GroupChatDocument group = (GroupChatDocument)chat1;
+        
+        InviteData data = new InviteData
+        {
+            InviteUrl = "https://chatflowonline.ru/invites/" + group.InviteCode,
+            ExpiresUrl = group.ExpiresInviteCode,
+            MaxPersonUrl = group.MaxPersonInInvite,
+            CurrentPersonUrl = group.CurrentPersonInInvite
+        };
+        
+        return new BaseResponse<string, InviteData>
+        {
+            Message = "Данные ссылки-приглашения", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = data
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> JoinByInvite(string accessToken, string inviteCode)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        string? chatId = await _chatRepository.GetChatIdFromInviteCode(inviteCode);
+        
+        if (chatId is null)
+            return CreateErrorResponse<string, string>("Данный ссылка-приглашения не найдена", ResponseType.ChatNotFound, 404, "NotFound");
+
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+        
+        GroupChatDocument group = (GroupChatDocument)chat;
+        
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is not null)
+            return new BaseResponse<string, string>
+            {
+                Message = "Успешно", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+                Data = inviteCode
+            };
+
+        DateTime? expires = group.ExpiresInviteCode;
+        
+        if (expires.HasValue && expires.Value < DateTime.UtcNow)
+            return CreateErrorResponse<string, string>("Срок ссылки-приглашения истек", ResponseType.AccessDenied, 403, "Forbidden");
+        
+        if (expires.HasValue && group.CurrentPersonInInvite >= group.MaxPersonInInvite)
+            return CreateErrorResponse<string, string>("Квота ссылки-приглашения закончена!", ResponseType.AccessDenied, 403, "Forbidden");
+
+        if (group.Persons.Count >= 200)
+            return CreateErrorResponse<string, string>("Допущено максимальное кол-во пользователей в группе!", ResponseType.AccessDenied, 403, "Forbidden");
+        
+        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
+        await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Вы успешно присоединились в группу", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = inviteCode
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> ChangeRole(string accessToken, string chatId, string toPersonId, Roles newRole)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        var other = chat.Persons.FirstOrDefault(p => p.PersonId == toPersonId);
+
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (other is null)
+            return CreateErrorResponse<string, string>("Назначаемый пользователь не состоит в чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (!CanChangeRole(me.Role, other.Role, newRole))
+            return CreateErrorResponse<string, string>("Отказано. Недостаточно прав!", ResponseType.AccessDenied, 403, "Forbidden");
+
+        if (newRole == Roles.Owner)
+        {
+            await _chatRepository.ChangeUserRole(chatId, dataToken.PersonId, Roles.Admin);
+            await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
+            
+            await _manager.SendMessageTransferRole(chatId, dataToken.PersonId, toPersonId, chat.Persons.Select(p => p.PersonId).ToList());
+            
+            return new BaseResponse<string, string>
+            {
+                Message = "Вы успешно передали роль", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+                Data = "OK"
+            };
+        }
+        
+        await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
+        await _manager.SendMessageChangeRole(chatId, dataToken.PersonId, toPersonId, newRole,
+            chat.Persons.Select(p => p.PersonId).ToList());
+        return new BaseResponse<string, string>
+        {
+            Message = "Роль успешно изменена", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = "OK"
+        };
+    }
+
+    public async Task<BaseResponse<string, GetInfoPrivateChat>> GetInfoInvite(string accessToken, string inviteCode)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, GetInfoPrivateChat>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        string? chatId = await _chatRepository.GetChatIdFromInviteCode(inviteCode);
+        
+        if (chatId is null)
+            return CreateErrorResponse<string, GetInfoPrivateChat>("Данная ссылка-приглашения не найдена", ResponseType.ChatNotFound, 404, "NotFound");
+
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, GetInfoPrivateChat>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+        
+        GroupChatDocument group = (GroupChatDocument)chat;
+
+        DateTime? expires = group.ExpiresInviteCode;
+        
+        if (expires.HasValue && expires.Value < DateTime.UtcNow)
+            return CreateErrorResponse<string, GetInfoPrivateChat>("Срок ссылки-приглашения истек", ResponseType.AccessDenied, 403, "Forbidden");
+
+        return new BaseResponse<string, GetInfoPrivateChat>
+        {
+            Message = "Данные чата", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Data = new GetInfoPrivateChat
+            {
+                Title = group.Title,
+                Description = group.Description,
+                ImageId = group.MainPhotoId,
+                PersonCount = group.Persons.Count
+            }
+        };
+    }
+
+    public async Task<BaseResponse<string, string>> UploadGroupPhoto(string accessToken, string chatId, IFormFile file, double top, double left)
+    {
+        if (file.Length == 0)
+            return CreateErrorResponse<string, string>("Файл не выбран или пуст", ResponseType.InvalidFile, 400, "FileMissing");
+
+        
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, string>("У вас недостаточно прав!", ResponseType.PermissionDenied, 403, "Forbidden");
+
+        if (file.Length > MaxFileSize)
+            return CreateErrorResponse<string, string>("Файл слишком большой", ResponseType.FileTooLarge, 413, "FileTooLarge");
+
+        try
+        {
+            Image? image = await ImageService.CropImageAsync(file, MinImageSize, MinImageSize, (int)(left), (int)(top));
+
+            if (image == null)
+                return CreateErrorResponse<string, string>($"Изображение должно быть не менее {MinImageSize}x{MinImageSize}px", ResponseType.InvalidFile, 400, "ImageTooSmall");
+
+            await using var ms = new MemoryStream();
+            await image.SaveAsJpegAsync(ms);
+            ms.Position = 0;
+
+            var processedFile = new FormFile(ms, 0, ms.Length, file.Name, file.FileName)
+            {
+                Headers = file.Headers,
+                ContentType = file.ContentType
+            };
+
+            var fileKey = await _s3Service.UploadFileAsync(processedFile);
+            await _chatRepository.AddPhotoToGroupChat(chatId, fileKey);
+            await _manager.SendMessageAddNewPhoto(chatId, fileKey, chat.Persons.Select(p => p.PersonId).ToList());
+
+            return new BaseResponse<string, string>
+            {
+                Message = "Файл успешно загружен",
+                Successfully = true,
+                Status = 200,
+                Type = ResponseType.Ok,
+                Data = fileKey
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при загрузке изображения");
+            return CreateErrorResponse<string, string>("Ошибка при обработке изображения", ResponseType.ErrorUploadFile, 502, "Bad Gateway");
+        }
+    }
+
+    public async Task<BaseResponse<string, string>> SetMainPhoto(string accessToken, string chatId, string photoId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, string>("У вас недостаточно прав!", ResponseType.PermissionDenied, 403, "Forbidden");
+
+        bool fileExists = await _chatRepository.IsPhotoInGroup(chatId, photoId);
+        
+        if (!fileExists)
+            return CreateErrorResponse<string, string>("Данная фотография не найдена", ResponseType.ImageNotFound, 404, "Not Found");
+
+        await _chatRepository.SetMainPhoto(chatId, photoId);
+        await _manager.SendMessageIsNewMainPhoto(chatId, photoId, chat.Persons.Select(p => p.PersonId).ToList());
+        
+        return new BaseResponse<string, string>
+        {
+            Message = "Изображение установлено как основное",
+            Successfully = true,
+            Status = 200,
+            Type = ResponseType.Ok,
+            Data = photoId
+        };
+    }
+
+    public async Task<BaseResponse<string, List<string>>> GetAllPhotos(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, List<string>>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, List<string>>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+        
+        List<string> images = await _chatRepository.GetAllPhotos(chatId);
+        
+        if (images.Count == 0)
+            return CreateErrorResponse<string, List<string>>("Изображения не найдены", ResponseType.ImageNotFound, 404, "Not Found");
+
+        
+        return new BaseResponse<string, List<string>>
+        {
+            Message = "Все изображения группы",
+            Successfully = true,
+            Status = 200,
+            Type = ResponseType.Ok,
+            Data = images
+        };
+    }
+
+    public async Task<BaseResponse<string, byte[]>> GetMainPhoto(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, byte[]>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, byte[]>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var mainPhotoId = await _chatRepository.GetMainPhotoId(chatId);
+
+        if (mainPhotoId == string.Empty)
+            return CreateErrorResponse<string, byte[]>("Главное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
+        
+        try
+        {
+            var file = await _s3Service.GetFileAsync(mainPhotoId);
+            return new BaseResponse<string, byte[]>
+            {
+                Message = "Изображение",
+                Successfully = true,
+                Status = 200,
+                Type = ResponseType.Ok,
+                Data = file
+            };
+            
+        }
+        catch (FileNotFoundException e)
+        {
+            return CreateErrorResponse<string, byte[]>("Данное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
+        }
+    }
+
+    public async Task<BaseResponse<string, byte[]>> GetPhotoById(string accessToken, string chatId, string photoId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, byte[]>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, byte[]>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        try
+        {
+            var file = await _s3Service.GetFileAsync(photoId);
+            return new BaseResponse<string, byte[]>
+            {
+                Message = "Изображение",
+                Successfully = true,
+                Status = 200,
+                Type = ResponseType.Ok,
+                Data = file
+            };
+            
+        }
+        catch (FileNotFoundException e)
+        {
+            return CreateErrorResponse<string, byte[]>("Данное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
+        }
+    }
+
+    public async Task<BaseResponse<string, string>> DeleteGroupPhoto(string accessToken, string chatId, string photoId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, string>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+        
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (me.Role == Roles.User)
+            return CreateErrorResponse<string, string>("У вас недостаточно прав!", ResponseType.PermissionDenied, 403, "Forbidden");
+
+        GroupPhotosResponse photoData = await _chatRepository.GetGroupPhotos(chatId);
+        
+        if (photoData.PhotoIds.All(x => x != photoId))
+            return CreateErrorResponse<string, string>("Данное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
+
+        try
+        {
+            await _s3Service.DeleteFileAsync(photoId);
+            await _chatRepository.RemovePhotoFromGroup(chatId, photoId);
+            await _manager.SendMessageDeletePhoto(chatId, photoId, chat.Persons.Select(p => p.PersonId).ToList());
+            
+            return new BaseResponse<string, string>
+            {
+                Message = "Фото было успешно удалено",
+                Successfully = true,
+                Status = 200,
+                Type = ResponseType.Ok,
+                Data = photoId
+            }; 
+        }
+        catch (FileLoadException e)
+        {
+            return CreateErrorResponse<string, string>("Не удалось удалить изображение", ResponseType.ImageNotFound, 502, "Bad Gateway");
+        }
+    }
+    
+    private bool CanChangeRole(Roles me, Roles target, Roles newRole)
+    {
+        // ❌ User ничего не может
+        if (me == Roles.User)
+            return false;
+
+        // 🔸 ADMIN логика
+        if (me == Roles.Admin)
+        {
+            // нельзя трогать Owner
+            if (target == Roles.Owner)
+                return false;
+
+            // нельзя назначить Owner
+            if (newRole == Roles.Owner)
+                return false;
+
+            return true;
+        }
+
+        // 🔸 OWNER логика
+        if (me == Roles.Owner)
+        {
+            // owner может всё (включая передачу роли)
+            return true;
+        }
+
+        return false;
+    }
+
+    public static string GenerateInviteCode(int length = 10)
+    {
+        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        var codeChars = new char[length];
+
+        using (var rng = RandomNumberGenerator.Create())
+        {
+            byte[] buffer = new byte[sizeof(uint)];
+
+            for (int i = 0; i < length; i++)
+            {
+                rng.GetBytes(buffer);
+                uint num = BitConverter.ToUInt32(buffer, 0);
+                codeChars[i] = chars[(int)(num % (uint)chars.Length)];
+            }
+        }
+
+        return new string(codeChars);
+    }
+    
     private BaseResponse<TErrors, TData> CreateErrorResponse<TErrors, TData>(string message, ResponseType type, int status, TErrors errors)
     {
         return new BaseResponse<TErrors, TData>
@@ -534,11 +1334,13 @@ public class ChatService: IChatService
     
     private T MapTo<T>(ChatDocument chat) where T : BaseChat, new()
     {
+        GroupChatDocument doc = (GroupChatDocument)chat;
+        
         return new T
         {
             ChatId = chat.ChatId,
             Title = chat.Title,
-            ImageUrl = chat.PhotoId
+            ImageUrl = doc.MainPhotoId
         };
     }
     
@@ -586,9 +1388,6 @@ public class ChatService: IChatService
                     break;
                 case ChatType.Group:
                     groupChatsResult.Add(MapTo<GroupChat>(chat));
-                    break;
-                case ChatType.Channel:
-                    channelChatsResult.Add(MapTo<ChannelChat>(chat));
                     break;
             }
         }

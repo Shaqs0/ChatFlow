@@ -70,7 +70,7 @@ public class AuthMapper
     }
 
     /// <summary>
-    /// Собирает об]ект AuthTokens
+    /// Собирает объект AuthTokens
     /// </summary>
     /// <param name="tokens">Токены</param>
     /// <param name="personId">Идентификатор пользователя</param>

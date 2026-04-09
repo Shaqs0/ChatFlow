@@ -63,15 +63,6 @@ public class SearchService: ISearchService
                 };
                 groups.Add(group);
             }
-            else if (search.Type == ChatType.Channel)
-            {
-                Channel channel = new Channel()
-                {
-                    Title = search.Title!,
-                    ChannelId = search.ChatId,
-                };
-                channels.Add(channel);
-            }
         }
 
         Search searchData = new Search

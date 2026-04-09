@@ -1,5 +1,6 @@
 using ChatFlow.Enums;
 using ChatFlow.Models.DB;
+using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
 using ChatFlow.Repository.Interfaces;
 using Nest;
@@ -28,6 +29,26 @@ public class SearchRepository: ISearchRepository
             Surname = user.Surname,
             Title = null,
             Tag = user.Tag
+        };
+        
+        var response = await _elasticClient.IndexAsync(indexPerson, idx => idx.Index(IndexName).Id(indexPerson.ChatId));
+
+        if (!response.IsValid)
+        {
+            throw new Exception($"Ошибка индексирования пользователя: {response.ServerError?.Error.Reason}");
+        }
+    }
+
+    public async Task CreateGroupAsync(ChatDocument data)
+    {
+        var indexPerson = new IndexPerson
+        {
+            ChatId = data.ChatId,
+            Type = ChatType.Group,
+            Name = null,
+            Surname = null,
+            Title = data.Title,
+            Tag = null
         };
         
         var response = await _elasticClient.IndexAsync(indexPerson, idx => idx.Index(IndexName).Id(indexPerson.ChatId));
@@ -87,7 +108,7 @@ public class SearchRepository: ISearchRepository
         var response = await _elasticClient.UpdateAsync<IndexPerson>(
             id: data.PersonId,
             selector: u => u
-                .Index("chats")
+                .Index(IndexName)
                 .Doc(new IndexPerson
                 {
                     ChatId = data.PersonId,
