@@ -1,0 +1,164 @@
+import { useRef, useEffect, type RefObject } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/shared/ui/Button/Button';
+import { EditIcon, PinIcon, TrashIcon, UnpinIcon } from '@/shared/ui/icons/ActionIcons';
+import { PinSubmenu } from '@/features/pin-message/ui/PinSubmenu';
+import { useMenuPosition } from '../model/useMenuPosition';
+import { useSubmenu } from '../model/useSubmenu';
+
+type Props = {
+	messageId: string;
+	onEdit: () => void;
+	onDelete: () => void;
+	onClose: () => void;
+	isOpen: boolean;
+	isMine: boolean;
+	anchorPosition: { x: number; y: number };
+	containerRef?: RefObject<HTMLElement | null>;
+};
+
+export function MessageContextMenu({
+	messageId,
+	onEdit,
+	onDelete,
+	onClose,
+	isOpen,
+	isMine,
+	anchorPosition,
+	containerRef,
+}: Props) {
+	const { t } = useTranslation();
+	const menuRef = useRef<HTMLDivElement>(null);
+	const menuPosition = useMenuPosition(anchorPosition, isOpen, menuRef);
+	const { submenu, openSubmenu, scheduleClose, cancelClose, reset } = useSubmenu();
+
+	useEffect(() => {
+		if (isOpen) reset();
+	}, [isOpen]);
+
+	useEffect(() => {
+		const handleOutside = (e: MouseEvent) => {
+			const target = e.target as Node;
+			const isInsideMenu = Boolean(menuRef.current?.contains(target));
+			const isInsideContainer = Boolean(containerRef?.current?.contains(target));
+			if (!isInsideMenu && !isInsideContainer) onClose();
+		};
+		document.addEventListener('mousedown', handleOutside);
+		return () => document.removeEventListener('mousedown', handleOutside);
+	}, [onClose, containerRef]);
+
+	const handleEdit = () => { onEdit(); onClose(); };
+	const handleDelete = () => { onDelete(); onClose(); };
+
+	return (
+		<AnimatePresence>
+			{isOpen && (
+				<motion.div
+					ref={menuRef}
+					initial={{ opacity: 0, y: 8, scale: 0.95 }}
+					animate={{ opacity: 1, y: 0, scale: 1 }}
+					exit={{ opacity: 0, y: 8, scale: 0.95 }}
+					transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+					className="pointer-events-auto relative min-w-[200px] rounded-lg bg-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-sm"
+					data-message-context-menu="true"
+					style={{ position: 'fixed', top: menuPosition.y, left: menuPosition.x, zIndex: 9999 }}
+					onClick={(e) => e.stopPropagation()}
+					onMouseEnter={cancelClose}
+					onMouseLeave={scheduleClose}
+				>
+					<div className="flex flex-col py-1.5">
+						<div
+							onMouseEnter={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
+							onMouseLeave={scheduleClose}
+						>
+							<Button
+								onClick={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
+								variant="ghost"
+								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black"
+							>
+								<span className="flex items-center gap-3">
+									<PinIcon className="h-4 w-4" />
+									<span>{t('messageMenu.pin')}</span>
+								</span>
+								<span className="text-xs text-gray-400">▸</span>
+							</Button>
+						</div>
+
+						<div
+							onMouseEnter={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
+							onMouseLeave={scheduleClose}
+						>
+							<Button
+								onClick={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
+								variant="ghost"
+								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black"
+							>
+								<span className="flex items-center gap-3">
+									<UnpinIcon className="h-4 w-4" />
+									<span>{t('messageMenu.unpin')}</span>
+								</span>
+								<span className="text-xs text-gray-400">▸</span>
+							</Button>
+						</div>
+
+						{submenu && (
+							<>
+								<div
+									className="absolute z-10"
+									onMouseEnter={cancelClose}
+									style={{
+										top: submenu.top,
+										height: 94,
+										width: 12,
+										left: submenu.side === 'right' ? '100%' : undefined,
+										right: submenu.side === 'left' ? '100%' : undefined,
+									}}
+								/>
+								<div
+									className="absolute z-10 min-w-[176px] rounded-lg border border-gray-100 bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.24)]"
+									onMouseEnter={cancelClose}
+									onMouseLeave={scheduleClose}
+									style={{
+										top: submenu.top,
+										left: submenu.side === 'right' ? 'calc(100% + 8px)' : undefined,
+										right: submenu.side === 'left' ? 'calc(100% + 8px)' : undefined,
+									}}
+								>
+									<PinSubmenu
+										messageId={messageId}
+										type={submenu.type}
+										onClose={onClose}
+									/>
+								</div>
+							</>
+						)}
+
+						{isMine && (
+							<>
+								<div className="h-px bg-gray-100" />
+								<Button
+									onClick={handleEdit}
+									variant="ghost"
+									className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black"
+								>
+									<EditIcon className="h-4 w-4" />
+									<span>{t('messageMenu.edit')}</span>
+								</Button>
+								<div className="h-px bg-white/10" />
+								<Button
+									onClick={handleDelete}
+									variant="ghostDanger"
+									className="justify-start gap-3 px-4 py-2.5 text-left text-sm"
+								>
+									<TrashIcon className="h-4 w-4" />
+									<span>{t('messageMenu.delete')}</span>
+								</Button>
+							</>
+						)}
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
+	);
+}

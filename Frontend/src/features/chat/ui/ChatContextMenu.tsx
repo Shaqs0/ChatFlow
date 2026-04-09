@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +7,6 @@ import { TrashIcon } from '@/shared/ui/icons/ActionIcons';
 import {
 	deleteChatForMeRequested,
 	deleteChatForAllRequested,
-	clearChatHistoryRequested,
-	clearChatHistoryForAllRequested,
 } from '../../../features/chat/model/deleteChatFx';
 
 interface ChatContextMenuProps {
@@ -20,10 +18,21 @@ interface ChatContextMenuProps {
 
 export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatContextMenuProps) {
 	const { t } = useTranslation();
+	const [showDeleteScopes, setShowDeleteScopes] = useState(false);
 	const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 	const [deleteForAll, setDeleteForAll] = useState(false);
-	const [showConfirmClear, setShowConfirmClear] = useState(false);
-	const [clearForAll, setClearForAll] = useState(false);
+
+	const resetMenuState = () => {
+		setShowDeleteScopes(false);
+		setShowConfirmDelete(false);
+		setDeleteForAll(false);
+	};
+
+	useEffect(() => {
+		if (!isOpen) {
+			resetMenuState();
+		}
+	}, [isOpen]);
 
 	const handleDeleteForMe = () => {
 		setDeleteForAll(false);
@@ -42,37 +51,13 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 			deleteChatForMeRequested({ chatId });
 		}
 		setShowConfirmDelete(false);
+		resetMenuState();
 		onClose();
 	};
 
 	const cancelDelete = () => {
 		setShowConfirmDelete(false);
 		setDeleteForAll(false);
-	};
-
-	const handleClearForMe = () => {
-		setClearForAll(false);
-		setShowConfirmClear(true);
-	};
-
-	const handleClearForAll = () => {
-		setClearForAll(true);
-		setShowConfirmClear(true);
-	};
-
-	const confirmClear = () => {
-		if (clearForAll) {
-			clearChatHistoryForAllRequested({ chatId });
-		} else {
-			clearChatHistoryRequested({ chatId });
-		}
-		setShowConfirmClear(false);
-		onClose();
-	};
-
-	const cancelClear = () => {
-		setShowConfirmClear(false);
-		setClearForAll(false);
 	};
 
 	if (!isOpen) return null;
@@ -86,39 +71,43 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 					exit={{ opacity: 0, scale: 0.95 }}
 					transition={{ duration: 0.15 }}
 					className="fixed z-50 rounded-lg border border-gray-200 bg-white shadow-lg"
+					data-chat-context-menu="true"
+					onClick={(event) => event.stopPropagation()}
 					style={{
 						top: position.y,
 						left: position.x,
 					}}
 				>
-					{!showConfirmDelete && !showConfirmClear ? (
+					{!showConfirmDelete ? (
 						<div className="py-1">
-							<button
-								onClick={handleClearForMe}
-								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+							<div
+								onMouseEnter={() => setShowDeleteScopes(true)}
+								onMouseLeave={() => setShowDeleteScopes(false)}
 							>
-								{t('chatMenu.clearForMe')}
-							</button>
-							<button
-								onClick={handleClearForAll}
-								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-							>
-								{t('chatMenu.clearForAll')}
-							</button>
-							<button
-								onClick={handleDeleteForMe}
-								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-							>
-								<TrashIcon className="h-4 w-4" />
-								{t('chatMenu.deleteForMe')}
-							</button>
-							<button
-								onClick={handleDeleteForAll}
-								className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-							>
-								<TrashIcon className="h-4 w-4" />
-								{t('chatMenu.deleteForAll')}
-							</button>
+								<button
+									onClick={() => setShowDeleteScopes((prev) => !prev)}
+									className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+								>
+									<TrashIcon className="h-4 w-4" />
+									{t('chatMenu.delete')}
+								</button>
+								{showDeleteScopes && (
+									<div className="border-t border-gray-100 py-1">
+										<button
+											onClick={handleDeleteForMe}
+											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-gray-700 hover:bg-gray-100"
+										>
+											{t('chatMenu.deleteForMe')}
+										</button>
+										<button
+											onClick={handleDeleteForAll}
+											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-red-600 hover:bg-red-50"
+										>
+											{t('chatMenu.deleteForAll')}
+										</button>
+									</div>
+								)}
+							</div>
 						</div>
 					) : showConfirmDelete ? (
 						<div className="p-4">
@@ -145,31 +134,7 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 								</Button>
 							</div>
 						</div>
-					) : (
-						<div className="p-4">
-							<p className="mb-3 text-sm text-gray-700">
-								{clearForAll
-									? t('chatMenu.confirmClearForAll')
-									: t('chatMenu.confirmClearForMe')}
-							</p>
-							<div className="flex gap-2">
-								<Button
-									onClick={confirmClear}
-									size="sm"
-									variant={clearForAll ? 'danger' : 'secondary'}
-								>
-									{t('chatMenu.clear')}
-								</Button>
-								<Button
-									onClick={cancelClear}
-									size="sm"
-									variant="secondary"
-								>
-									{t('common.cancel')}
-								</Button>
-							</div>
-						</div>
-					)}
+					) : null}
 				</motion.div>
 			)}
 		</AnimatePresence>,

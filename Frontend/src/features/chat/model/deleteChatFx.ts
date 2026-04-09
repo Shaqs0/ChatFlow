@@ -2,8 +2,6 @@ import { createEffect, createEvent, sample } from 'effector';
 import {
 	deleteChatForMe,
 	deleteChatForAll,
-	clearChatHistory,
-	clearChatHistoryForAll,
 	type DeleteChatParams,
 } from '../api/deleteChatApi';
 import { chatsRefreshed } from '../../../entities/chat/model/store';
@@ -32,8 +30,6 @@ function handleChatMutationFailure(chatId: string, error: unknown) {
 
 export const deleteChatForMeRequested = createEvent<DeleteChatParams>();
 export const deleteChatForAllRequested = createEvent<DeleteChatParams>();
-export const clearChatHistoryRequested = createEvent<DeleteChatParams>();
-export const clearChatHistoryForAllRequested = createEvent<DeleteChatParams>();
 
 export const deleteChatForMeFx = createEffect(async ({ chatId }: DeleteChatParams) => {
 	let result;
@@ -67,38 +63,6 @@ export const deleteChatForAllFx = createEffect(async ({ chatId }: DeleteChatPara
 	return result;
 });
 
-export const clearChatHistoryFx = createEffect(async ({ chatId }: DeleteChatParams) => {
-	let result;
-	try {
-		result = await clearChatHistory({ chatId });
-	} catch (error) {
-		handleChatMutationFailure(chatId, error);
-		throw error;
-	}
-
-	if (result.successfully) {
-		handleChatMutationSuccess(chatId);
-	}
-
-	return result;
-});
-
-export const clearChatHistoryForAllFx = createEffect(async ({ chatId }: DeleteChatParams) => {
-	let result;
-	try {
-		result = await clearChatHistoryForAll({ chatId });
-	} catch (error) {
-		handleChatMutationFailure(chatId, error);
-		throw error;
-	}
-
-	if (result.successfully) {
-		handleChatMutationSuccess(chatId);
-	}
-
-	return result;
-});
-
 sample({
 	clock: deleteChatForMeRequested,
 	target: deleteChatForMeFx,
@@ -107,14 +71,4 @@ sample({
 sample({
 	clock: deleteChatForAllRequested,
 	target: deleteChatForAllFx,
-});
-
-sample({
-	clock: clearChatHistoryRequested,
-	target: clearChatHistoryFx,
-});
-
-sample({
-	clock: clearChatHistoryForAllRequested,
-	target: clearChatHistoryForAllFx,
 });

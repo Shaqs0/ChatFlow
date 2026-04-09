@@ -47,8 +47,12 @@ export function ChatsList() {
 	};
 
 	useEffect(() => {
-		const handleClickOutside = () => {
+		const handleClickOutside = (event: MouseEvent) => {
 			if (contextMenu) {
+				const menuElement = document.querySelector('[data-chat-context-menu="true"]');
+				if (menuElement?.contains(event.target as Node)) {
+					return;
+				}
 				closeContextMenu();
 			}
 		};

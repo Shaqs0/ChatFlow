@@ -1,6 +1,6 @@
 import { createEffect, createEvent, sample, createStore } from 'effector';
 import { api } from '../../../shared/api/baseQuery';
-import { clearChatHistoryRequested } from './deleteChatFx';
+import { deleteChatForMeRequested } from './deleteChatFx';
 import { $messages } from '../../../entities/message/model/store';
 
 export interface EmptyChatCheckParams {
@@ -62,7 +62,7 @@ export const autoDeleteEmptyChatFx = createEffect(async ({ chatId }: EmptyChatCh
 	const result = await checkEmptyChatFx({ chatId });
 
 	if (result.isEmpty) {
-		clearChatHistoryRequested({ chatId });
+		deleteChatForMeRequested({ chatId });
 	}
 
 	return result;

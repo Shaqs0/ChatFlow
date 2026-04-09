@@ -18,12 +18,8 @@ export * from './chat/model/chatInfo';
 export {
 	deleteChatForMeRequested,
 	deleteChatForAllRequested,
-	clearChatHistoryRequested,
-	clearChatHistoryForAllRequested,
 	deleteChatForMeFx,
 	deleteChatForAllFx,
-	clearChatHistoryFx,
-	clearChatHistoryForAllFx,
 } from './chat/model/deleteChatFx';
 export * from './chat/model/emptyChatManager';
 export * from './chat/types/chat.types';
