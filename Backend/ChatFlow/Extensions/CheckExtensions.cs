@@ -17,6 +17,7 @@ public static class CheckExtensions
         try
         {
             var number = phoneUtil.Parse(text, null);
+
             return phoneUtil.IsValidNumber(number);
         }
         catch
