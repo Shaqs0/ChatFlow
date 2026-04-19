@@ -1,35 +1,54 @@
 import { useForm, Controller, type SubmitHandler } from 'react-hook-form';
-import { IMaskInput } from 'react-imask';
 import { Button } from '../../../../shared/ui/Button/Button';
 import { useRegister } from '../../model/useRegister';
-import type { IRegistrationInput } from '../../types/register.types';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ROUTES } from '../../../../shared/config/routes';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
+import { registerSchema, type RegisterFormValues } from '../../model/authSchemas';
+import { AUTH_NAME_MAX_LENGTH, AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
+import { applySchemaErrors } from '../../lib/applySchemaErrors';
 
 export function RegisterForm() {
+	const { t } = useTranslation();
 	const {
 		register,
 		handleSubmit,
-		watch,
 		control,
+		setError,
+		clearErrors,
 		formState: { errors },
 		reset,
-	} = useForm<IRegistrationInput>();
-
-	const password = watch('password');
+	} = useForm<RegisterFormValues>({
+		defaultValues: {
+			surname: '',
+			name: '',
+			login: '',
+			password: '',
+			confirmPassword: '',
+		},
+	});
 	const { mutate, isPending, error } = useRegister();
 	const [isSuccess, setIsSuccess] = useState(false);
 	const navigate = useNavigate();
 
-	const onSubmit: SubmitHandler<IRegistrationInput> = ({ ...rest }) => {
-		let formattedLogin = rest.login;
-		if (formattedLogin.startsWith('9')) {
-			formattedLogin = '8' + formattedLogin;
+	const onSubmit: SubmitHandler<RegisterFormValues> = ({ ...rest }) => {
+		clearErrors();
+		const parsed = registerSchema.safeParse(rest);
+		if (!parsed.success) {
+			applySchemaErrors(parsed.error.issues, setError, [
+				'surname',
+				'name',
+				'login',
+				'password',
+				'confirmPassword',
+			]);
+			return;
 		}
 
 		mutate(
-			{ ...rest, login: formattedLogin },
+			rest,
 			{
 				onSuccess: () => {
 					reset();
@@ -43,35 +62,36 @@ export function RegisterForm() {
 	return (
 		<form
 			onSubmit={handleSubmit(onSubmit)}
-			className={`flex flex-col justify-center gap-5 w-[400px] rounded-2xl shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] px-7 py-5 ${
-				isPending ? 'opacity-70 pointer-events-none' : ''
-			}`}
+			className={`flex flex-col justify-center gap-5 w-[400px] rounded-2xl shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] px-7 py-5 ${isPending ? 'opacity-70 pointer-events-none' : ''
+				}`}
 		>
-			<p className="text-2xl font-extrabold text-center">Регистрация</p>
+			<p className="text-2xl font-extrabold text-center">{t('auth.register.title')}</p>
 
 			<div className="mt-4">
 				<input
-					{...register('surname', { required: 'Фамилия обязательна' })}
-					placeholder="Фамилия"
+					{...register('surname')}
+					placeholder={t('auth.register.surnamePlaceholder')}
 					className="input_border"
 					autoComplete="family-name"
+					maxLength={AUTH_NAME_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.surname && (
-					<span className="text-red-500 text-sm">{errors.surname.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.surname.message ?? 'auth.register.validation.surnameRequired')}</span>
 				)}
 			</div>
 
 			<div className="mt-0.5">
 				<input
-					{...register('name', { required: 'Имя обязательно' })}
-					placeholder="Имя"
+					{...register('name')}
+					placeholder={t('auth.register.namePlaceholder')}
 					className="input_border"
 					autoComplete="given-name"
+					maxLength={AUTH_NAME_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.name && (
-					<span className="text-red-500 text-sm">{errors.name.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.name.message ?? 'auth.register.validation.nameRequired')}</span>
 				)}
 			</div>
 
@@ -79,77 +99,60 @@ export function RegisterForm() {
 				<Controller
 					name="login"
 					control={control}
-					rules={{
-						required: 'Телефон обязателен',
-						pattern: {
-							value: /^\d{10}$/,
-							message: 'Неверный формат телефона',
-						},
-					}}
-					defaultValue=""
-					render={({ field: { onChange, onBlur, value, ref } }) => (
-						<IMaskInput
-							mask="+7 (000) 000-00-00"
-							unmask="typed"
-							value={value}
-							onAccept={onChange}
-							onBlur={onBlur}
-							inputRef={ref}
-							placeholder="+7 (900) 000-00-00"
-							className="input_border"
-							autoComplete="tel"
+					render={({ field }) => (
+						<PhoneInput
+							value={field.value}
+							onChange={(value) => field.onChange(value ?? '')}
+							error={Boolean(errors.login)}
 							disabled={isPending}
+							placeholder={t('auth.phone.placeholder')}
 						/>
 					)}
 				/>
 				{errors.login && (
-					<span className="text-red-500 text-sm">{errors.login.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.login.message ?? 'auth.register.validation.phoneRequired')}</span>
 				)}
 			</div>
 
 			<div className="mt-0.5">
 				<input
 					type="password"
-					{...register('password', {
-						required: 'Пароль обязателен',
-						minLength: { value: 10, message: 'Минимум 10 символов' },
-					})}
-					placeholder="Пароль"
+					{...register('password')}
+					placeholder={t('auth.register.passwordPlaceholder')}
 					className="input_border"
 					autoComplete="new-password"
+					maxLength={AUTH_PASSWORD_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.password && (
-					<span className="text-red-500 text-sm">{errors.password.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.password.message ?? 'auth.register.validation.passwordRequired')}</span>
 				)}
 			</div>
 
 			<div className="mt-0.5">
 				<input
 					type="password"
-					{...register('confirmPassword', {
-						required: 'Повтор пароля обязателен',
-						validate: (value) => value === password || 'Пароли не совпадают',
-					})}
-					placeholder="Повтор пароля"
+					{...register('confirmPassword')}
+					placeholder={t('auth.register.confirmPasswordPlaceholder')}
 					className="input_border"
 					autoComplete="new-password"
+					maxLength={AUTH_PASSWORD_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.confirmPassword && (
-					<span className="text-red-500 text-sm">{errors.confirmPassword.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.confirmPassword.message ?? 'auth.register.validation.confirmPasswordRequired')}</span>
 				)}
 			</div>
 
 			<div className="flex items-center justify-center mt-4">
-				<Button variant="primary" disabled={isPending}>
-					{isPending ? 'Загрузка...' : 'Зарегистрироваться'}
+				<Button variant="primary" size="auth" isLoading={isPending}>
+					{t('auth.register.submit')}
 				</Button>
 			</div>
 
 			{isSuccess && (
 				<p className="font-semibold text-sm text-center">
-					Регистрация успешна!
+					{t('auth.register.success')}
 				</p>
 			)}
 
@@ -158,11 +161,11 @@ export function RegisterForm() {
 			)}
 			<div className="flex justify-between text-sm text-blue-600 mt-1">
 				<Link to={ROUTES.login} className="hover:underline">
-								Есть аккаунт?
+					{t('auth.register.hasAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">Вход по QR-коду</span>
+				<span className="cursor-pointer hover:underline">{t('auth.register.qrLogin')}</span>
 			</div>
 		</form>
-		
+
 	);
 }

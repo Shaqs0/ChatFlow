@@ -1,19 +1,12 @@
-import axios from 'axios';
 import type { AuthData } from '../model/types';
+import { api } from '../../../shared/api/baseQuery';
+import { setAuthData } from '../model/auth';
 
-const BASE_URL = 'https://api.chatflowonline.ru/v1';
+export async function refreshTokenApi(): Promise<AuthData> {
+	const { data } = await api.post('/token/refresh');
+	const auth = data.data;
 
-export async function refreshTokenApi(refreshToken: string): Promise<AuthData> {
-	const { data } = await axios.post(
-		`${BASE_URL}/token/refresh`,
-		{},
-		{
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${refreshToken}`, 
-			},
-		}
-	);
+	setAuthData(auth);
 
-	return data.data;
+	return auth;
 }

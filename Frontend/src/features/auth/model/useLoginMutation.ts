@@ -3,8 +3,8 @@ import { getItem } from '../../../shared/storage/secureStore';
 import { loginUserWithKeys } from '../api/loginApi';
 import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
 import { setAuthData } from '../model/auth';
+import { clearLoggedOutMark } from '../model/logoutSessionFlag';
 import type { ILoginInput, LoginResponse } from '../types/login.types';
-import { loadRefreshToken, saveRefreshToken } from '../../../shared/storage/tokenStore';
 
 type LoginFormInput = Omit<ILoginInput, 'publicKey'>;
 
@@ -30,28 +30,17 @@ export const useLoginMutation = () => {
 		},
 
 		onSuccess: async (response) => {
-			console.log('🔑 Login response:', response);
-
 			const { data } = response;
-			console.log('📦 Refresh from backend:', data.refreshToken);
 
+			clearLoggedOutMark();
 			setAuthData({
 				personId: data.personId,
 				deviceId: data.deviceId,
-				accessToken: data.accessToken,
-				refreshToken: data.refreshToken,
-				accessExpiresAt: data['access-expires-at'],
 			});
-
-			await saveRefreshToken(data.refreshToken);
-
-			const check = await loadRefreshToken();
-			console.log('✅ Проверка сохранения:', check);
 		},
 
-
 		onError: (error) => {
-			console.error('❌ Ошибка входа:', error.message);
+			console.error('Ошибка входа:', error.message);
 		},
 	});
 };

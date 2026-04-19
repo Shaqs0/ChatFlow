@@ -1,13 +1,29 @@
-FROM node:20
+ARG NODE_VERSION=22
 
-WORKDIR /src
+FROM node:${NODE_VERSION}-alpine
 
-COPY package*.json ./
+WORKDIR /app
 
-RUN npm install
+COPY package.json pnpm-lock.yaml ./
+
+RUN apk add --no-cache \
+    libc6-compat \
+    build-base \
+    curl
+
+RUN npm install -g @pnpm/exe@9.15.0
+
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-EXPOSE 5173
+RUN addgroup -S -g 1001 nodejs \
+    && adduser -S -u 1001 -G nodejs react \
+    && chown -R react:nodejs /app
 
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+USER react
+
+EXPOSE 4173
+ENV PORT 4173
+
+CMD ["pnpm", "preview", "--host"]

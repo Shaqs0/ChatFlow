@@ -1,23 +1,42 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useForm, type SubmitHandler } from 'react-hook-form';
+import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../../../../shared/ui/Button/Button';
-import type { ILoginInput } from '../../types/login.types';
+import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
 import { useLoginMutation } from '../../model/useLoginMutation';
 import { ROUTES } from '../../../../shared/config/routes';
+import { loginSchema, type LoginFormValues } from '../../model/authSchemas';
+import { AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
+import { applySchemaErrors } from '../../lib/applySchemaErrors';
 
 export function LoginForm() {
+	const { t } = useTranslation();
 	const {
+		control,
 		register,
 		handleSubmit,
+		setError,
+		clearErrors,
 		formState: { errors },
 		reset,
-	} = useForm<ILoginInput>();
+	} = useForm<LoginFormValues>({
+		defaultValues: {
+			login: '',
+			password: '',
+		},
+	});
 
 	const navigate = useNavigate();
 
 	const { mutate, isPending, isSuccess, error } = useLoginMutation();
 
-	const onSubmit: SubmitHandler<ILoginInput> = (formData) => {
+	const onSubmit: SubmitHandler<LoginFormValues> = (formData) => {
+		clearErrors();
+		const parsed = loginSchema.safeParse(formData);
+		if (!parsed.success) {
+			applySchemaErrors(parsed.error.issues, setError, ['login', 'password']);
+			return;
+		}
 		mutate(formData, {
 			onSuccess: () => reset(),
 		});
@@ -31,47 +50,51 @@ export function LoginForm() {
 				isPending ? 'opacity-70 pointer-events-none' : ''
 			}`}
 		>
-			<p className="text-2xl font-extrabold text-center">Авторизация</p>
+			<p className="text-2xl font-extrabold text-center">{t('auth.login.title')}</p>
 
 			<div className="mt-3">
-				<input
-					{...register('login', { required: 'Логин обязателен' })}
-					placeholder="Логин"
-					className="input_border"
-					autoComplete="username"
-					disabled={isPending}
+				<Controller
+					control={control}
+					name="login"
+					render={({ field }) => (
+						<PhoneInput
+							value={field.value}
+							onChange={(value) => field.onChange(value ?? '')}
+							error={Boolean(errors.login)}
+							disabled={isPending}
+							placeholder={t('auth.phone.placeholder')}
+						/>
+					)}
 				/>
 				{errors.login && (
-					<span className="text-red-500 text-sm">{errors.login.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.login.message ?? 'auth.login.validation.loginRequired')}</span>
 				)}
 			</div>
 
 			<div className="mt-0.5">
 				<input
 					type="password"
-					{...register('password', {
-						required: 'Пароль обязателен',
-						minLength: { value: 6, message: 'Минимум 6 символов' },
-					})}
-					placeholder="Пароль"
+					{...register('password')}
+					placeholder={t('auth.login.passwordPlaceholder')}
 					className="input_border"
 					autoComplete="current-password"
+					maxLength={AUTH_PASSWORD_MAX_LENGTH}
 					disabled={isPending}
 				/>
 				{errors.password && (
-					<span className="text-red-500 text-sm">{errors.password.message}</span>
+					<span className="text-red-500 text-sm">{t(errors.password.message ?? 'auth.login.validation.passwordRequired')}</span>
 				)}
 			</div>
 
 			<div className="flex items-center justify-center mt-4">
-				<Button variant="primary" disabled={isPending}>
-					{isPending ? 'Загрузка...' : 'Войти'}
+				<Button variant="primary" size="auth" isLoading={isPending}>
+					{t('auth.login.submit')}
 				</Button>
 			</div>
 
 			{isSuccess && (
 				<p className="font-semibold text-sm text-center">
-					Успешный вход!
+					{t('auth.login.success')}
 				</p>
 			)}
 
@@ -83,9 +106,9 @@ export function LoginForm() {
 
 			<div className="flex justify-between text-sm text-blue-600 mt-1">
 				<Link to={ROUTES.register} className="hover:underline">
-					Нет аккаунта?
+					{t('auth.login.noAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">Вход по QR-коду</span>
+				<span className="cursor-pointer hover:underline">{t('auth.login.qrLogin')}</span>
 			</div>
 		</form>
 	);

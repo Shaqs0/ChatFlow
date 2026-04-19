@@ -3,14 +3,21 @@ import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import 'react-phone-number-input/style.css';
 import { routeTree } from '../../routeTree.gen';
 import '../styles/index.css';
-import { loadRefreshToken } from '../../shared/storage/tokenStore';
-import { patchAuthData } from '../../features/auth/model/auth';
+import '@/shared/config/i18n/i18n';
+import { configureApiAuthHandlers } from '@/shared/api/baseQuery';
+import { $auth, clearAuthData } from '@/features/auth/model/auth';
+import { ensureAuth } from '@/features/auth/model/ensureAuth';
 
 
 const router = createRouter({ routeTree });
 const queryClient = new QueryClient();
+const shouldAttachEffectorLogger =
+	import.meta.env.DEV && import.meta.env.VITE_ENABLE_EFFECTOR_LOGGER === 'true';
 
 declare module '@tanstack/react-router' {
 	interface Register {
@@ -18,14 +25,18 @@ declare module '@tanstack/react-router' {
 	}
 }
 
-attachLogger();
+if (shouldAttachEffectorLogger) {
+	attachLogger();
+}
+
+configureApiAuthHandlers({
+	getAuth: () => $auth.getState(),
+	refreshAuth: ensureAuth,
+	clearAuth: clearAuthData,
+});
 
 
 async function initApp() {
-	const refreshToken = await loadRefreshToken();
-	if (refreshToken) {
-		patchAuthData({ refreshToken });
-	}
 
 	const rootElement = document.getElementById('root')!;
 	if (!rootElement.innerHTML) {
@@ -34,6 +45,7 @@ async function initApp() {
 			<StrictMode>
 				<QueryClientProvider client={queryClient}>
 					<RouterProvider router={router} />
+					<ToastContainer position="bottom-right" autoClose={2500} newestOnTop />
 				</QueryClientProvider>
 			</StrictMode>,
 		);

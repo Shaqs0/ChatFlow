@@ -1,14 +1,15 @@
 import { motion } from 'framer-motion';
-import { useUnit } from 'effector-react';
-import { $theme, themeToggled } from '../../../features/theme/model/theme';
 
-export function Switch() {
-	const [theme, toggle] = useUnit([$theme, themeToggled]);
-	const isOn = theme === 'dark';
+type SwitchProps = {
+	isOn: boolean;
+	onToggle: () => void;
+};
+
+export function Switch({ isOn, onToggle }: SwitchProps) {
 
 	return (
 		<div
-			onClick={toggle}
+			onClick={onToggle}
 			className={`relative w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors
         ${isOn ? 'bg-blue-500' : 'bg-gray-300'}`}
 		>

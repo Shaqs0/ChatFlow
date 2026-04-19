@@ -1,21 +1,44 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUnit } from 'effector-react';
-import { $isSearchSidebarOpen, $query, $results, queryChanged } from '../model/sidebar';
-import { ChannelCard, GroupCard, UserCard } from '../../../entities';
+import { useState } from 'react';
+import {
+	$isSearchSidebarOpen,
+	$query,
+	queryChanged,
+	searchSidebarClosed,
+} from '../model/sidebar';
+import { $auth } from '@/features/auth/model/auth';
+import { useSearchPanelResults, type SearchFilter } from '../model/searchPanel';
+import { SearchFilters } from './search-panel/SearchFilters';
+import { SearchResultsList } from './search-panel/SearchResultsList';
+import { useTranslation } from 'react-i18next';
 
 export function SearchPanel() {
-	const [isOpen, query, results, setQuery] = useUnit([
+	const { t } = useTranslation();
+	const [isOpen, query, setQuery, closeSearch] = useUnit([
 		$isSearchSidebarOpen,
 		$query,
-		$results,
 		queryChanged,
+		searchSidebarClosed,
 	]);
+	const auth = useUnit($auth);
 
-	const filters = [
-		{ key: 'people', label: 'Люди' },
-		{ key: 'groups', label: 'Группы' },
-		{ key: 'channels', label: 'Каналы' },
-	] as const;
+	const { results, hasResults, isLoading, isError } = useSearchPanelResults(
+		query,
+		auth?.personId,
+	);
+	const [activeFilter, setActiveFilter] = useState<SearchFilter>('user');
+
+	const filters: { key: SearchFilter; label: string }[] = [
+		{ key: 'user', label: t('search.people') },
+		{ key: 'group', label: t('search.groups') },
+		{ key: 'channel', label: t('search.channels') },
+	];
+	const countByFilter = {
+		user: results.user.length,
+		group: results.group.length,
+		channel: results.channel.length,
+	};
 
 	return (
 		<AnimatePresence>
@@ -25,45 +48,48 @@ export function SearchPanel() {
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: -30, opacity: 0 }}
 					transition={{ duration: 0.25 }}
-					className="absolute top-12 left-0 right-0 bg-[#E9EEF5] rounded-lg shadow-lg"
+					className="absolute inset-0 z-30 flex h-full flex-col bg-[#E9EEF5] shadow-lg"
 				>
-					<input
-						type="text"
-						placeholder="Поиск..."
-						value={query}
-						onChange={(e) => setQuery(e.target.value)}
-						className="w-full p-2 mt-3 rounded-lg border bg-[white] border-gray-300 outline-none h-[30px]"
-					/>
-
-
-					<div className="flex gap-2 mt-4 justify-center items-center">
-						{filters.map((f) => {
-							const disabled = results[f.key].length === 0;
-							return (
-								<button
-									key={f.key}
-									disabled={disabled}
-									className={`px-3 py-1 rounded-full text-sm font-medium transition
-                    ${disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-black hover:bg-gray-100'}
-                  `}
-								>
-									{f.label}
-								</button>
-							);
-						})}
+					<div className="p-3">
+						<input
+							type="text"
+							placeholder={t('search.placeholder')}
+							value={query}
+							onChange={(e) => setQuery(e.target.value)}
+							className="h-[30px] w-full rounded-lg border border-gray-300 bg-white p-2 outline-none"
+						/>
 					</div>
 
-					<div className="mt-4 space-y-2">
-						{results.people.map((name) => (
-							<UserCard key={name} avatar="/mock.jpg" name={name} username="matvey_352" />
-						))}
-						{results.groups.map((g) => (
-							<GroupCard key={g} title={g} membersCount={42} />
-						))}
-						{results.channels.map((c) => (
-							<ChannelCard key={c} title={c} description="Описание канала" />
-						))}
-					</div>
+					{isLoading && <div className="p-3 text-center text-gray-500">{t('search.loading')}</div>}
+
+					{isError && (
+						<div className="p-3 text-center text-red-500">{t('search.loadError')}</div>
+					)}
+
+					{hasResults && (
+						<>
+							<SearchFilters
+								filters={filters}
+								activeFilter={activeFilter}
+								countByFilter={countByFilter}
+								onSelect={setActiveFilter}
+							/>
+
+							<div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
+								<SearchResultsList
+									activeFilter={activeFilter}
+									results={results}
+									onUserSelected={closeSearch}
+									defaultGroupTitle={t('search.defaultGroupTitle')}
+									defaultChannelTitle={t('search.defaultChannelTitle')}
+								/>
+							</div>
+						</>
+					)}
+
+					{!isLoading && query.length > 0 && !hasResults && (
+						<div className="p-3 text-center text-gray-400">{t('search.nothingFound')}</div>
+					)}
 				</motion.div>
 			)}
 		</AnimatePresence>

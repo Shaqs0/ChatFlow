@@ -4,9 +4,33 @@ import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
+import { CallIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
+import { $auth } from '@/features/auth/model/auth';
+import { usePerson } from '@/entities/person/model/usePerson';
+import { $theme, themeToggled } from '@/features/theme/model/theme';
+import { useTranslation } from 'react-i18next';
+import { formatPersonName } from '@/shared/lib/formatPersonName';
 
 export function SidebarMenu() {
-	const [isOpen, close] = useUnit([$isSidebarOpen, sidebarClosed]);
+	const { t } = useTranslation();
+	const [isOpen, close, theme, toggleTheme] = useUnit([
+		$isSidebarOpen,
+		sidebarClosed,
+		$theme,
+		themeToggled,
+	]);
+	const userInfo = useUnit($auth);
+	const person = usePerson(userInfo?.personId ?? null);
+	const displayName = formatPersonName(person, userInfo?.personId ?? '');
+	const profileTag = person ? `@${person.name.toLowerCase()}_${person.surname.toLowerCase()}` : null;
+
+	const navItems = [
+		{ to: ROUTES.profile, icon: <ProfileIcon />, label: t('sidebar.menu.profile') },
+		{ to: ROUTES.group_create, icon: <GroupIcon />, label: t('sidebar.menu.createGroup') },
+		{ to: ROUTES.calls, icon: <CallIcon />, label: t('sidebar.menu.calls') },
+		{ to: ROUTES.favorites, icon: <FavoriteIcon />, label: t('sidebar.menu.favorites') },
+		{ to: ROUTES.settings, icon: <SettingsIcon />, label: t('sidebar.menu.settings') },
+	];
 
 	return (
 		<AnimatePresence>
@@ -14,7 +38,7 @@ export function SidebarMenu() {
 				<>
 					{/* Overlay */}
 					<motion.div
-						className="fixed inset-0 bg-black/40 z-40"
+						className="fixed inset-0 z-40 bg-black/40"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -22,39 +46,42 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed top-0 left-0 h-[93vh] mt-[7vh] w-[291px] bg-white shadow-lg z-50 flex flex-col 
-             mr-[8px]  rounded-r-xl"
+						className="fixed top-0 left-0 z-50 mt-[7vh] mr-2 flex h-[93vh] w-[308px] flex-col overflow-hidden rounded-r-2xl border border-slate-200/70 bg-white/95 shadow-2xl backdrop-blur"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '-100%' }}
 						transition={{ type: 'tween', duration: 0.3 }}
 					>
-						<div className="p-4 border-b">
-							<div className="w-12 h-12 bg-blue-500 rounded-full mb-2" />
-							<p className="font-semibold">Матвей Гончаров</p>
+						<div className="border-b border-slate-200/80 bg-gradient-to-r from-slate-50 to-blue-50/70 p-5">
+							<div className="mb-3 h-14 w-14 overflow-hidden rounded-full bg-brand-primary/15 ring-2 ring-white shadow">
+								{person?.image?.url ? <img src={person.image.url} alt="" className="h-full w-full object-cover" /> : null}
+							</div>
+							<p className="text-base font-bold text-slate-900">{displayName}</p>
+							{profileTag && <p className="mt-0.5 text-sm text-slate-500">{profileTag}</p>}
 						</div>
 
-						<nav className="flex flex-col gap-4 p-4">
-							<Link to={ROUTES.profile} onClick={close} className="flex items-center gap-2">
-      Профиль
-							</Link>
-							<Link to={ROUTES.group_create} onClick={close} className="flex items-center gap-2">
-      Создать группу
-							</Link>
-							<Link to={ROUTES.calls} onClick={close} className="flex items-center gap-2">
-      Звонки
-							</Link>
-							<Link to={ROUTES.favorites} onClick={close} className="flex items-center gap-2">
-      Избранное
-							</Link>
-							<Link to={ROUTES.settings} onClick={close} className="flex items-center gap-2">
-      Настройки
-							</Link>
+						<nav className="flex flex-col gap-1.5 p-3">
+							{navItems.map((item) => (
+								<Link
+									key={item.to}
+									to={item.to}
+									onClick={close}
+									className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+								>
+									<span className="text-slate-500">{item.icon}</span>
+									{item.label}
+								</Link>
+							))}
 						</nav>
 
-						<div className="mt-auto p-4 border-t flex items-center justify-between">
-							<span>Ночной режим</span>
-							<Switch />
+						<div className="mt-auto border-t border-slate-200/80 bg-slate-50/70 p-4">
+							<div className="flex items-center justify-between">
+								<div className="flex items-center gap-2.5">
+									<span className="text-slate-500"><ThemeChangeIcon /></span>
+									<span className="text-sm font-semibold text-slate-700">{t('sidebar.nightMode')}</span>
+								</div>
+								<Switch isOn={theme === 'dark'} onToggle={toggleTheme} />
+							</div>
 						</div>
 					</motion.aside>
 

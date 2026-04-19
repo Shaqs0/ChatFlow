@@ -1,24 +1,31 @@
 import axios, { AxiosError } from 'axios';
-import { $auth, patchAuthData, clearAuthData } from '../../features/auth/model/auth';
-import { saveRefreshToken, clearRefreshToken } from '../../shared/storage/tokenStore';
-import { refreshTokenApi } from '../../features/auth/api/authApi';
-import { redirect } from '@tanstack/react-router';
+import { redirect, isRedirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
+import { BASE_URL } from '../config/env';
 
 interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 	_retry?: boolean;
 }
 
-const BASE_URL = 'https://api.chatflowonline.ru/v1';
+type AuthHandlers = {
+	getAuth: () => unknown;
+	refreshAuth: () => Promise<unknown>;
+	clearAuth: () => void;
+};
+
+let authHandlers: AuthHandlers | null = null;
+
+export function configureApiAuthHandlers(handlers: AuthHandlers) {
+	authHandlers = handlers;
+}
 
 export const api = axios.create({
 	baseURL: BASE_URL,
 	headers: { 'Content-Type': 'application/json' },
+	withCredentials: true,
 });
 
 api.interceptors.request.use(config => {
-	const token = $auth.getState()?.accessToken;
-	if (token) config.headers.Authorization = `Bearer ${token}`;
 	return config;
 });
 
@@ -27,36 +34,22 @@ api.interceptors.response.use(
 	res => res,
 	async (error: AxiosError) => {
 		const originalRequest = error.config as CustomAxiosRequestConfig;
+		const handlers = authHandlers;
 
-		if (error.response?.status === 401 && !originalRequest._retry) {
+		if (error.response?.status === 401 && !originalRequest._retry && handlers) {
 			originalRequest._retry = true;
 
-			const auth = $auth.getState();
-			if (!auth?.refreshToken) {
-				clearAuthData();
-				await clearRefreshToken();
+			const auth = handlers.getAuth();
+			if (!auth) {
 				throw redirect({ to: '/login' });
 			}
 
 			try {
-				const newData = await refreshTokenApi(auth.refreshToken);
-
-				patchAuthData({
-					accessToken: newData.accessToken,
-					refreshToken: newData.refreshToken,
-					accessExpiresAt: newData.accessExpiresAt,
-				});
-				await saveRefreshToken(newData.refreshToken);
-
-				originalRequest.headers = {
-					...originalRequest.headers,
-					Authorization: `Bearer ${newData.accessToken}`,
-				};
-
+				await handlers.refreshAuth();
 				return api(originalRequest);
-			} catch {
-				clearAuthData();
-				await clearRefreshToken();
+			} catch (e) {
+				if (isRedirect(e)) throw e;
+				handlers.clearAuth();
 				throw redirect({ to: '/login' });
 			}
 		}

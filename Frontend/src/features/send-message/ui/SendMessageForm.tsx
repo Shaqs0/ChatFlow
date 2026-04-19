@@ -1,0 +1,118 @@
+import { useState, useEffect } from 'react';
+import { useUnit } from 'effector-react';
+import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { CheckIcon, CloseIcon, EditIcon, SendIcon } from '@/shared/ui/icons/ActionIcons';
+import { sendMessage } from '../model/sendMessageFx';
+import { editMessage } from '../../edit-message/model/editMessageFx';
+import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
+
+type Props = {
+	onUserInteraction?: () => void;
+};
+
+export function SendMessageForm({ onUserInteraction }: Props) {
+	const { t } = useTranslation();
+	const [text, setText] = useState('');
+
+	const send = useUnit(sendMessage);
+	const edit = useUnit(editMessage);
+	const editing = useUnit($editingMessage);
+	const cancel = useUnit(cancelEditing);
+
+	const handleSubmit = (e?: React.FormEvent) => {
+		e?.preventDefault();
+		if (!text.trim()) return;
+
+		onUserInteraction?.();
+
+		if (editing) {
+			edit({
+				chatId: editing.chatId,
+				messageId: editing.messageId,
+				text,
+			});
+			cancel();
+		} else {
+			send({ text });
+		}
+
+		setText('');
+	};
+
+	useEffect(() => {
+		if (editing) setText(editing.text);
+	}, [editing]);
+
+	return (
+		<div className="relative">
+			{editing && (
+				<motion.div
+					initial={{ opacity: 0, y: -8 }}
+					animate={{ opacity: 1, y: 0 }}
+					exit={{ opacity: 0, y: -8 }}
+					transition={{ duration: 0.15, ease: 'easeOut' }}
+					className="absolute -top-12 left-0 right-0 flex items-center justify-between rounded-lg bg-blue-50/95 backdrop-blur-sm border border-blue-200/50 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+				>
+					<div className="flex items-center gap-2.5">
+						<EditIcon className="h-4 w-4 text-blue-600" />
+						<span className="text-sm font-medium text-blue-700">
+							{t('chat.editingMessageLabel')}
+						</span>
+					</div>
+					<button
+						type="button"
+						onClick={cancel}
+						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-blue-600/70 transition-colors hover:bg-blue-100/50 hover:text-blue-700 active:bg-blue-200/50"
+					>
+						<CloseIcon className="h-4 w-4" />
+					</button>
+				</motion.div>
+			)}
+			<form
+				onSubmit={handleSubmit}
+				className={`flex items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
+					}`}
+			>
+				<div className="relative flex-1">
+					<input
+						type="text"
+						value={text}
+						onChange={(e) => setText(e.target.value)}
+						placeholder={editing ? t('chat.editingMessagePlaceholder') : t('chat.writeMessage')}
+						className={`w-full rounded-2xl border px-4 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${editing
+							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50'
+							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400'
+							}`}
+					/>
+				</div>
+				{editing ? (
+					<>
+						<button
+							type="button"
+							onClick={cancel}
+							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300 active:bg-gray-400"
+						>
+							<CloseIcon className="h-5 w-5" />
+						</button>
+						<button
+							type="submit"
+							disabled={!text.trim()}
+							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+						>
+							<CheckIcon className="h-5 w-5" />
+						</button>
+					</>
+				) : (
+					<button
+						type="submit"
+						disabled={!text.trim()}
+						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+					>
+						<SendIcon className="h-5 w-5" />
+					</button>
+				)}
+			</form>
+		</div>
+	);
+}
