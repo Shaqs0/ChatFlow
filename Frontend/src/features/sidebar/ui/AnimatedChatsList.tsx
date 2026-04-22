@@ -4,18 +4,16 @@ import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogCard } from '../../../entities/dialog/DialogCard';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
-
-type PrivateChat = { chatId: string; targetPersonId: string };
-type GroupChat = { chatId: string; title: string; imageUrl?: string };
-type Chat = PrivateChat | GroupChat;
+import type { ChatListItem } from '@/entities/chat/model/chatList.types';
+import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 
 interface AnimatedChatsListProps {
-	chats: Chat[];
+	chats: ChatListItem[];
 	onContextMenu: (e: React.MouseEvent<HTMLDivElement | HTMLAnchorElement>, chatId: string) => void;
 }
 
-function isGroupChat(chat: Chat): chat is GroupChat {
-	return 'title' in chat;
+function isGroupChat(chat: ChatListItem): chat is Extract<ChatListItem, { title: string }> {
+	return isGroupChatListItem(chat);
 }
 
 const ChatItem = memo(function ChatItem({
@@ -23,13 +21,16 @@ const ChatItem = memo(function ChatItem({
 	index,
 	onContextMenu,
 }: {
-	chat: Chat;
+	chat: ChatListItem;
 	index: number;
 	onContextMenu: AnimatedChatsListProps['onContextMenu'];
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const search = useRouterState({ select: (state) => state.location.search });
+	const activeChatId = getChatIdFromSearch(search);
+	const isGroup = isGroupChat(chat);
+	const isActive = activeChatId === chat.chatId;
 
 	const handleClick = (e: React.MouseEvent) => {
 		e.preventDefault();
@@ -50,24 +51,26 @@ const ChatItem = memo(function ChatItem({
 				duration: 0.4,
 				ease: [0.25, 0.46, 0.45, 0.94],
 			}}
-			whileHover={isGroupChat(chat) ? {
-				scale: 1.01,
-				transition: { duration: 0.2 },
-			} : undefined}
+			whileHover={isGroup ? undefined : { scale: 1.01, transition: { duration: 0.2 } }}
 			onContextMenu={(e) => onContextMenu(e, chat.chatId)}
-			className={`relative ${isGroupChat(chat) ? '' : 'w-full'}`}
+			className={`relative ${isGroup ? '' : 'w-full'}`}
 		>
 			<Link
 				to="/"
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
-				aria-label={isGroupChat(chat) ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
-				className={`group relative flex items-center transition-all duration-200 ${isGroupChat(chat)
-						? 'rounded-lg p-2 hover:bg-gray-100/80'
+				aria-label={isGroup ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
+				className={`group relative flex items-center transition-all duration-200 ${
+					isGroup
+						? `min-h-[52px] gap-3 rounded-xl px-2 py-1.5 ${
+								isActive
+									? 'bg-[rgba(51,144,236,0.16)] ring-1 ring-[#3390ec]/25 shadow-[0_1px_3px_rgba(51,144,236,0.12)]'
+									: 'hover:bg-white/80'
+						  }`
 						: 'h-[70px] w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
-					}`}
+				}`}
 			>
-				{isGroupChat(chat) ? (
+				{isGroup ? (
 					<>
 						{chat.imageUrl ? (
 							<motion.img
@@ -76,8 +79,8 @@ const ChatItem = memo(function ChatItem({
 								animate={{ scale: 1 }}
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
 								src={chat.imageUrl}
-								alt={chat.title}
-								className="h-8 w-8 rounded-full object-cover"
+								alt=""
+								className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#3390ec]/20"
 							/>
 						) : (
 							<motion.div
@@ -85,18 +88,21 @@ const ChatItem = memo(function ChatItem({
 								initial={{ scale: 0 }}
 								animate={{ scale: 1 }}
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
-								className="h-8 w-8 rounded-full bg-gray-300"
-							/>
+								className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3390ec] to-[#2481df] text-xs font-bold text-white shadow-[0_2px_6px_rgba(51,144,236,0.35)] ring-2 ring-white"
+							>
+								{(chat.title?.trim().charAt(0) || '?').toUpperCase()}
+							</motion.div>
 						)}
-						<motion.span
+						<motion.div
 							layout
 							initial={{ opacity: 0, x: -10 }}
 							animate={{ opacity: 1, x: 0 }}
 							transition={{ delay: index * 0.05 + 0.15, duration: 0.3 }}
-							className="font-medium"
+							className="min-w-0 flex-1"
 						>
-							{chat.title}
-						</motion.span>
+							<span className="block truncate font-semibold text-slate-900">{chat.title}</span>
+							<span className="block truncate text-xs text-[#707579]">{t('groupChat.listBadge')}</span>
+						</motion.div>
 					</>
 				) : (
 					<motion.div

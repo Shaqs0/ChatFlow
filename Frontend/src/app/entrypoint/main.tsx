@@ -12,9 +12,14 @@ import '@/shared/config/i18n/i18n';
 import { configureApiAuthHandlers } from '@/shared/api/baseQuery';
 import { $auth, clearAuthData } from '@/features/auth/model/auth';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
+import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 
 
-const router = createRouter({ routeTree });
+const router = createRouter({
+	routeTree,
+	notFoundMode: 'root',
+	defaultNotFoundComponent: () => <NotFoundPage />,
+});
 const queryClient = new QueryClient();
 const shouldAttachEffectorLogger =
 	import.meta.env.DEV && import.meta.env.VITE_ENABLE_EFFECTOR_LOGGER === 'true';

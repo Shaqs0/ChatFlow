@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { $chatInfo, loadChatInfo } from '../../../features/index';
 import { checkEmptyChatRequested } from '../../../features/index';
+import { $chats } from '@/entities/chat/model/store';
+import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 
 interface UseChatStateReturn {
 	chatInfo: ReturnType<typeof $chatInfo.getState>;
@@ -12,7 +14,13 @@ interface UseChatStateReturn {
 
 export function useChatState(chatId?: string): UseChatStateReturn {
 	const chatInfo = useUnit($chatInfo);
+	const chats = useUnit($chats);
 	const loadInfo = useUnit(loadChatInfo);
+
+	const isGroup = useMemo(() => {
+		const c = chats.find((x) => x.chatId === chatId);
+		return c ? isGroupChatListItem(c) : false;
+	}, [chats, chatId]);
 
 	const [hasUserInteracted, setHasUserInteracted] = useState(false);
 	const previousChatIdRef = useRef<string | undefined>(undefined);
@@ -23,9 +31,9 @@ export function useChatState(chatId?: string): UseChatStateReturn {
 
 	useEffect(() => {
 		if (chatId) {
-			loadInfo(chatId);
+			loadInfo({ chatId, isGroup });
 		}
-	}, [chatId, loadInfo]);
+	}, [chatId, isGroup, loadInfo]);
 
 	useEffect(() => {
 		if (chatId !== previousChatIdRef.current) {
