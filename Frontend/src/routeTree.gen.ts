@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './app/routes/__root'
 import { Route as SettingsRouteImport } from './app/routes/settings'
 import { Route as RegistrationRouteImport } from './app/routes/registration'
 import { Route as LoginRouteImport } from './app/routes/login'
+import { Route as GroupCreateRouteImport } from './app/routes/group-create'
 import { Route as IndexRouteImport } from './app/routes/index'
 
 const SettingsRoute = SettingsRouteImport.update({
@@ -29,6 +30,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GroupCreateRoute = GroupCreateRouteImport.update({
+  id: '/group-create',
+  path: '/group-create',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -37,12 +43,14 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
@@ -50,20 +58,28 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/registration' | '/settings'
+  fullPaths: '/' | '/group-create' | '/login' | '/registration' | '/settings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/registration' | '/settings'
-  id: '__root__' | '/' | '/login' | '/registration' | '/settings'
+  to: '/' | '/group-create' | '/login' | '/registration' | '/settings'
+  id:
+    | '__root__'
+    | '/'
+    | '/group-create'
+    | '/login'
+    | '/registration'
+    | '/settings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  GroupCreateRoute: typeof GroupCreateRoute
   LoginRoute: typeof LoginRoute
   RegistrationRoute: typeof RegistrationRoute
   SettingsRoute: typeof SettingsRoute
@@ -92,6 +108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/group-create': {
+      id: '/group-create'
+      path: '/group-create'
+      fullPath: '/group-create'
+      preLoaderRoute: typeof GroupCreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -104,6 +127,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  GroupCreateRoute: GroupCreateRoute,
   LoginRoute: LoginRoute,
   RegistrationRoute: RegistrationRoute,
   SettingsRoute: SettingsRoute,

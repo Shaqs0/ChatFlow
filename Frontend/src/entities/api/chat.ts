@@ -47,10 +47,10 @@ export async function createChat(payload: { participantId: string }) {
 
 export async function sendChatMessage(chatId: string, body: SendMessageRequest) {
 	const res = await api.post(
-		`/chats/${chatId}/messages/send`,
+		`/chats/${chatId}/messages`,
 		body,
-	
-		
+
+
 	);
 	return res.data.data.message;
 }

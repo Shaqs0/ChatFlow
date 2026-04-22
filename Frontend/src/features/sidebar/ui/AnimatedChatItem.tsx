@@ -1,19 +1,17 @@
 import { motion } from 'framer-motion';
 import { Link } from '@tanstack/react-router';
 import { DialogCard } from '../../../entities/dialog/DialogCard';
-
-type PrivateChat = { chatId: string; targetPersonId: string };
-type GroupChat = { chatId: string; title: string; imageUrl?: string };
-type Chat = PrivateChat | GroupChat;
+import type { ChatListItem } from '@/entities/chat/model/chatList.types';
+import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 
 interface AnimatedChatItemProps {
-  chat: Chat;
+  chat: ChatListItem;
   index: number;
   onContextMenu: (e: React.MouseEvent, chatId: string) => void;
 }
 
-function isGroupChat(chat: Chat): chat is GroupChat {
-	return 'title' in chat;
+function isGroupChat(chat: ChatListItem): chat is Extract<ChatListItem, { title: string }> {
+	return isGroupChatListItem(chat);
 }
 
 export function AnimatedChatItem({ chat, index, onContextMenu }: AnimatedChatItemProps) {
