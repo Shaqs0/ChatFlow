@@ -60,7 +60,7 @@ export function MessageContextMenu({
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					exit={{ opacity: 0, y: 8, scale: 0.95 }}
 					transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-					className="pointer-events-auto relative min-w-[200px] rounded-lg bg-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-sm"
+					className="pointer-events-auto relative min-w-[200px] rounded-lg border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-sm dark:border-slate-600 dark:bg-slate-800 dark:shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
 					data-message-context-menu="true"
 					style={{ position: 'fixed', top: menuPosition.y, left: menuPosition.x, zIndex: 9999 }}
 					onClick={(e) => e.stopPropagation()}
@@ -75,13 +75,13 @@ export function MessageContextMenu({
 							<Button
 								onClick={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black"
+								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<PinIcon className="h-4 w-4" />
 									<span>{t('messageMenu.pin')}</span>
 								</span>
-								<span className="text-xs text-gray-400">▸</span>
+								<span className="text-xs text-gray-400 dark:text-slate-500">▸</span>
 							</Button>
 						</div>
 
@@ -92,13 +92,13 @@ export function MessageContextMenu({
 							<Button
 								onClick={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black"
+								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<UnpinIcon className="h-4 w-4" />
 									<span>{t('messageMenu.unpin')}</span>
 								</span>
-								<span className="text-xs text-gray-400">▸</span>
+								<span className="text-xs text-gray-400 dark:text-slate-500">▸</span>
 							</Button>
 						</div>
 
@@ -116,7 +116,7 @@ export function MessageContextMenu({
 									}}
 								/>
 								<div
-									className="absolute z-10 min-w-[176px] rounded-lg border border-gray-100 bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.24)]"
+									className="absolute z-10 min-w-[176px] rounded-lg border border-gray-100 bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.24)] dark:border-slate-600 dark:bg-slate-800"
 									onMouseEnter={cancelClose}
 									onMouseLeave={scheduleClose}
 									style={{
@@ -136,11 +136,11 @@ export function MessageContextMenu({
 
 						{isMine && (
 							<>
-								<div className="h-px bg-gray-100" />
+								<div className="h-px bg-gray-100 dark:bg-slate-600" />
 								<Button
 									onClick={handleEdit}
 									variant="ghost"
-									className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black"
+									className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
 								>
 									<EditIcon className="h-4 w-4" />
 									<span>{t('messageMenu.edit')}</span>

@@ -52,18 +52,18 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 					animate={{ opacity: 1, y: 0 }}
 					exit={{ opacity: 0, y: -8 }}
 					transition={{ duration: 0.15, ease: 'easeOut' }}
-					className="absolute -top-12 left-0 right-0 flex items-center justify-between rounded-lg bg-blue-50/95 backdrop-blur-sm border border-blue-200/50 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+					className="absolute -top-12 left-0 right-0 flex items-center justify-between rounded-lg border border-blue-200/50 bg-blue-50/95 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)] backdrop-blur-sm dark:border-blue-500/30 dark:bg-slate-800/95"
 				>
 					<div className="flex items-center gap-2.5">
-						<EditIcon className="h-4 w-4 text-blue-600" />
-						<span className="text-sm font-medium text-blue-700">
+						<EditIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+						<span className="text-sm font-medium text-blue-700 dark:text-slate-200">
 							{t('chat.editingMessageLabel')}
 						</span>
 					</div>
 					<button
 						type="button"
 						onClick={cancel}
-						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-blue-600/70 transition-colors hover:bg-blue-100/50 hover:text-blue-700 active:bg-blue-200/50"
+						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-blue-600/70 transition-colors hover:bg-blue-100/50 hover:text-blue-700 active:bg-blue-200/50 dark:text-blue-300 dark:hover:bg-slate-700 dark:hover:text-blue-200"
 					>
 						<CloseIcon className="h-4 w-4" />
 					</button>
@@ -80,9 +80,9 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 						value={text}
 						onChange={(e) => setText(e.target.value)}
 						placeholder={editing ? t('chat.editingMessagePlaceholder') : t('chat.writeMessage')}
-						className={`w-full rounded-2xl border px-4 py-2.5 text-sm transition-all focus:ring-2 focus:outline-none ${editing
-							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50'
-							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400'
+						className={`w-full rounded-2xl border px-4 py-2.5 text-sm text-slate-900 transition-all focus:ring-2 focus:outline-none dark:text-slate-100 ${editing
+							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50 dark:border-blue-500/40 dark:bg-slate-800/80 dark:focus:border-blue-400'
+							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400 dark:border-slate-600 dark:bg-slate-800/60 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30'
 							}`}
 					/>
 				</div>
@@ -91,14 +91,14 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 						<button
 							type="button"
 							onClick={cancel}
-							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300 active:bg-gray-400"
+							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition-colors hover:bg-gray-300 active:bg-gray-400 dark:bg-slate-600 dark:text-slate-200 dark:hover:bg-slate-500"
 						>
 							<CloseIcon className="h-5 w-5" />
 						</button>
 						<button
 							type="submit"
 							disabled={!text.trim()}
-							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
 						>
 							<CheckIcon className="h-5 w-5" />
 						</button>
@@ -107,7 +107,7 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 					<button
 						type="submit"
 						disabled={!text.trim()}
-						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
 					>
 						<SendIcon className="h-5 w-5" />
 					</button>

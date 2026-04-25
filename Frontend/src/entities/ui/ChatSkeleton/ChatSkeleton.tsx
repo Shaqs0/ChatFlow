@@ -26,7 +26,7 @@ export const ChatSkeleton = memo<ChatSkeletonProps>(({ index }) => (
 				duration: 0.3,
 				ease: 'easeOut'
 			}}
-			className="h-8 w-8 animate-pulse rounded-full bg-linear-to-r from-gray-200 via-gray-300 to-gray-200"
+			className="h-8 w-8 animate-pulse rounded-full bg-linear-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-slate-600 dark:via-slate-500 dark:to-slate-600"
 			style={{
 				backgroundSize: '200% 100%',
 				animation: 'shimmer 1.5s ease-in-out infinite',
@@ -42,7 +42,7 @@ export const ChatSkeleton = memo<ChatSkeletonProps>(({ index }) => (
 					duration: 0.3,
 					ease: 'easeOut'
 				}}
-				className="h-3 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200"
+				className="h-3 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-slate-600 dark:via-slate-500 dark:to-slate-600"
 				style={{
 					backgroundSize: '200% 100%',
 					animation: 'shimmer 1.5s ease-in-out infinite',
@@ -57,7 +57,7 @@ export const ChatSkeleton = memo<ChatSkeletonProps>(({ index }) => (
 					duration: 0.3,
 					ease: 'easeOut'
 				}}
-				className="h-2 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200"
+				className="h-2 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-slate-600 dark:via-slate-500 dark:to-slate-600"
 				style={{
 					backgroundSize: '200% 100%',
 					animation: 'shimmer 1.5s ease-in-out infinite',
@@ -73,7 +73,7 @@ export const ChatSkeleton = memo<ChatSkeletonProps>(({ index }) => (
 				duration: 0.2,
 				ease: 'easeOut'
 			}}
-			className="h-2 w-8 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200"
+			className="h-2 w-8 animate-pulse rounded bg-linear-to-r from-gray-200 via-gray-300 to-gray-200 dark:from-slate-600 dark:via-slate-500 dark:to-slate-600"
 			style={{
 				backgroundSize: '200% 100%',
 				animation: 'shimmer 1.5s ease-in-out infinite',

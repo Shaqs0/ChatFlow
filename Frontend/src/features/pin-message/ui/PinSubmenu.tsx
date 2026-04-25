@@ -45,14 +45,14 @@ export function PinSubmenu({ messageId, type, onClose }: Props) {
 			<Button
 				onClick={handleForMe}
 				variant="ghost"
-				className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black"
+				className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
 			>
 				<span>{t('messageMenu.forMe')}</span>
 			</Button>
 			<Button
 				onClick={handleForAll}
 				variant="ghost"
-				className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black"
+				className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
 			>
 				<span>{t('messageMenu.forAll')}</span>
 			</Button>

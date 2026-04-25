@@ -4,9 +4,8 @@ import {
 	deleteOtherSessions,
 	deleteSession,
 	getMyImages,
-	getMyImagesCount,
-	getMyPrimaryImage,
 	getMyProfile,
+	getMyProfileSummary,
 	getSessions,
 	setPrimaryImage,
 	updateMyProfile,
@@ -14,64 +13,62 @@ import {
 	type ProfileUpdatePayload,
 } from '../api/settingsApi';
 
-const profileKey = ['settings', 'profile'];
-const imagesKey = ['settings', 'images'];
-const imageCountKey = ['settings', 'imagesCount'];
-const primaryImageKey = ['settings', 'primaryImage'];
-const sessionsKey = ['settings', 'sessions'];
+export const profileQueryKey = ['me', 'profile'] as const;
+export const profileSummaryQueryKey = ['me', 'profileSummary'] as const;
+export const imagesQueryKey = ['me', 'images'] as const;
+export const sessionsQueryKey = ['me', 'sessions'] as const;
 
-export function useSettingsData() {
+export function useProfileData() {
 	const profileQuery = useQuery({
-		queryKey: profileKey,
+		queryKey: profileQueryKey,
 		queryFn: getMyProfile,
 	});
 
+	const summaryQuery = useQuery({
+		queryKey: profileSummaryQueryKey,
+		queryFn: getMyProfileSummary,
+	});
+
 	const imagesQuery = useQuery({
-		queryKey: imagesKey,
+		queryKey: imagesQueryKey,
 		queryFn: getMyImages,
-	});
-
-	const imageCountQuery = useQuery({
-		queryKey: imageCountKey,
-		queryFn: getMyImagesCount,
-	});
-
-	const primaryImageQuery = useQuery({
-		queryKey: primaryImageKey,
-		queryFn: getMyPrimaryImage,
-	});
-
-	const sessionsQuery = useQuery({
-		queryKey: sessionsKey,
-		queryFn: getSessions,
 	});
 
 	return {
 		profileQuery,
+		summaryQuery,
 		imagesQuery,
-		imageCountQuery,
-		primaryImageQuery,
-		sessionsQuery,
 	};
+}
+
+export function useSessionsData() {
+	const sessionsQuery = useQuery({
+		queryKey: sessionsQueryKey,
+		queryFn: getSessions,
+	});
+
+	return { sessionsQuery };
 }
 
 export function useSettingsMutations() {
 	const queryClient = useQueryClient();
 
 	const invalidateProfile = async () => {
-		await queryClient.invalidateQueries({ queryKey: profileKey });
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: profileQueryKey }),
+			queryClient.invalidateQueries({ queryKey: profileSummaryQueryKey }),
+		]);
 	};
 
 	const invalidateImages = async () => {
 		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: imagesKey }),
-			queryClient.invalidateQueries({ queryKey: imageCountKey }),
-			queryClient.invalidateQueries({ queryKey: primaryImageKey }),
+			queryClient.invalidateQueries({ queryKey: imagesQueryKey }),
+			invalidateProfile(),
 		]);
 	};
 
 	const invalidateSessions = async () => {
-		await queryClient.invalidateQueries({ queryKey: sessionsKey });
+		await queryClient.invalidateQueries({ queryKey: sessionsQueryKey });
 	};
 
 	const updateProfileMutation = useMutation({
@@ -113,4 +110,3 @@ export function useSettingsMutations() {
 		deleteSessionMutation,
 	};
 }
-

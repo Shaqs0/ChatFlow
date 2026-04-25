@@ -70,7 +70,7 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 					animate={{ opacity: 1, scale: 1 }}
 					exit={{ opacity: 0, scale: 0.95 }}
 					transition={{ duration: 0.15 }}
-					className="fixed z-50 rounded-lg border border-gray-200 bg-white shadow-lg"
+					className="fixed z-50 rounded-lg border border-gray-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800"
 					data-chat-context-menu="true"
 					onClick={(event) => event.stopPropagation()}
 					style={{
@@ -86,22 +86,22 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 							>
 								<button
 									onClick={() => setShowDeleteScopes((prev) => !prev)}
-									className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+									className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
 								>
 									<TrashIcon className="h-4 w-4" />
 									{t('chatMenu.delete')}
 								</button>
 								{showDeleteScopes && (
-									<div className="border-t border-gray-100 py-1">
+									<div className="border-t border-gray-100 py-1 dark:border-slate-600">
 										<button
 											onClick={handleDeleteForMe}
-											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-gray-700 hover:bg-gray-100"
+											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700"
 										>
 											{t('chatMenu.deleteForMe')}
 										</button>
 										<button
 											onClick={handleDeleteForAll}
-											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-red-600 hover:bg-red-50"
+											className="flex w-full items-center gap-3 px-7 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50"
 										>
 											{t('chatMenu.deleteForAll')}
 										</button>
@@ -111,7 +111,7 @@ export function ChatContextMenu({ chatId, isOpen, onClose, position }: ChatConte
 						</div>
 					) : showConfirmDelete ? (
 						<div className="p-4">
-							<p className="mb-3 text-sm text-gray-700">
+							<p className="mb-3 text-sm text-gray-700 dark:text-slate-200">
 								{deleteForAll
 									? t('chatMenu.confirmDeleteForAll')
 									: t('chatMenu.confirmDeleteForMe')

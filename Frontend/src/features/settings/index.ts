@@ -1,4 +1,10 @@
-export { useSettingsData, useSettingsMutations } from './model/useSettings';
+export {
+	useProfileData,
+	useSessionsData,
+	useSettingsMutations,
+	profileQueryKey,
+	imagesQueryKey,
+} from './model/useSettings';
 export { getConfirmMeta } from './model/confirmMeta';
 export type { ConfirmState } from './model/types';
 export { AvatarUploadPreview } from './ui/AvatarUploadPreview';

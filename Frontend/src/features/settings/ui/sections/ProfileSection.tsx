@@ -3,6 +3,7 @@ import { Button } from '@/shared/ui/Button/Button';
 import { useTranslation } from 'react-i18next';
 
 type ProfileSectionProps = {
+	sectionTitle: string;
 	isLoading: boolean;
 	profile?: Profile;
 	name: string;
@@ -19,6 +20,7 @@ type ProfileSectionProps = {
 };
 
 export function ProfileSection({
+	sectionTitle,
 	isLoading,
 	profile,
 	name,
@@ -38,14 +40,14 @@ export function ProfileSection({
 	return (
 		<div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-600/50 dark:bg-slate-900/70">
 			<div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-				<h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">{t('settings.title')}</h1>
+				<h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">{sectionTitle}</h1>
 				<Button variant="secondary" size="sm" className="w-full shrink-0 sm:w-auto" onClick={onSync}>
 					{t('settings.syncCurrentData')}
 				</Button>
 			</div>
 
 			{isLoading ? (
-				<p className="text-slate-500 dark:text-slate-400">{t('settings.loadingSettings')}</p>
+				<p className="text-slate-500 dark:text-slate-400">{t('settings.loadingProfile')}</p>
 			) : (
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 					<input

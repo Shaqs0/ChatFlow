@@ -105,10 +105,10 @@ function MemberRow({
 	};
 
 	return (
-		<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4e4e4] bg-white px-3 py-2.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-[#3390ec]/35">
+		<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e4e4e4] bg-white px-3 py-2.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition hover:border-[#3390ec]/35 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-[#3390ec]/45">
 			<div className="min-w-0">
-				<div className="truncate font-semibold text-slate-900">{display}</div>
-				<div className="text-xs text-[#707579]">
+				<div className="truncate font-semibold text-slate-900 dark:text-slate-100">{display}</div>
+				<div className="text-xs text-[#707579] dark:text-slate-400">
 					{t('groupSettings.role')}: {member.role}
 				</div>
 			</div>
@@ -118,7 +118,7 @@ function MemberRow({
 						disabled={busy}
 						value={member.role}
 						onChange={(e) => onRoleChange(e.target.value as GroupMemberRole)}
-						className="rounded-lg border border-[#e4e4e4] bg-[#f7f8fa] px-2 py-1 text-xs outline-none focus:border-[#3390ec] focus:ring-1 focus:ring-[#3390ec]/30"
+						className="rounded-lg border border-[#e4e4e4] bg-[#f7f8fa] px-2 py-1 text-xs text-slate-900 outline-none focus:border-[#3390ec] focus:ring-1 focus:ring-[#3390ec]/30 dark:border-slate-500 dark:bg-slate-900/80 dark:text-slate-100"
 					>
 						{roleOptions.map((r) => (
 							<option key={r} value={r}>
@@ -331,18 +331,18 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 						onClick={onClose}
 					/>
 					<motion.aside
-						className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[420px] flex-col border-l border-[#dadce0] bg-[#f0f2f5] shadow-[-8px_0_32px_rgba(0,0,0,0.12)]"
+						className="fixed right-0 top-0 z-50 flex h-full w-full max-w-[420px] flex-col border-l border-[#dadce0] bg-[#f0f2f5] shadow-[-8px_0_32px_rgba(0,0,0,0.12)] dark:border-slate-600 dark:bg-slate-950"
 						initial={{ x: '100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '100%' }}
 						transition={{ type: 'spring', damping: 28, stiffness: 320 }}
 					>
-						<div className="flex items-center justify-between border-b border-[#e4e4e4] bg-white px-4 py-3.5">
-							<h2 className="text-lg font-bold tracking-tight text-slate-900">{t('groupSettings.title')}</h2>
+						<div className="flex items-center justify-between border-b border-[#e4e4e4] bg-white px-4 py-3.5 dark:border-slate-600 dark:bg-slate-900">
+							<h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">{t('groupSettings.title')}</h2>
 							<button
 								type="button"
 								onClick={onClose}
-								className="rounded-full px-3 py-1 text-[15px] font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10"
+								className="rounded-full px-3 py-1 text-[15px] font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10 dark:text-sky-400 dark:hover:bg-sky-500/15"
 							>
 								{t('common.close')}
 							</button>
@@ -350,7 +350,7 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 
 						<div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
 							{!details && (
-								<p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-[#707579] shadow-sm">
+								<p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-[#707579] shadow-sm dark:bg-slate-900 dark:text-slate-400">
 									{t('common.loading')}
 								</p>
 							)}
@@ -358,24 +358,24 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 							{details && (
 								<div className="flex flex-col gap-4">
 									{canEditGroupMeta(myRole) && (
-										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm">
-											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579]">
+										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-900/70">
+											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579] dark:text-slate-400">
 												{t('groupSettings.sectionGeneral')}
 											</h3>
-											<label className="mb-1 block text-xs font-medium text-[#707579]">{t('groupCreate.titleLabel')}</label>
+											<label className="mb-1 block text-xs font-medium text-[#707579] dark:text-slate-400">{t('groupCreate.titleLabel')}</label>
 											<input
 												value={editTitle}
 												onChange={(e) => setEditTitle(e.target.value)}
-												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm outline-none transition focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15"
+												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-[#3390ec]/20"
 											/>
-											<label className="mb-1 block text-xs font-medium text-[#707579]">{t('settings.description')}</label>
+											<label className="mb-1 block text-xs font-medium text-[#707579] dark:text-slate-400">{t('settings.description')}</label>
 											<textarea
 												value={editDescription}
 												onChange={(e) => setEditDescription(e.target.value)}
 												rows={3}
-												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm outline-none transition focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15"
+												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-[#3390ec]/20"
 											/>
-											<label className="mb-2 flex items-center gap-2 text-sm">
+											<label className="mb-2 flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
 												<input
 													type="checkbox"
 													checked={editReadOld}
@@ -384,7 +384,7 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 												{t('groupSettings.readOldMessages')}
 											</label>
 											{!isPublicGroup && (
-												<label className="mb-2 flex items-center gap-2 text-sm">
+												<label className="mb-2 flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
 													<input
 														type="checkbox"
 														checked={editType === 'Pub'}
@@ -394,7 +394,7 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 												</label>
 											)}
 											{isPublicGroup && (
-												<p className="mb-2 text-xs text-amber-700">{t('groupSettings.publicLocked')}</p>
+												<p className="mb-2 text-xs text-amber-700 dark:text-amber-400/90">{t('groupSettings.publicLocked')}</p>
 											)}
 											<Button type="button" size="sm" onClick={onSaveMeta} disabled={saveBusy}>
 												{saveBusy ? t('common.loading') : t('common.save')}
@@ -403,17 +403,19 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 									)}
 
 									{canManageInviteLinks(myRole) && (
-										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm">
-											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579]">
+										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-900/70">
+											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579] dark:text-slate-400">
 												{t('groupSettings.sectionInvite')}
 											</h3>
 											{details.inviteUrl && !invitePreview && (
-												<p className="mb-2 break-all rounded-lg bg-[#3390ec]/5 p-2 text-xs text-[#2481df]">{details.inviteUrl}</p>
+												<p className="mb-2 break-all rounded-lg bg-[#3390ec]/5 p-2 text-xs text-[#2481df] dark:bg-sky-500/10 dark:text-sky-300">
+													{details.inviteUrl}
+												</p>
 											)}
 											{invitePreview && (
-												<div className="mb-2 rounded-xl border border-[#3390ec]/25 bg-[#3390ec]/5 p-3 text-xs break-all">
-													<div className="font-medium text-[#2481df]">{invitePreview.inviteUrl}</div>
-													<div className="mt-1 text-[#707579]">
+												<div className="mb-2 rounded-xl border border-[#3390ec]/25 bg-[#3390ec]/5 p-3 text-xs break-all dark:border-sky-500/30 dark:bg-sky-500/10">
+													<div className="font-medium text-[#2481df] dark:text-sky-300">{invitePreview.inviteUrl}</div>
+													<div className="mt-1 text-[#707579] dark:text-slate-400">
 														{t('groupSettings.inviteStats', {
 															current: invitePreview.currentPersonUrl,
 															max: invitePreview.maxPersonUrl,
@@ -421,16 +423,16 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 													</div>
 												</div>
 											)}
-											<label className="mb-1 block text-xs font-medium text-[#707579]">
+											<label className="mb-1 block text-xs font-medium text-[#707579] dark:text-slate-400">
 												{t('groupSettings.inviteExpires')}
 											</label>
 											<input
 												type="datetime-local"
 												value={inviteExpires}
 												onChange={(e) => setInviteExpires(e.target.value)}
-												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15"
+												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:bg-slate-800 dark:focus:ring-[#3390ec]/20"
 											/>
-											<label className="mb-1 block text-xs font-medium text-[#707579]">
+											<label className="mb-1 block text-xs font-medium text-[#707579] dark:text-slate-400">
 												{t('groupSettings.inviteMax')}
 											</label>
 											<input
@@ -438,7 +440,7 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 												min={0}
 												value={inviteMax}
 												onChange={(e) => setInviteMax(e.target.value)}
-												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15"
+												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:bg-slate-800 dark:focus:ring-[#3390ec]/20"
 											/>
 											<div className="flex flex-wrap gap-2">
 												<Button type="button" size="sm" variant="secondary" onClick={loadInvite} disabled={inviteBusy}>
@@ -452,18 +454,20 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 									)}
 
 									{canManageMembers(myRole) && (
-										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm">
-											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579]">
+										<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-900/70">
+											<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579] dark:text-slate-400">
 												{t('groupSettings.addMember')}
 											</h3>
 											<input
 												value={memberSearch}
 												onChange={(e) => setMemberSearch(e.target.value)}
 												placeholder={t('groupCreate.searchPlaceholder')}
-												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15"
+												className="mb-2 w-full rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#3390ec] focus:bg-white focus:ring-2 focus:ring-[#3390ec]/15 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:bg-slate-800 dark:focus:ring-[#3390ec]/20"
 											/>
-											<div className="max-h-36 overflow-y-auto rounded-xl border border-[#e4e4e4] bg-[#f7f8fa]">
-												{isFetching && <div className="p-2 text-xs text-[#707579]">{t('common.loading')}</div>}
+											<div className="max-h-36 overflow-y-auto rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] dark:border-slate-600 dark:bg-slate-800/50">
+												{isFetching && (
+													<div className="p-2 text-xs text-[#707579] dark:text-slate-400">{t('common.loading')}</div>
+												)}
 												{!isFetching &&
 													searchUsers
 														.filter((u) => !memberIds.has(u.personId))
@@ -472,18 +476,18 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 																key={u.personId}
 																type="button"
 																onClick={() => onAddMember(u.personId)}
-																className="flex w-full justify-between border-b border-[#e4e4e4]/80 px-3 py-2.5 text-left text-sm last:border-b-0 hover:bg-white"
+																className="flex w-full justify-between border-b border-[#e4e4e4]/80 px-3 py-2.5 text-left text-sm text-slate-900 last:border-b-0 hover:bg-white dark:border-slate-600/50 dark:text-slate-100 dark:hover:bg-slate-800"
 															>
 																<span>{formatPersonName({ name: u.name, surname: u.surname }, u.personId)}</span>
-																<span className="text-xs text-slate-500">{u.tag}</span>
+																<span className="text-xs text-slate-500 dark:text-slate-400">{u.tag}</span>
 															</button>
 														))}
 											</div>
 										</section>
 									)}
 
-									<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm">
-										<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579]">
+									<section className="rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-900/70">
+										<h3 className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#707579] dark:text-slate-400">
 											{t('groupSettings.members')}
 										</h3>
 										{details.personIds.map((m) => (
@@ -498,7 +502,7 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose }: GroupSe
 										))}
 									</section>
 
-									<div className="flex flex-col gap-2 rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm">
+									<div className="flex flex-col gap-2 rounded-2xl border border-[#e4e4e4] bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-900/70">
 										{myRole === 'Owner' && (
 											<Button type="button" variant="danger" size="sm" onClick={onDeleteGroup}>
 												{t('groupSettings.deleteGroup')}

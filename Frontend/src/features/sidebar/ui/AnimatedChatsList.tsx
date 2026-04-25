@@ -51,27 +51,23 @@ const ChatItem = memo(function ChatItem({
 				duration: 0.4,
 				ease: [0.25, 0.46, 0.45, 0.94],
 			}}
-			whileHover={isGroup ? undefined : { scale: 1.01, transition: { duration: 0.2 } }}
+			whileHover={{ scale: 1.01, transition: { duration: 0.2 } }}
 			onContextMenu={(e) => onContextMenu(e, chat.chatId)}
-			className={`relative ${isGroup ? '' : 'w-full'}`}
+			className="relative w-full"
 		>
 			<Link
 				to="/"
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroup ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
-				className={`group relative flex items-center transition-all duration-200 ${
-					isGroup
-						? `min-h-[52px] gap-3 rounded-xl px-2 py-1.5 ${
-								isActive
-									? 'bg-[rgba(51,144,236,0.16)] ring-1 ring-[#3390ec]/25 shadow-[0_1px_3px_rgba(51,144,236,0.12)]'
-									: 'hover:bg-white/80'
-						  }`
-						: 'h-[70px] w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
-				}`}
+				className={`group relative flex h-[70px] w-[calc(100%-8px)] items-center overflow-hidden rounded-xl border border-transparent shadow-sm transition-all duration-200 ${
+					isActive
+						? 'border-[#3390ec]/30 bg-[#e3f0fc] ring-1 ring-[#3390ec]/25 shadow-md dark:border-sky-500/35 dark:bg-slate-800 dark:ring-sky-500/30'
+						: 'bg-white hover:border-slate-200/80 hover:shadow-md dark:border-slate-700/40 dark:bg-slate-800/50 dark:shadow-slate-900/15 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:shadow-lg'
+				} `}
 			>
 				{isGroup ? (
-					<>
+					<div className="flex w-full min-w-0 items-center gap-2.5 px-2.5 py-1.5">
 						{chat.imageUrl ? (
 							<motion.img
 								layout
@@ -80,7 +76,7 @@ const ChatItem = memo(function ChatItem({
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
 								src={chat.imageUrl}
 								alt=""
-								className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#3390ec]/20"
+								className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-slate-200/80 dark:ring-slate-600/80"
 							/>
 						) : (
 							<motion.div
@@ -88,22 +84,26 @@ const ChatItem = memo(function ChatItem({
 								initial={{ scale: 0 }}
 								animate={{ scale: 1 }}
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
-								className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3390ec] to-[#2481df] text-xs font-bold text-white shadow-[0_2px_6px_rgba(51,144,236,0.35)] ring-2 ring-white"
+								className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3390ec] to-[#2481df] text-sm font-bold text-white shadow-[0_2px_8px_rgba(51,144,236,0.3)] ring-2 ring-white dark:ring-slate-700"
 							>
 								{(chat.title?.trim().charAt(0) || '?').toUpperCase()}
 							</motion.div>
 						)}
 						<motion.div
 							layout
-							initial={{ opacity: 0, x: -10 }}
+							initial={{ opacity: 0, x: -6 }}
 							animate={{ opacity: 1, x: 0 }}
-							transition={{ delay: index * 0.05 + 0.15, duration: 0.3 }}
-							className="min-w-0 flex-1"
+							transition={{ delay: index * 0.05 + 0.12, duration: 0.3 }}
+							className="flex min-w-0 flex-1 flex-col justify-center"
 						>
-							<span className="block truncate font-semibold text-slate-900">{chat.title}</span>
-							<span className="block truncate text-xs text-[#707579]">{t('groupChat.listBadge')}</span>
+							<span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+								{chat.title}
+							</span>
+							<span className="truncate text-xs text-gray-500 dark:text-slate-400">
+								{t('groupChat.listBadge')}
+							</span>
 						</motion.div>
-					</>
+					</div>
 				) : (
 					<motion.div
 						layout

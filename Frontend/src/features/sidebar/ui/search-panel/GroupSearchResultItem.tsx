@@ -54,18 +54,18 @@ export function GroupSearchResultItem({ group, defaultTitle, onAfterAction }: Pr
 			type="button"
 			disabled={pending}
 			onClick={handleClick}
-			className="w-full rounded-xl border border-transparent bg-white/80 p-3 text-left shadow-sm ring-1 ring-slate-200/80 transition hover:border-brand-primary/30 hover:bg-white hover:ring-brand-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:opacity-70"
+			className="w-full rounded-xl border border-transparent bg-white/80 p-3 text-left shadow-sm ring-1 ring-slate-200/80 transition hover:border-brand-primary/30 hover:bg-white hover:ring-brand-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:opacity-70 dark:bg-slate-800/80 dark:ring-slate-600/60 dark:hover:border-brand-primary/40 dark:hover:bg-slate-800 dark:hover:ring-brand-primary/30"
 		>
 			<div className="flex items-start justify-between gap-2">
 				<div className="min-w-0 flex-1">
-					<div className="truncate font-semibold text-slate-900">{title}</div>
+					<div className="truncate font-semibold text-slate-900 dark:text-slate-100">{title}</div>
 					{showCount ? (
-						<div className="mt-0.5 text-sm text-slate-500">{t('group.members', { count })}</div>
+						<div className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{t('group.members', { count })}</div>
 					) : (
-						<div className="mt-0.5 text-xs text-slate-500">{t('search.groupClickToJoin')}</div>
+						<div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t('search.groupClickToJoin')}</div>
 					)}
 				</div>
-				<span className="shrink-0 rounded-full bg-brand-primary/10 px-2 py-1 text-xs font-medium text-brand-primary">
+				<span className="shrink-0 rounded-full bg-brand-primary/10 px-2 py-1 text-xs font-medium text-brand-primary dark:bg-brand-primary/20 dark:text-blue-300">
 					{pending ? t('common.loading') : t('search.groupJoinCta')}
 				</span>
 			</div>
