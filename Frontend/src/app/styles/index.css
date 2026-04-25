@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-brand-primary: #2044ee;
   --color-brand-primary-hover: #4361ee;
@@ -24,6 +26,16 @@ body {
   display: flex;
   font-family: 'Montserrat';
   overflow-x: hidden;
+  max-width: 100vw;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #020617;
+  color: #f1f5f9;
 }
 
 
@@ -41,6 +53,10 @@ body {
   background: linear-gradient(165deg, #8ba7bc 0%, #7a95a8 48%, #6d8a9e 100%);
 }
 
+.dark .group-chat-tg-wallpaper {
+  background: linear-gradient(165deg, #2d3b44 0%, #243038 48%, #1c252b 100%);
+}
+
 .group-chat-tg-wallpaper::before {
   content: "";
   position: absolute;
@@ -56,6 +72,15 @@ body {
 .input_border:focus {
   border-bottom-color: #878c96;
   outline: none;
+}
+
+.dark .input_border {
+  border-bottom-color: #64748b;
+  color: #f1f5f9;
+}
+
+.dark .input_border::placeholder {
+  color: #94a3b8;
 }
 
 .auth-phone-input {

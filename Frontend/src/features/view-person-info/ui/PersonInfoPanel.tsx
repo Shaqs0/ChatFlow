@@ -50,7 +50,7 @@ export function PersonInfoPanel() {
 						animate={{ x: 0 }}
 						exit={{ x: '100%' }}
 						transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-						className="fixed top-0 right-0 z-50 flex h-full w-[370px] flex-col border-l border-slate-200/70 bg-gradient-to-b from-slate-50 to-slate-100 shadow-2xl"
+						className="fixed right-0 top-0 z-50 flex h-full w-full max-w-full min-w-0 flex-col border-l border-slate-200/70 bg-gradient-to-b from-slate-50 to-slate-100 shadow-2xl sm:max-w-[min(100vw,370px)]"
 					>
 						<div className="flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-5 py-4 backdrop-blur">
 							<h2 className="text-lg font-semibold text-slate-800">{t('personInfo.title')}</h2>

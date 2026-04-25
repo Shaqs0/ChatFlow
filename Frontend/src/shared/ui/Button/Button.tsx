@@ -26,7 +26,7 @@ const sizeClasses: Record<Size, string> = {
 	md: 'rounded-md px-3 py-2 text-sm',
 	lg: 'rounded-lg px-4 py-2.5 text-base',
 	icon: 'h-10 w-10 rounded-full p-0',
-	auth: 'w-[350px] rounded-[10px] py-2.5 text-base',
+	auth: 'w-full max-w-[400px] rounded-[10px] py-2.5 text-base sm:w-[350px]',
 };
 
 export function Button({

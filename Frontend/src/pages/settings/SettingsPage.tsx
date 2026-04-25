@@ -6,6 +6,7 @@ import { ROUTES } from '@/shared/config/routes';
 import { logoutUser } from '@/features/auth/model/logoutUser';
 import {
 	AvatarUploadPreview,
+	LanguageSection,
 	LogoutSection,
 	PhotosSection,
 	ProfileSection,
@@ -18,13 +19,15 @@ import {
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 
-function formatDate(value: string) {
-	const date = new Date(value);
-	return date.toLocaleString('ru-RU');
-}
-
 export function SettingsPage() {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const formatDate = useMemo(
+		() => (value: string) => {
+			const date = new Date(value);
+			return date.toLocaleString(i18n.language === 'en' ? 'en-US' : 'ru-RU');
+		},
+		[i18n.language]
+	);
 	const navigate = useNavigate();
 	const [name, setName] = useState('');
 	const [surname, setSurname] = useState('');
@@ -160,13 +163,15 @@ export function SettingsPage() {
 	};
 
 	return (
-		<div className="flex h-screen">
-			<div className="w-[350px] border-r border-slate-200/70">
+		<div className="flex h-[100dvh] min-h-0 w-full max-w-full flex-col overflow-hidden md:flex-row">
+			<div className="h-[min(42vh,320px)] min-h-0 w-full shrink-0 overflow-hidden border-b border-slate-200/70 dark:border-slate-700/50 md:h-full md:max-h-none md:w-[350px] md:shrink-0 md:border-b-0 md:border-r">
 				<Sidebar />
 			</div>
 
-			<div className="min-w-0 flex-1 overflow-y-auto bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 px-4 py-6">
-				<div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+			<div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 px-3 py-4 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 sm:px-4 sm:py-6">
+				<div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
+					<LanguageSection />
+
 					<ProfileSection
 						isLoading={isLoading}
 						profile={profile}

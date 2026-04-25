@@ -82,7 +82,7 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	if (!chatInfo) return <ChatLoadingState />;
 
 	return (
-		<div className="relative flex h-screen flex-col">
+		<div className="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-slate-50 dark:bg-slate-950">
 			<ChatHeader
 				chatInfo={chatInfo}
 				onPersonClick={handlePersonClick}

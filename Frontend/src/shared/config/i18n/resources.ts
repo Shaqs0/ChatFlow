@@ -21,6 +21,10 @@ export const resources = {
 			},
 			settings: {
 				title: 'Настройки',
+				interfaceLanguage: 'Язык интерфейса',
+				interfaceLanguageHint: 'По умолчанию — русский. Можно переключить на английский, выбор сохраняется в браузере.',
+				langRussian: 'Русский',
+				langEnglish: 'English',
 				syncCurrentData: 'Подставить текущие данные',
 				loadingSettings: 'Загрузка настроек...',
 				firstName: 'Имя',
@@ -68,6 +72,7 @@ export const resources = {
 				},
 			},
 			chat: {
+				backToList: 'К списку чатов',
 				selectChat: 'Выберите чат',
 				loadingChatInfo: 'Загрузка информации о чате...',
 				writeMessage: 'Напишите сообщение...',
@@ -87,6 +92,7 @@ export const resources = {
 				},
 			},
 			search: {
+				panelTitle: 'Поиск',
 				placeholder: 'Поиск...',
 				loading: 'Загрузка...',
 				loadError: 'Ошибка загрузки результатов',
@@ -96,6 +102,10 @@ export const resources = {
 				channels: 'Каналы',
 				defaultGroupTitle: 'Группа',
 				defaultChannelTitle: 'Канал',
+				groupJoinCta: 'Открыть',
+				groupClickToJoin: 'Нажмите, чтобы вступить или открыть чат',
+				groupJoinSuccess: 'Вы вступили в группу',
+				groupJoinNavigate: 'Переход в чат',
 			},
 			personInfo: {
 				title: 'Профиль',
@@ -258,6 +268,11 @@ export const resources = {
 			},
 			settings: {
 				title: 'Settings',
+				interfaceLanguage: 'Interface language',
+				interfaceLanguageHint:
+					'Russian is the default. You can switch to English; the choice is saved in your browser.',
+				langRussian: 'Russian',
+				langEnglish: 'English',
 				syncCurrentData: 'Use current data',
 				loadingSettings: 'Loading settings...',
 				firstName: 'First name',
@@ -305,6 +320,7 @@ export const resources = {
 				},
 			},
 			chat: {
+				backToList: 'Back to chats',
 				selectChat: 'Select a chat',
 				loadingChatInfo: 'Loading chat information...',
 				writeMessage: 'Write a message...',
@@ -324,6 +340,7 @@ export const resources = {
 				},
 			},
 			search: {
+				panelTitle: 'Search',
 				placeholder: 'Search...',
 				loading: 'Loading...',
 				loadError: 'Failed to load results',
@@ -333,6 +350,10 @@ export const resources = {
 				channels: 'Channels',
 				defaultGroupTitle: 'Group',
 				defaultChannelTitle: 'Channel',
+				groupJoinCta: 'Open',
+				groupClickToJoin: 'Click to join or open the chat',
+				groupJoinSuccess: 'You joined the group',
+				groupJoinNavigate: 'Opening chat',
 			},
 			personInfo: {
 				title: 'Profile',
