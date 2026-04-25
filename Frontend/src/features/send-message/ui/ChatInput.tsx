@@ -32,8 +32,8 @@ export function ChatInput() {
 		if (editing && chatId) {
 			edit({ chatId, messageId: editing.messageId, text });
 			finish();
-		} else {
-			send({ text });
+		} else if (chatId) {
+			send({ text, chatId });
 		}
 		setText('');
 	};

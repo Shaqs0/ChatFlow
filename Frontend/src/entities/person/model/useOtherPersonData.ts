@@ -2,9 +2,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { getPersonImages, getPersonProfile } from '../api/personApi';
 import { personQueryKeys } from '../api/personQueryKeys';
 
-/**
- * Полный профиль и альбом для панели «о пользователе».
- */
+
 export function useOtherPersonData(personId: string | null) {
 	const fullQuery = useQuery({
 		queryKey: personId ? personQueryKeys.full(personId) : (['persons', 'disabled', 'full'] as const),

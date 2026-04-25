@@ -113,6 +113,7 @@ export const resources = {
 				aboutUser: 'О пользователе',
 				photos: 'Фотографии',
 				loading: 'Загрузка профиля...',
+				loadError: 'Не удалось загрузить профиль',
 			},
 			messageMenu: {
 				pin: 'Закрепить',
@@ -362,6 +363,7 @@ export const resources = {
 				aboutUser: 'About user',
 				photos: 'Photos',
 				loading: 'Loading profile...',
+				loadError: 'Could not load profile',
 			},
 			messageMenu: {
 				pin: 'Pin',

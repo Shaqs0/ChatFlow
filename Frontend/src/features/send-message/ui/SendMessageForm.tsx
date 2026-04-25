@@ -8,10 +8,11 @@ import { editMessage } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
 
 type Props = {
+	chatId: string;
 	onUserInteraction?: () => void;
 };
 
-export function SendMessageForm({ onUserInteraction }: Props) {
+export function SendMessageForm({ chatId, onUserInteraction }: Props) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
 
@@ -34,7 +35,7 @@ export function SendMessageForm({ onUserInteraction }: Props) {
 			});
 			cancel();
 		} else {
-			send({ text });
+			send({ text, chatId });
 		}
 
 		setText('');

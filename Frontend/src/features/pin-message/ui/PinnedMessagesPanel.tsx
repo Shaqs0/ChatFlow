@@ -1,29 +1,22 @@
-import { useEffect, useState } from 'react';
-import { useUnit } from 'effector-react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { $pinnedMessages, pinnedMessagesRequested } from '../model/pinnedMessages';
+import { usePinnedMessagesQuery } from '../model/usePinnedMessagesQuery';
 import { ChevronDownIcon, CloseIcon, PinIcon } from '@/shared/ui/icons/ActionIcons';
 
 type Props = {
-  chatId: string;
+	chatId: string;
 };
 
 export function PinnedMessagesPanel({ chatId }: Props) {
 	const { t } = useTranslation();
-	const [pinned, requestPinned] = useUnit([$pinnedMessages, pinnedMessagesRequested]);
+	const { data: pinned } = usePinnedMessagesQuery(chatId);
 	const [open, setOpen] = useState(false);
 
-	useEffect(() => {
-		if (chatId) {
-			requestPinned({ chatId });
-		}
-	}, [chatId, requestPinned]);
-
-	const visibleCount = pinned.messages.length;
+	const visibleCount = pinned?.count ?? 0;
 	if (!visibleCount) return null;
 
-	const first = pinned.messages[0];
+	const first = pinned?.messages[0];
 
 	return (
 		<>
@@ -95,7 +88,7 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 
 							<div className="overflow-y-auto p-4" style={{ maxHeight: 'calc(80vh - 80px)' }}>
 								<div className="flex flex-col gap-2">
-									{pinned.messages.map((msg, index) => (
+									{(pinned?.messages ?? []).map((msg, index) => (
 										<div
 											key={msg.messageId}
 											className="group rounded-lg border border-gray-200 bg-white p-3.5 transition-all hover:border-blue-300 hover:bg-blue-50/30 dark:border-slate-600 dark:bg-slate-800/60 dark:hover:border-blue-500/40 dark:hover:bg-slate-800"

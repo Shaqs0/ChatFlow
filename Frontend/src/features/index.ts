@@ -38,7 +38,6 @@ export * from './openChat/ui/UserCardWithOpenChat';
 
 export * from './pin-message/api/fetchPinnedMessages';
 export * from './pin-message/api/pinMessage';
-export * from './pin-message/model/fetchPinnedMessagesFx';
 export * from './pin-message/model/pinMessageFx';
 export * from './pin-message/ui/PinnedMessagesPanel';
 

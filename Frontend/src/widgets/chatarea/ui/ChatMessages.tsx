@@ -42,7 +42,7 @@ export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction
 						: 'border-slate-200/70 bg-white/90 dark:border-slate-600/50 dark:bg-slate-900/90'
 				}`}
 			>
-				<SendMessageForm onUserInteraction={onUserInteraction} />
+				<SendMessageForm chatId={chatId} onUserInteraction={onUserInteraction} />
 			</div>
 		</>
 	);

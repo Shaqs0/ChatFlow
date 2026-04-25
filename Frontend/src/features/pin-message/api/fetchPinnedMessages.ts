@@ -11,6 +11,6 @@ export interface PinnedMessagesResponse {
 }
 
 export async function fetchPinnedMessages(chatId: string) {
-	const { data } = await api.get(`/chats/${chatId}/messages/pinned`);
-	return data.data as PinnedMessagesResponse;
+  const { data } = await api.get(`/chats/${chatId}/pinned`);
+  return data.data as PinnedMessagesResponse;
 }

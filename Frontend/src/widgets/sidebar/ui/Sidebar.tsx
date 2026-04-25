@@ -5,13 +5,15 @@ import { SearchToggle } from '../../../features/sidebar/ui/SearchToggle';
 import { SidebarMenu } from '../../../features/sidebar/ui/SidebarMenu';
 import { BurgerMenu, Logo } from '../../../shared/assets';
 import { useUnit } from 'effector-react';
-import { $chatsLoading } from '../../../entities/chat/model/store';
+import { useIsFetching } from '@tanstack/react-query';
+import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { LoadingIndicator } from '@/entities';
 import { useTranslation } from 'react-i18next';
 
 export function Sidebar() {
 	const { t } = useTranslation();
-	const [toggle, chatsLoading] = useUnit([sidebarToggled, $chatsLoading]);
+	const [toggle] = useUnit([sidebarToggled]);
+	const chatsLoading = useIsFetching({ queryKey: chatQueryKeys.list() }) > 0;
 
 	return (
 		<div className="relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden border-r border-slate-200/70 bg-gradient-to-b from-slate-50 via-[#E9EEF5] to-slate-100 dark:border-slate-700/50 dark:from-slate-900 dark:via-slate-900/95 dark:to-slate-950">

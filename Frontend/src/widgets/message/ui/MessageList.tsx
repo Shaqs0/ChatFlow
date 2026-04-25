@@ -12,7 +12,7 @@ type Props = {
 	onScroll: () => void;
 };
 
-export function MessageList({ messages, containerRef, endRef, onScroll }: Props) {
+export function MessageList({ messages, chatId, containerRef, endRef, onScroll }: Props) {
 	const groups = groupMessages(messages);
 
 	return (
@@ -32,7 +32,7 @@ export function MessageList({ messages, containerRef, endRef, onScroll }: Props)
 						</div>
 
 						{groupMsgs.map((msg) => (
-							<MessageItem key={msg.messageId} {...msg} />
+							<MessageItem key={msg.messageId} {...msg} chatId={chatId} />
 						))}
 					</div>
 				))}

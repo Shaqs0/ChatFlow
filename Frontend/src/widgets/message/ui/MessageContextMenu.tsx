@@ -8,6 +8,7 @@ import { useMenuPosition } from '../model/useMenuPosition';
 import { useSubmenu } from '../model/useSubmenu';
 
 type Props = {
+	chatId: string;
 	messageId: string;
 	onEdit: () => void;
 	onDelete: () => void;
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export function MessageContextMenu({
+	chatId,
 	messageId,
 	onEdit,
 	onDelete,
@@ -126,6 +128,7 @@ export function MessageContextMenu({
 									}}
 								>
 									<PinSubmenu
+										chatId={chatId}
 										messageId={messageId}
 										type={submenu.type}
 										onClose={onClose}

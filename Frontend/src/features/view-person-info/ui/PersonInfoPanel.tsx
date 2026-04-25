@@ -1,32 +1,23 @@
-import { useEffect } from 'react';
 import { useUnit } from 'effector-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { usePerson } from '../../../entities/person/model/usePerson';
+import { useOtherPersonData } from '@/entities/person/model/useOtherPersonData';
 import { closePersonInfo, $openedPersonId } from '../model/view-person-store';
-import { fetchPersonProfileFx, fetchPersonImagesFx } from '@/entities/person/api/personApi';
-import { $personProfiles, $personImages } from '@/entities/person/model/store';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 
 export function PersonInfoPanel() {
 	const { t } = useTranslation();
 	const [personId, close] = useUnit([$openedPersonId, closePersonInfo]);
-	const person = usePerson(personId);
-	const [personProfiles, personImagesMap] = useUnit([$personProfiles, $personImages]);
-	const profile = personId ? personProfiles[personId] : undefined;
-	const photos = personId ? personImagesMap[personId] : undefined;
+	const { fullQuery, imagesQuery } = useOtherPersonData(personId);
 
-	useEffect(() => {
-		if (!personId) return;
-		if (!profile) fetchPersonProfileFx(personId);
-		if (!photos) fetchPersonImagesFx(personId);
-	}, [personId, profile, photos]);
+	const profile = fullQuery.data;
+	const photos = imagesQuery.data;
+	const isInitialLoading = Boolean(personId) && !profile && fullQuery.isPending && !fullQuery.isError;
 
-	const displayName = formatPersonName(profile ?? person, '');
+	const displayName = formatPersonName(profile, '');
 	const avatarUrl =
 		profile?.images?.[0]?.url ??
 		photos?.[0]?.url ??
-		person?.image?.url ??
 		(displayName
 			? `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=E9EEF5&color=1D4ED8`
 			: undefined);
@@ -64,7 +55,11 @@ export function PersonInfoPanel() {
 							</button>
 						</div>
 
-						{person || profile ? (
+						{isInitialLoading ? (
+							<div className="p-5 text-slate-500">{t('personInfo.loading')}</div>
+						) : fullQuery.isError ? (
+							<div className="p-5 text-rose-600">{t('personInfo.loadError')}</div>
+						) : profile ? (
 							<div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
 								<div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
 									<div className="flex flex-col items-center gap-3">
