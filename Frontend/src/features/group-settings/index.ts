@@ -1,1 +1,2 @@
-export { GroupSettingsPanel, type GroupSettingsPanelProps } from './ui/GroupSettingsPanel';
+export { GroupSettingsPanel } from './ui/GroupSettingsPanel';
+export type { GroupSettingsPanelProps } from './model/types';

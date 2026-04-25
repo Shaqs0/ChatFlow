@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'react-toastify';
@@ -30,7 +30,7 @@ export function CreateGroupForm() {
 		setValue,
 		formState: { errors, isSubmitting },
 	} = useForm<CreateGroupFormValues>({
-		resolver: zodResolver(createGroupFormSchema),
+		resolver: standardSchemaResolver(createGroupFormSchema),
 		defaultValues: {
 			title: '',
 			chatType: 'Pri',
