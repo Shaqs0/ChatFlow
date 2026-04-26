@@ -385,6 +385,31 @@ public class MessageService: IMessageService
         };
     }
 
+    public async Task<BaseResponse<string, UnReadMessageResult>> GetUnReadMessageAsync(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, UnReadMessageResult>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+        var chat = await _messageRepository.GetChatAsync(chatId);
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, UnReadMessageResult>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
+            return CreateErrorResponse<string, UnReadMessageResult>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        var result = await _messageRepository.GetUnReadMessageViewAsync(chatId, dataToken.PersonId);
+        _logger.LogError(result.ToString());
+        
+        return new BaseResponse<string, UnReadMessageResult>
+        {
+            Message = "Кол-во непрочитанных сообщений",
+            Type = ResponseType.Ok,
+            Status = 200,
+            Successfully = true,
+            Data = new UnReadMessageResult{ Count = result}
+        };
+    }
+
     private async Task<BaseResponse<string, SendMessage>> ProcessMessageAsync(string accessToken, string chatId, Message message, 
         CancellationToken cancellationToken, string? replyMessageId = null)
     {
@@ -399,7 +424,7 @@ public class MessageService: IMessageService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, SendMessage>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate))
+        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group))
         {
             var personRole = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
             if (personRole is null || personRole.Role == Roles.User)
@@ -440,6 +465,13 @@ public class MessageService: IMessageService
             chat.HiddenForUsers.Clear();
             _ = _chatRepository.UpdateChatDataAsync(chat.ChatId, chat);
         }
+        
+        ReadMessage readMessage = new ReadMessage
+        {
+            PersonId = dataToken.PersonId,
+            TimeStamp = DateTime.UtcNow
+        };
+        messageData.Views.Add(readMessage);
 
         _ = _manager.SendMessageToUserAsync(messageData, chat.Persons);
         MetricsRegistry.MessagesSentCounter.Inc();

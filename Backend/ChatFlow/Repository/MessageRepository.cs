@@ -278,4 +278,19 @@ public class MessageRepository: IMessageRepository
 
         return message?.Views?.Count ?? 0;
     }
+
+    public async Task<int> GetUnReadMessageViewAsync(string chatId, string personId)
+    {
+        var filter = Builders<MessageData>.Filter.And(
+            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+            Builders<MessageData>.Filter.Not(
+                Builders<MessageData>.Filter.ElemMatch(
+                    m => m.Views,
+                    v => v.PersonId == personId
+                )
+            )
+        );
+
+        return (int)await _messageCollections.CountDocumentsAsync(filter);
+    }
 }

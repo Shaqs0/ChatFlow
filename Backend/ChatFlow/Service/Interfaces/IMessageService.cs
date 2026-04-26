@@ -114,6 +114,14 @@ public interface IMessageService
     /// <param name="messageId">Идентификатор сообщения</param>
     /// <returns></returns>
     public Task<BaseResponse<string, CountReadMessage>> GetTheCountReadMessage(string accessToken, string chatId, string messageId);
+    
+    /// <summary>
+    /// Выдает кол-во непрочитанных сообщений
+    /// </summary>
+    /// <param name="accessToken">Токен пользователя</param>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    public Task<BaseResponse<string, UnReadMessageResult>> GetUnReadMessageAsync(string accessToken, string chatId);
 
     /// <summary>
     /// Проверяет подпись и расшифровывает сообщение

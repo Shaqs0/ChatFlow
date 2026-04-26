@@ -366,4 +366,26 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
 
         return Ok(response);
     }
+
+
+    /// <summary>
+    /// Выдает кол-во непрочитанных сообщений
+    /// </summary>
+    /// <param name="chatId"></param>
+    /// <returns></returns>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpGet("{chatId}/messages/unread")]
+    public async Task<IActionResult> GetUnReadMessageAsync([Required] [FromRoute] string chatId)
+    {
+        logger.LogInformation("Начало обработки запроса: (выдача кол-ва непросмотренных сообщений)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        var response = await service.GetUnReadMessageAsync(token, chatId);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
 }

@@ -51,7 +51,7 @@ public class MessageData: ICloneable
     public required MessageStatus MessageType { get; set; } = MessageStatus.Send;
     
     /// <summary>
-    /// Дава и время создания
+    /// Дата и время создания
     /// </summary>
     public required DateTime Created { get; set; }
     

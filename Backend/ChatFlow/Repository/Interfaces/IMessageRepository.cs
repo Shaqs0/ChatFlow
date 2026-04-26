@@ -104,4 +104,12 @@ public interface  IMessageRepository
     /// <param name="messageId">Идентификатор сообщения</param>
     /// <returns></returns>
     public Task<int> GetCountMessageView(string chatId, string messageId);
+    
+    /// <summary>
+    /// Возвращает кол-во непрочитанных сообщений
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task<int> GetUnReadMessageViewAsync(string chatId, string personId);
 }
