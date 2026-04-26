@@ -1,13 +1,15 @@
 import { createEffect } from 'effector';
-import { chatsRefreshed } from '../../../entities/chat/model/store';
-import { createChat, getChats } from '@/entities';
+import { fetchChatsList } from '@/entities/chat/api/chatsListApi';
+import { isGroupChatListItem, type PrivateChatListItem } from '@/entities/chat/model/chatList.types';
+import { createChat } from '@/entities';
+import { chatsRefreshed } from '@/entities/chat/model/store';
 import { router } from '@/app/providers/router.instance';
 
 export const openChatFx = createEffect<{ personId: string }, void>(async ({ personId }) => {
-	const chatsResponse = await getChats();
-	const privateChats = chatsResponse?.data?.privateChats ?? [];
+	const allChats = await fetchChatsList();
+	const privateChats = allChats.filter((c): c is PrivateChatListItem => !isGroupChatListItem(c));
 
-	let chat = privateChats.find((c: any) => c.targetPersonId === personId);
+	let chat: PrivateChatListItem | undefined = privateChats.find((c) => c.targetPersonId === personId);
 
 	if (!chat) {
 		const created = await createChat({ participantId: personId });
@@ -17,4 +19,4 @@ export const openChatFx = createEffect<{ personId: string }, void>(async ({ pers
 	}
 
 	router.navigate({ to: '/', search: { chatId: chat.chatId } });
-}); 
+});

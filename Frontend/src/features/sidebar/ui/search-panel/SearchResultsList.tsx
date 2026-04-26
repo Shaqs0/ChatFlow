@@ -1,8 +1,9 @@
-import { ChannelCard, GroupCard } from '@/entities';
+import { ChannelCard } from '@/entities';
 import type { SearchResults } from '@/features/search/model/search';
 import { UserCardWithOpenChat } from '@/features/openChat/ui/UserCardWithOpenChat';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import type { SearchFilter } from '../../model/searchPanel';
+import { GroupSearchResultItem } from './GroupSearchResultItem';
 
 type SearchResultsListProps = {
 	activeFilter: SearchFilter;
@@ -37,10 +38,11 @@ export function SearchResultsList({
 
 		case 'group':
 			return results.group.map((group) => (
-				<GroupCard
+				<GroupSearchResultItem
 					key={group.groupId}
-					title={group.title ?? defaultGroupTitle}
-					membersCount={group.membersCount ?? 0}
+					group={group}
+					defaultTitle={defaultGroupTitle}
+					onAfterAction={onUserSelected}
 				/>
 			));
 

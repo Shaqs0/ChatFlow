@@ -1,5 +1,6 @@
 import { api } from '@/shared/api/baseQuery';
 import type { Profile } from '@/features/auth/types/profile.types';
+import type { PersonSummary } from '@/entities/person/types/person.types';
 
 type ApiResponse<T> = {
 	message: string;
@@ -35,8 +36,15 @@ export type UserImage = {
 
 export type ProfileUpdatePayload = Pick<Profile, 'name' | 'surname' | 'tag' | 'description'>;
 
+/** GET /v1/profiles — полный профиль текущего пользователя */
 export async function getMyProfile(): Promise<Profile> {
 	const { data } = await api.get<ApiResponse<Profile>>('/profiles');
+	return data.data;
+}
+
+/** GET /v1/profiles/me/summary — краткая карточка (имя, фамилия, аватар) */
+export async function getMyProfileSummary(): Promise<PersonSummary> {
+	const { data } = await api.get<ApiResponse<PersonSummary>>('/profiles/me/summary');
 	return data.data;
 }
 
@@ -44,19 +52,10 @@ export async function updateMyProfile(payload: ProfileUpdatePayload): Promise<vo
 	await api.put('/profiles', payload);
 }
 
+/** GET /v1/profiles/me/images — все фото пользователя */
 export async function getMyImages(): Promise<UserImage[]> {
-	const { data } = await api.get<ApiResponse<UserImage[]>>('/users/me/images');
+	const { data } = await api.get<ApiResponse<UserImage[]>>('/profiles/me/images');
 	return data.data ?? [];
-}
-
-export async function getMyImagesCount(): Promise<number> {
-	const { data } = await api.get<ApiResponse<{ count: number }>>('/users/me/images/count');
-	return data.data?.count ?? 0;
-}
-
-export async function getMyPrimaryImage(): Promise<UserImage | null> {
-	const { data } = await api.get<ApiResponse<UserImage>>('/users/me/images/primary');
-	return data.data ?? null;
 }
 
 export async function uploadMyAvatar(file: File, top = 0, left = 0): Promise<void> {

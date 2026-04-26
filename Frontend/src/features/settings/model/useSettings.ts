@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { $auth } from '@/features/auth/model/auth';
+import type { Profile } from '@/features/auth/types/profile.types';
+import type { PersonSummary } from '@/entities/person/types/person.types';
+import { personQueryKeys } from '@/entities/person/api/personQueryKeys';
 import {
 	deleteMyImage,
 	deleteOtherSessions,
 	deleteSession,
 	getMyImages,
-	getMyImagesCount,
-	getMyPrimaryImage,
 	getMyProfile,
+	getMyProfileSummary,
 	getSessions,
 	setPrimaryImage,
 	updateMyProfile,
@@ -14,69 +17,100 @@ import {
 	type ProfileUpdatePayload,
 } from '../api/settingsApi';
 
-const profileKey = ['settings', 'profile'];
-const imagesKey = ['settings', 'images'];
-const imageCountKey = ['settings', 'imagesCount'];
-const primaryImageKey = ['settings', 'primaryImage'];
-const sessionsKey = ['settings', 'sessions'];
+export const profileQueryKey = ['me', 'profile'] as const;
+export const profileSummaryQueryKey = ['me', 'profileSummary'] as const;
+export const imagesQueryKey = ['me', 'images'] as const;
+export const sessionsQueryKey = ['me', 'sessions'] as const;
 
-export function useSettingsData() {
+const profileStaleMs = 60_000;
+
+export function useProfileData() {
 	const profileQuery = useQuery({
-		queryKey: profileKey,
+		queryKey: profileQueryKey,
 		queryFn: getMyProfile,
+		staleTime: profileStaleMs,
+	});
+
+	const summaryQuery = useQuery({
+		queryKey: profileSummaryQueryKey,
+		queryFn: getMyProfileSummary,
+		staleTime: profileStaleMs,
 	});
 
 	const imagesQuery = useQuery({
-		queryKey: imagesKey,
+		queryKey: imagesQueryKey,
 		queryFn: getMyImages,
-	});
-
-	const imageCountQuery = useQuery({
-		queryKey: imageCountKey,
-		queryFn: getMyImagesCount,
-	});
-
-	const primaryImageQuery = useQuery({
-		queryKey: primaryImageKey,
-		queryFn: getMyPrimaryImage,
-	});
-
-	const sessionsQuery = useQuery({
-		queryKey: sessionsKey,
-		queryFn: getSessions,
+		staleTime: profileStaleMs,
 	});
 
 	return {
 		profileQuery,
+		summaryQuery,
 		imagesQuery,
-		imageCountQuery,
-		primaryImageQuery,
-		sessionsQuery,
 	};
+}
+
+export function useSessionsData() {
+	const sessionsQuery = useQuery({
+		queryKey: sessionsQueryKey,
+		queryFn: getSessions,
+		staleTime: profileStaleMs,
+	});
+
+	return { sessionsQuery };
 }
 
 export function useSettingsMutations() {
 	const queryClient = useQueryClient();
 
+	const invalidateMyPersonProfileQueries = async () => {
+		const me = $auth.getState()?.personId;
+		if (me) {
+			await queryClient.invalidateQueries({ queryKey: personQueryKeys.byPersonId(me) });
+		}
+	};
+
 	const invalidateProfile = async () => {
-		await queryClient.invalidateQueries({ queryKey: profileKey });
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: profileQueryKey }),
+			queryClient.invalidateQueries({ queryKey: profileSummaryQueryKey }),
+			invalidateMyPersonProfileQueries(),
+		]);
 	};
 
 	const invalidateImages = async () => {
 		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: imagesKey }),
-			queryClient.invalidateQueries({ queryKey: imageCountKey }),
-			queryClient.invalidateQueries({ queryKey: primaryImageKey }),
+			queryClient.invalidateQueries({ queryKey: imagesQueryKey }),
+			invalidateProfile(),
 		]);
 	};
 
 	const invalidateSessions = async () => {
-		await queryClient.invalidateQueries({ queryKey: sessionsKey });
+		await queryClient.invalidateQueries({ queryKey: sessionsQueryKey });
 	};
 
 	const updateProfileMutation = useMutation({
 		mutationFn: (payload: ProfileUpdatePayload) => updateMyProfile(payload),
-		onSuccess: invalidateProfile,
+		onSuccess: async (_, variables) => {
+			const me = $auth.getState()?.personId;
+			queryClient.setQueryData<Profile>(profileQueryKey, (prev) =>
+				prev ? { ...prev, ...variables } : prev
+			);
+			queryClient.setQueryData<PersonSummary>(profileSummaryQueryKey, (prev) =>
+				prev
+					? { ...prev, name: variables.name, surname: variables.surname, image: prev.image }
+					: { name: variables.name, surname: variables.surname, image: undefined }
+			);
+			if (me) {
+				queryClient.setQueryData<PersonSummary>(personQueryKeys.summary(me), (prev) => {
+					if (prev) {
+						return { ...prev, name: variables.name, surname: variables.surname, image: prev.image };
+					}
+					return { name: variables.name, surname: variables.surname, image: undefined };
+				});
+			}
+			await invalidateProfile();
+		},
 	});
 
 	const uploadAvatarMutation = useMutation({
@@ -113,4 +147,3 @@ export function useSettingsMutations() {
 		deleteSessionMutation,
 	};
 }
-

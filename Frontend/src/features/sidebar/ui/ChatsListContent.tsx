@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedChatItem } from './AnimatedChatItem';
-import type { Chat } from '@/entities';
+import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 
 interface ChatsListContentProps {
-	chats: Chat[];
+	chats: ChatListItem[];
 	onContextMenu: (e: React.MouseEvent, chatId: string) => void;
 }
 

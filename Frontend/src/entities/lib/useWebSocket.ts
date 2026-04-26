@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useUnit } from 'effector-react';
+import { $auth } from '@/features/auth/model/auth';
 import { $ws, connectWs, disconnectWs } from './ws';
 
 interface UseWebSocketReturn {
@@ -9,6 +10,7 @@ interface UseWebSocketReturn {
 }
 
 export function useWebSocket(): UseWebSocketReturn {
+	const auth = useUnit($auth);
 	const ws = useUnit($ws);
 	const connect = useUnit(connectWs);
 	const disconnect = useUnit(disconnectWs);
@@ -16,12 +18,17 @@ export function useWebSocket(): UseWebSocketReturn {
 	const isConnected = ws?.readyState === WebSocket.OPEN;
 
 	useEffect(() => {
+		if (!auth?.personId) {
+			disconnect();
+			return;
+		}
+
 		connect();
 
 		return () => {
 			disconnect();
 		};
-	}, [connect, disconnect]);
+	}, [auth?.personId, connect, disconnect]);
 
 	return {
 		isConnected: !!isConnected,

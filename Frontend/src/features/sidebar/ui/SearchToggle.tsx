@@ -8,7 +8,7 @@ export function SearchToggle() {
 	return (
 		<button
 			type="button"
-			className="size-[20px] cursor-pointer bg-transparent p-0"
+			className="size-[20px] cursor-pointer bg-transparent p-0 text-slate-700 dark:text-slate-200"
 			onClick={toggle}
 		>
 			{isOpen ? <CloseIcon className="size-[20px]" /> : <SearchIcon className="h-[20px] w-[25px]" />}

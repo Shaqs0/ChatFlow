@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import { $auth } from '@/features/auth/model/auth';
 import { startEditing } from '@/features/edit-message/model/editing';
 import { deleteMessageFx } from '@/features/delete-message/model/deleteMessageFx';
-import { $chatInfo } from '@/features/chat/model/chatInfo';
 import { MessageBubble } from '@/entities/message/ui/MessageBubble';
 import { MessageContextMenu } from './MessageContextMenu';
 import type { Message } from '@/entities/message/types/message.types';
@@ -12,6 +11,7 @@ import type { Message } from '@/entities/message/types/message.types';
 type Props = Message & { chatId: string };
 
 export function MessageItem({
+	chatId,
 	messageId,
 	text,
 	created,
@@ -23,8 +23,6 @@ export function MessageItem({
 }: Props) {
 	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
-	const chatInfo = useUnit($chatInfo);
-	const chatId = chatInfo?.chatId;
 
 	const isMine = pending || auth?.personId === senderId;
 
@@ -84,6 +82,7 @@ export function MessageItem({
 
 			{createPortal(
 				<MessageContextMenu
+					chatId={chatId}
 					messageId={messageId}
 					onEdit={handleEdit}
 					onDelete={handleDelete}

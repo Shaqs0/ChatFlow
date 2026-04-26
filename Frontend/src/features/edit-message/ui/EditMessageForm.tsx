@@ -34,18 +34,18 @@ export function EditMessageForm({
 				type="text"
 				value={text}
 				onChange={(e) => setText(e.target.value)}
-				className="flex-1 rounded-xl border px-3 py-2 focus:ring-2 focus:ring-blue-400 focus:outline-none"
+				className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-900 focus:ring-2 focus:ring-blue-400 focus:outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-blue-500/50"
 			/>
 			<button
 				type="submit"
-				className="rounded-xl bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
+				className="rounded-xl bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500"
 			>
 				{t('common.save')}
 			</button>
 			<button
 				type="button"
 				onClick={onCancel}
-				className="rounded-xl border px-4 py-2 text-gray-600 hover:bg-gray-100"
+				className="rounded-xl border border-slate-200 px-4 py-2 text-gray-600 hover:bg-gray-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
 			>
 				{t('common.cancel')}
 			</button>

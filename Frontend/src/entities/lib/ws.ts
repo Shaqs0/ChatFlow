@@ -1,4 +1,5 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
+import { API_CONFIG } from '@/entities/config/constants';
 import { addMessage, $messages } from '../../entities/message/model/store';
 import { chatsRefreshed } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
@@ -12,66 +13,127 @@ export const setWs = createEvent<WebSocket | null>();
 
 export const $ws = createStore<WebSocket | null>(null).on(setWs, (_, ws) => ws);
 
+
+type RawWsMessage = {
+	type?: string;
+	Type?: string;
+	data?: unknown;
+	Payload?: unknown;
+};
+
+function wsMessageType(raw: RawWsMessage): string {
+	const t = raw.type ?? raw.Type;
+	return typeof t === 'string' ? t : '';
+}
+
+function wsPayloadObject(raw: RawWsMessage): Record<string, unknown> {
+	const p = raw.data ?? raw.Payload;
+	if (p !== null && typeof p === 'object' && !Array.isArray(p)) {
+		return p as Record<string, unknown>;
+	}
+	return {};
+}
+
+function pickStr(obj: Record<string, unknown>, keys: string[]): string | undefined {
+	for (const k of keys) {
+		const v = obj[k];
+		if (typeof v === 'string' && v.length > 0) return v;
+	}
+	return undefined;
+}
+
+function pickCreatedUpdated(payload: Record<string, unknown>): { created: string; updated: string } {
+	const c = payload.created ?? payload.Created;
+	const u = payload.updated ?? payload.Updated ?? c;
+	const created =
+		typeof c === 'string'
+			? c
+			: c instanceof Date
+				? c.toISOString()
+				: new Date().toISOString();
+	const updated =
+		typeof u === 'string' ? u : u instanceof Date ? u.toISOString() : created;
+	return { created, updated };
+}
+
 export const connectWsFx = createEffect(() =>
 	new Promise<WebSocket>((resolve, reject) => {
-		const ws = new WebSocket('wss://api.chatflowonline.ru/ws');
+		const ws = new WebSocket(API_CONFIG.WS_URL);
 
 		ws.onopen = () => resolve(ws);
 		ws.onerror = (err) => reject(err);
 
 		ws.onmessage = (event) => {
 			try {
-				const data = JSON.parse(event.data);
+				const raw = JSON.parse(event.data) as RawWsMessage;
+				const msgType = wsMessageType(raw);
 
-				switch (data.Type) {
+				switch (msgType) {
 				case 'message': {
-					const currentMessages = $messages.getState();
+					const payload = wsPayloadObject(raw);
+					const text = pickStr(payload, ['text', 'Text']) ?? '';
+					const senderId =
+						pickStr(payload, ['senderId', 'SenderId', 'ownerId', 'OwnerId']) ?? '';
+					const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
+					if (!serverMessageId) break;
+
 					const tempMessageId =
-						data.Payload.tempId ||
-						findTempMessageByContent(
-							currentMessages,
-							data.Payload.Text,
-							data.Payload.OwnerId
-						);
-					const serverMessageId = data.Payload.MessageId;
+						pickStr(payload, ['tempId', 'TempId']) ||
+						findTempMessageByContent($messages.getState(), text, senderId);
+
+					const { created, updated } = pickCreatedUpdated(payload);
+					const chatId = pickStr(payload, ['chatId', 'ChatId']);
+					if (!chatId) break;
 
 					if (tempMessageId && tempMessageId !== serverMessageId) {
 						reconcileTempMessageWithServer({
 							tempMessageId,
 							serverMessageId,
-							senderId: data.Payload.OwnerId,
-							text: data.Payload.Text,
-							created: data.Payload.Created,
-							updated: data.Payload.Created,
+							senderId,
+							text,
+							created,
+							updated,
 							messageType: 'Send',
 							editing: $editingMessage.getState(),
 						});
 					} else if (!tempMessageId) {
 						addMessage({
 							messageId: serverMessageId,
-							chatId: data.Payload.ChatId,
-							text: data.Payload.Text,
-							created: data.Payload.Created,
-							updated: data.Payload.Created,
-							senderId: data.Payload.OwnerId,
+							chatId,
+							text,
+							created,
+							updated,
+							senderId,
 							messageType: 'Receive',
 							pending: false,
 							error: false,
 						});
+						chatsRefreshed();
 					}
 					break;
 				}
 				case 'new-chat':
 					chatsRefreshed();
 					break;
+				case 'delete-chat':
+				case 'delete-history-chat':
+					chatsRefreshed();
+					break;
 				case 'migration-chat': {
-					const currentChatId = getChatIdFromSearch(router.state.location.search);
-					if (currentChatId === data.OldChatId) {
-						router.navigate({ to: '/', search: { chatId: data.NewChatId } });
+					const d = wsPayloadObject(raw);
+					const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
+					const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
+					if (oldChatId && newChatId) {
+						const currentChatId = getChatIdFromSearch(router.state.location.search);
+						if (currentChatId === oldChatId) {
+							router.navigate({ to: '/', search: { chatId: newChatId } });
+						}
 					}
 					chatsRefreshed();
 					break;
 				}
+				default:
+					break;
 				}
 			} catch (e) {
 				console.error('[WS] parse error', e);

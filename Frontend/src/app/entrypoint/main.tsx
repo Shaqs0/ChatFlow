@@ -2,25 +2,24 @@ import { attachLogger } from 'effector-logger';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ToastContainer } from 'react-toastify';
+import { RootProvider } from '../providers/RootProvider';
 import 'react-toastify/dist/ReactToastify.css';
 import 'react-phone-number-input/style.css';
 import { routeTree } from '../../routeTree.gen';
 import '../styles/index.css';
 import '@/shared/config/i18n/i18n';
+import '@/features/theme/model/theme';
+import { ThemedToastContainer } from './ThemedToastContainer';
 import { configureApiAuthHandlers } from '@/shared/api/baseQuery';
 import { $auth, clearAuthData } from '@/features/auth/model/auth';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
-
-
+import '@/features/pin-message/model/invalidatePinnedCache';
 const router = createRouter({
 	routeTree,
 	notFoundMode: 'root',
 	defaultNotFoundComponent: () => <NotFoundPage />,
 });
-const queryClient = new QueryClient();
 const shouldAttachEffectorLogger =
 	import.meta.env.DEV && import.meta.env.VITE_ENABLE_EFFECTOR_LOGGER === 'true';
 
@@ -48,10 +47,10 @@ async function initApp() {
 		const root = ReactDOM.createRoot(rootElement);
 		root.render(
 			<StrictMode>
-				<QueryClientProvider client={queryClient}>
+				<RootProvider>
 					<RouterProvider router={router} />
-					<ToastContainer position="bottom-right" autoClose={2500} newestOnTop />
-				</QueryClientProvider>
+					<ThemedToastContainer />
+				</RootProvider>
 			</StrictMode>,
 		);
 	}

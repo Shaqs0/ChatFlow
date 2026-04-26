@@ -1,24 +1,20 @@
-import { useUnit } from 'effector-react';
-import { $chats, chatsRefreshed, $chatsLoading } from '../../../entities/chat/model/store';
 import { useEffect, useState } from 'react';
 import { ChatContextMenu } from '../../chat/ui/ChatContextMenu';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedChatsList } from './AnimatedChatsList';
 import { EmptyChatsState } from './EmptyChatsState';
 import { ChatSkeletonList } from '@/entities';
+import { useChatsList } from '@/entities/chat/model/useChatsList';
 
 export function ChatsList() {
-	const [chats, loading] = useUnit([$chats, $chatsLoading]);
+	const { data: chats = [], isFetching } = useChatsList();
+	const loading = isFetching;
 	const [contextMenu, setContextMenu] = useState<{
 		chatId: string;
 		position: { x: number; y: number };
 	} | null>(null);
 
 	const [showContent, setShowContent] = useState(false);
-
-	useEffect(() => {
-		chatsRefreshed();
-	}, []);
 
 	useEffect(() => {
 		if (!loading && chats.length > 0) {

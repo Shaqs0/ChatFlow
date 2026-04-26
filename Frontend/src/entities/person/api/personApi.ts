@@ -1,18 +1,26 @@
-import { createEffect } from 'effector';
-import { api } from '../../../shared/api/baseQuery';
-import type { PersonSummary, PersonProfile, PersonImage } from '../types/person.types';
+import { api } from '@/shared/api/baseQuery';
+import type { PersonImage, PersonProfile, PersonSummary } from '../types/person.types';
 
-export const fetchPersonSummaryFx = createEffect<string, PersonSummary>(async (personId) => {
-	const { data } = await api.get(`/profiles/${personId}/summary`);
+type ApiResponse<T> = {
+	message: string;
+	successfully: boolean;
+	status: number;
+	type: string;
+	errors?: string;
+	data: T;
+};
+
+export async function getPersonSummary(personId: string): Promise<PersonSummary> {
+	const { data } = await api.get<ApiResponse<PersonSummary>>(`/profiles/${personId}/summary`);
 	return data.data;
-});
+}
 
-export const fetchPersonProfileFx = createEffect<string, PersonProfile>(async (personId) => {
-	const { data } = await api.get(`/profiles/${personId}`);
+export async function getPersonProfile(personId: string): Promise<PersonProfile> {
+	const { data } = await api.get<ApiResponse<PersonProfile>>(`/profiles/${personId}`);
 	return data.data;
-});
+}
 
-export const fetchPersonImagesFx = createEffect<string, PersonImage[]>(async (personId) => {
-	const { data } = await api.get(`/profiles/${personId}/images`);
+export async function getPersonImages(personId: string): Promise<PersonImage[]> {
+	const { data } = await api.get<ApiResponse<PersonImage[]>>(`/profiles/${personId}/images`);
 	return data.data ?? [];
-});
+}

@@ -1,8 +1,11 @@
 import { memo, useCallback } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import type { ChatInfo } from '@/features/chat/types/chat.types';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useTranslation } from 'react-i18next';
+import { ROUTES } from '@/shared/config/routes';
+import { ChevronLeftIcon } from '@/shared/ui/icons/ActionIcons';
 
 interface ChatHeaderProps {
 	chatInfo: ChatInfo;
@@ -20,6 +23,10 @@ function getInitials(title: string): string {
 export const ChatHeader = memo<ChatHeaderProps>(
 	({ chatInfo, onPersonClick, onOpenGroupSettings }) => {
 		const { t } = useTranslation();
+		const navigate = useNavigate();
+		const handleBackToList = useCallback(() => {
+			navigate({ to: ROUTES.chats, search: {} });
+		}, [navigate]);
 
 		const privatePersonId = chatInfo.type === 'private' ? chatInfo.personId : null;
 		const person = usePerson(privatePersonId);
@@ -33,9 +40,17 @@ export const ChatHeader = memo<ChatHeaderProps>(
 		if (chatInfo.type === 'group') {
 			const displayTitle = chatInfo.title;
 			return (
-				<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/90 p-3.5 pl-3 backdrop-blur-md shadow-[inset_3px_0_0_0_#3390ec]">
-					<div className="flex items-center justify-between gap-3">
-						<div className="flex min-w-0 flex-1 items-center gap-3">
+				<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/90 p-2 pl-2 shadow-[inset_3px_0_0_0_#3390ec] backdrop-blur-md dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-3.5 sm:pl-3">
+					<div className="flex items-center justify-between gap-1 sm:gap-3">
+						<div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+							<button
+								type="button"
+								onClick={handleBackToList}
+								className="-ml-0.5 shrink-0 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
+								aria-label={t('chat.backToList')}
+							>
+								<ChevronLeftIcon className="h-6 w-6" />
+							</button>
 							{chatInfo.imageUrl ? (
 								<img
 									src={chatInfo.imageUrl}
@@ -48,17 +63,17 @@ export const ChatHeader = memo<ChatHeaderProps>(
 								</div>
 							)}
 							<div className="min-w-0">
-								<h2 className="truncate text-[17px] font-bold leading-tight tracking-tight text-slate-900">
+								<h2 className="truncate text-[17px] font-bold leading-tight tracking-tight text-slate-900 dark:text-slate-100">
 									{displayTitle}
 								</h2>
-								<p className="truncate text-[13px] text-[#707579]">{t('groupChat.headerSubtitle')}</p>
+								<p className="truncate text-[13px] text-[#707579] dark:text-slate-400">{t('groupChat.headerSubtitle')}</p>
 							</div>
 						</div>
 						{onOpenGroupSettings && (
 							<button
 								type="button"
 								onClick={onOpenGroupSettings}
-								className="shrink-0 rounded-full px-3 py-1.5 text-[15px] font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10 active:scale-[0.98]"
+								className="shrink-0 rounded-full px-2 py-1.5 text-xs font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10 active:scale-[0.98] sm:px-3 sm:text-[15px]"
 							>
 								{t('groupSettings.manageButton')}
 							</button>
@@ -71,8 +86,19 @@ export const ChatHeader = memo<ChatHeaderProps>(
 		const displayTitle = formatPersonName(person, chatInfo.title);
 
 		return (
-			<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-4 backdrop-blur-sm">
-				<div className="flex cursor-pointer items-center gap-2" onClick={handlePrivateHeaderClick}>
+			<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-2 backdrop-blur-sm dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-4">
+				<div className="flex cursor-pointer items-center gap-1.5 sm:gap-2" onClick={handlePrivateHeaderClick}>
+					<button
+						type="button"
+						onClick={(e) => {
+							e.stopPropagation();
+							handleBackToList();
+						}}
+						className="shrink-0 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
+						aria-label={t('chat.backToList')}
+					>
+						<ChevronLeftIcon className="h-6 w-6" />
+					</button>
 					{chatInfo.imageUrl ? (
 						<img src={chatInfo.imageUrl} alt={displayTitle} className="h-10 w-10 rounded-full object-cover" />
 					) : (
@@ -80,7 +106,7 @@ export const ChatHeader = memo<ChatHeaderProps>(
 							{getInitials(displayTitle)}
 						</div>
 					)}
-					<h2 className="text-lg font-semibold">{displayTitle}</h2>
+					<h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{displayTitle}</h2>
 				</div>
 			</div>
 		);

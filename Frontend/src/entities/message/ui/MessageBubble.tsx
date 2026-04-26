@@ -18,16 +18,22 @@ export const MessageBubble = forwardRef<HTMLDivElement, Props>(
 				onClick={onClick}
 				className={`mb-1 flex max-w-[70%] cursor-pointer flex-col px-3 py-2 text-sm transition-all
           ${isMine
-						? 'ml-auto rounded-l-lg rounded-tr-lg bg-blue-500 text-white'
-						: 'mr-auto rounded-tl-lg rounded-r-lg bg-gray-200 text-gray-900'}
+						? 'ml-auto rounded-l-lg rounded-tr-lg bg-blue-500 text-white dark:bg-blue-600'
+						: 'mr-auto rounded-tl-lg rounded-r-lg bg-gray-200 text-gray-900 dark:bg-slate-700 dark:text-slate-100'}
           ${pending ? 'italic opacity-70' : ''}
-          ${error ? 'border border-red-500' : ''}`}
+          ${error ? 'border border-red-500 dark:border-red-400' : ''}`}
 			>
 				<span>{text}</span>
-				<span className={`mt-1 self-end text-[10px] ${isMine ? 'text-white' : 'text-gray-600'}`}>
+				<span
+					className={`mt-1 self-end text-[10px] ${isMine ? 'text-white/90' : 'text-gray-600 dark:text-slate-400'}`}
+				>
 					{formatTime(created)}
 					{(messageType === 'Updated' || (updated && updated !== created)) && (
-						<span className="ml-1 text-[10px] text-gray-200 italic">({t('message.edited')})</span>
+						<span
+							className={`ml-1 text-[10px] italic ${isMine ? 'text-white/70' : 'text-gray-500 dark:text-slate-500'}`}
+						>
+							({t('message.edited')})
+						</span>
 					)}
 				</span>
 			</div>

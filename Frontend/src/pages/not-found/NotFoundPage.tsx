@@ -3,14 +3,14 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/Button/Button';
-import { Logo } from '@/shared/assets';
+import { BrandedLogo } from '@/shared/ui/BrandedLogo/BrandedLogo';
 
 export function NotFoundPage() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 
 	return (
-		<div className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-slate-50 via-[#e9eef5] to-slate-200">
+		<div className="relative flex min-h-[100dvh] w-full max-w-full flex-col overflow-x-hidden overflow-y-auto bg-gradient-to-br from-slate-50 via-[#e9eef5] to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
 			<div
 				className="pointer-events-none absolute -left-32 top-1/4 h-96 w-96 rounded-full bg-brand-primary/15 blur-3xl"
 				aria-hidden
@@ -27,25 +27,25 @@ export function NotFoundPage() {
 				aria-hidden
 			/>
 
-			<header className="relative z-10 flex items-center justify-between px-6 py-5 md:px-10">
+			<header className="relative z-10 flex min-w-0 items-center justify-between gap-2 px-4 py-4 sm:px-6 sm:py-5 md:px-10">
 				<Link
 					to={ROUTES.chats}
-					className="opacity-90 transition hover:opacity-100"
+					className="min-w-0 opacity-90 transition hover:opacity-100"
 					aria-label={t('notFound.home')}
 				>
-					<Logo className="h-8 w-auto md:h-9" />
+					<BrandedLogo className="h-7 w-auto max-w-[8rem] sm:h-8 md:h-9" />
 				</Link>
 				<Link
 					to={ROUTES.login}
-					className="text-sm font-medium text-slate-600 underline-offset-4 transition hover:text-brand-primary hover:underline"
+					className="text-sm font-medium text-slate-600 underline-offset-4 transition hover:text-brand-primary hover:underline dark:text-slate-300"
 				>
 					{t('notFound.login')}
 				</Link>
 			</header>
 
-			<main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-16 pt-8 md:px-10">
+			<main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 md:px-10">
 				<motion.div
-					className="w-full max-w-lg text-center"
+					className="w-full min-w-0 max-w-lg px-0 text-center"
 					initial={{ opacity: 0, y: 24 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -53,16 +53,18 @@ export function NotFoundPage() {
 					<p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-brand-primary/90">
 						{t('notFound.badge')}
 					</p>
-					<h1 className="bg-gradient-to-r from-slate-900 via-brand-primary to-indigo-600 bg-clip-text text-7xl font-black tracking-tight text-transparent sm:text-8xl md:text-9xl">
+					<h1 className="bg-gradient-to-r from-slate-900 via-brand-primary to-indigo-600 bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-6xl md:text-8xl lg:text-9xl">
 						404
 					</h1>
-					<h2 className="mt-4 text-2xl font-bold text-slate-900 md:text-3xl">{t('notFound.title')}</h2>
-					<p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-slate-600 md:text-lg">
+					<h2 className="mt-4 text-xl font-bold text-slate-900 sm:text-2xl md:text-3xl dark:text-slate-100">
+						{t('notFound.title')}
+					</h2>
+					<p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base md:text-lg dark:text-slate-400">
 						{t('notFound.description')}
 					</p>
 
 					<motion.div
-						className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4"
+						className="mt-8 flex w-full min-w-0 max-w-sm flex-col items-stretch justify-center gap-3 sm:mx-auto sm:mt-10 sm:max-w-none sm:flex-row sm:items-center sm:gap-4"
 						initial={{ opacity: 0, y: 12 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ delay: 0.12, duration: 0.4 }}
@@ -70,7 +72,8 @@ export function NotFoundPage() {
 						<Button
 							type="button"
 							size="lg"
-							className="min-w-[200px] rounded-xl shadow-lg shadow-brand-primary/20"
+							fullWidth
+							className="w-full min-w-0 rounded-xl shadow-lg shadow-brand-primary/20 sm:w-auto sm:min-w-[200px]"
 							onClick={() => navigate({ to: ROUTES.chats })}
 						>
 							{t('notFound.home')}
@@ -78,7 +81,7 @@ export function NotFoundPage() {
 						<button
 							type="button"
 							onClick={() => window.history.back()}
-							className="min-w-[200px] rounded-xl border-2 border-slate-200/80 bg-white/80 px-6 py-2.5 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-sm transition hover:border-slate-300 hover:bg-white"
+							className="w-full min-w-0 rounded-xl border-2 border-slate-200/80 bg-white/80 px-6 py-2.5 text-sm font-semibold text-slate-700 shadow-sm backdrop-blur-sm transition hover:border-slate-300 hover:bg-white dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-500 dark:hover:bg-slate-800 sm:w-auto sm:min-w-[200px]"
 						>
 							{t('notFound.back')}
 						</button>
@@ -86,7 +89,7 @@ export function NotFoundPage() {
 				</motion.div>
 			</main>
 
-			<footer className="relative z-10 px-6 py-4 text-center text-xs text-slate-500 md:px-10">
+			<footer className="relative z-10 px-6 py-4 text-center text-xs text-slate-500 md:px-10 dark:text-slate-500">
 				{t('notFound.hint')}
 			</footer>
 		</div>

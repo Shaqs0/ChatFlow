@@ -16,9 +16,15 @@ export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction
 	return (
 		<>
 			<div
-				className={`relative flex flex-1 flex-col-reverse overflow-y-auto p-4 ${isGroupChat ? 'group-chat-tg-wallpaper' : ''}`}
+				className={`relative flex min-h-0 flex-1 flex-col p-2 sm:p-4 ${isGroupChat ? 'group-chat-tg-wallpaper' : ''}`}
 			>
-				<div className={isGroupChat ? 'relative z-[1] min-h-0 w-full flex-1' : 'min-h-0 w-full flex-1'}>
+				<div
+					className={
+						isGroupChat
+							? 'relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col'
+							: 'flex min-h-0 min-w-0 flex-1 flex-col'
+					}
+				>
 					<MessageList
 						messages={messages}
 						containerRef={containerRef}
@@ -30,13 +36,13 @@ export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction
 			</div>
 
 			<div
-				className={`relative flex-shrink-0 border-t p-4 backdrop-blur-sm ${
+				className={`relative flex-shrink-0 border-t p-2 backdrop-blur-sm sm:p-4 ${
 					isGroupChat
-						? 'border-[#c5d4e0]/80 bg-white/95 shadow-[0_-4px_24px_rgba(0,0,0,0.06)]'
-						: 'border-slate-200/70 bg-white/90'
+						? 'border-[#c5d4e0]/80 bg-white/95 shadow-[0_-4px_24px_rgba(0,0,0,0.06)] dark:border-slate-600/50 dark:bg-slate-900/95'
+						: 'border-slate-200/70 bg-white/90 dark:border-slate-600/50 dark:bg-slate-900/90'
 				}`}
 			>
-				<SendMessageForm onUserInteraction={onUserInteraction} />
+				<SendMessageForm chatId={chatId} onUserInteraction={onUserInteraction} />
 			</div>
 		</>
 	);

@@ -62,8 +62,9 @@ export function RegisterForm() {
 	return (
 		<form
 			onSubmit={handleSubmit(onSubmit)}
-			className={`flex flex-col justify-center gap-5 w-[400px] rounded-2xl shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] px-7 py-5 ${isPending ? 'opacity-70 pointer-events-none' : ''
-				}`}
+			className={`mx-auto flex w-full max-w-[400px] min-w-0 flex-col justify-center gap-5 rounded-2xl border border-transparent bg-white/95 px-4 py-5 shadow-[0_0_19.7px_0_rgba(0,0,0,0.25)] dark:border-slate-700/60 dark:bg-slate-900/95 dark:text-slate-100 sm:px-7 ${
+				isPending ? 'pointer-events-none opacity-70' : ''
+			}`}
 		>
 			<p className="text-2xl font-extrabold text-center">{t('auth.register.title')}</p>
 
@@ -159,7 +160,7 @@ export function RegisterForm() {
 			{error instanceof Error && (
 				<p className="text-red-500 text-sm text-center">❌ {error.message}</p>
 			)}
-			<div className="flex justify-between text-sm text-blue-600 mt-1">
+			<div className="mt-1 flex justify-between text-sm text-blue-600 dark:text-blue-400">
 				<Link to={ROUTES.login} className="hover:underline">
 					{t('auth.register.hasAccount')}
 				</Link>

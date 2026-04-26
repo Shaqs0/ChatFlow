@@ -37,8 +37,8 @@ export function AnimatedChatItem({ chat, index, onContextMenu }: AnimatedChatIte
 				search={{ chatId: chat.chatId }}
 				className={`group relative flex items-center transition-all duration-200 ${
 					isGroupChat(chat) 
-						? 'rounded-lg p-2 hover:bg-gray-100/80' 
-						: 'w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md'
+						? 'rounded-lg p-2 hover:bg-gray-100/80 dark:hover:bg-slate-800/80' 
+						: 'w-[calc(100%-8px)] rounded-xl bg-white shadow-sm hover:scale-[1.01] hover:bg-white hover:shadow-md dark:bg-slate-800/60 dark:shadow-slate-900/20 dark:hover:bg-slate-800 dark:hover:shadow-lg'
 				}`}
 			>
 				{isGroupChat(chat) ? (
