@@ -2,8 +2,7 @@ import { attachLogger } from 'effector-logger';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { queryClient } from '../providers/QueryClient';
+import { RootProvider } from '../providers/RootProvider';
 import 'react-toastify/dist/ReactToastify.css';
 import 'react-phone-number-input/style.css';
 import { routeTree } from '../../routeTree.gen';
@@ -16,8 +15,6 @@ import { $auth, clearAuthData } from '@/features/auth/model/auth';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import '@/features/pin-message/model/invalidatePinnedCache';
-
-
 const router = createRouter({
 	routeTree,
 	notFoundMode: 'root',
@@ -50,10 +47,10 @@ async function initApp() {
 		const root = ReactDOM.createRoot(rootElement);
 		root.render(
 			<StrictMode>
-				<QueryClientProvider client={queryClient}>
+				<RootProvider>
 					<RouterProvider router={router} />
 					<ThemedToastContainer />
-				</QueryClientProvider>
+				</RootProvider>
 			</StrictMode>,
 		);
 	}

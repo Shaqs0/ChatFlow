@@ -1,11 +1,14 @@
 import { QueryClientProvider } from '@tanstack/react-query';
+import { WebSocketProvider } from '@/entities/providers/WebSocketProvider';
 import { queryClient } from './QueryClient';
 
-
+/**
+ * Общая оболочка приложения: React Query + real-time (WS после авторизации, см. useWebSocket).
+ */
 export function RootProvider({ children }: { children: React.ReactNode }) {
 	return (
 		<QueryClientProvider client={queryClient}>
-			{children}
+			<WebSocketProvider>{children}</WebSocketProvider>
 		</QueryClientProvider>
 	);
 }

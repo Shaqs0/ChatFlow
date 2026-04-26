@@ -68,7 +68,7 @@ export function SidebarMenu() {
 									onClick={close}
 									className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
 								>
-									<span className="text-slate-500 dark:text-slate-400">{item.icon}</span>
+									<span className="text-slate-600 dark:text-slate-300">{item.icon}</span>
 									{item.label}
 								</Link>
 							))}
@@ -77,7 +77,9 @@ export function SidebarMenu() {
 						<div className="mt-auto border-t border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-600/50 dark:bg-slate-900/60">
 							<div className="flex items-center justify-between">
 								<div className="flex items-center gap-2.5">
-									<span className="text-slate-500"><ThemeChangeIcon /></span>
+									<span className="text-slate-600 dark:text-slate-300">
+										<ThemeChangeIcon />
+									</span>
 									<span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t('sidebar.nightMode')}</span>
 								</div>
 								<Switch isOn={theme === 'dark'} onToggle={toggleTheme} />

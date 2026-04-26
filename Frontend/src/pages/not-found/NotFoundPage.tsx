@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/Button/Button';
-import { Logo } from '@/shared/assets';
+import { BrandedLogo } from '@/shared/ui/BrandedLogo/BrandedLogo';
 
 export function NotFoundPage() {
 	const { t } = useTranslation();
@@ -33,7 +33,7 @@ export function NotFoundPage() {
 					className="min-w-0 opacity-90 transition hover:opacity-100"
 					aria-label={t('notFound.home')}
 				>
-					<Logo className="h-7 w-auto max-w-[8rem] sm:h-8 md:h-9" />
+					<BrandedLogo className="h-7 w-auto max-w-[8rem] sm:h-8 md:h-9" />
 				</Link>
 				<Link
 					to={ROUTES.login}

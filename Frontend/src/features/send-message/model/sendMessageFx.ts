@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import { $editingMessage } from '../../edit-message/model/editing';
 import type { Message } from '../../../entities/message/types/message.types';
 import { sendChatMessage } from '@/entities';
+import { chatsRefreshed } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
 
@@ -93,5 +94,9 @@ sample({
 		error: true,
 	}),
 	target: updateMessage,
+});
+
+sendMessageFx.done.watch(() => {
+	chatsRefreshed();
 });
 

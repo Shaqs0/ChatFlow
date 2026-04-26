@@ -3,7 +3,8 @@ import { ChatsList } from '../../../features/sidebar/ui/ChatList';
 import { SearchPanel } from '../../../features/sidebar/ui/SearchPanel';
 import { SearchToggle } from '../../../features/sidebar/ui/SearchToggle';
 import { SidebarMenu } from '../../../features/sidebar/ui/SidebarMenu';
-import { BurgerMenu, Logo } from '../../../shared/assets';
+import { BurgerMenu } from '../../../shared/assets';
+import { BrandedLogo } from '@/shared/ui/BrandedLogo/BrandedLogo';
 import { useUnit } from 'effector-react';
 import { useIsFetching } from '@tanstack/react-query';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
@@ -25,10 +26,10 @@ export function Sidebar() {
 						className="shrink-0 rounded-xl bg-white p-1.5 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-800 dark:ring-slate-600 dark:hover:bg-slate-700 sm:p-2"
 						aria-label={t('sidebar.openMenu')}
 					>
-						<BurgerMenu className="cursor-pointer" />
+						<BurgerMenu className="cursor-pointer text-slate-700 dark:text-slate-200" />
 					</button>
 					<div className="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2">
-						<Logo className="h-7 w-[7.1rem] shrink-0 sm:h-8 sm:w-[8.1rem] md:h-[2.3125rem] md:w-[9.5625rem] md:max-w-full" />
+						<BrandedLogo className="h-7 w-[7.1rem] shrink-0 sm:h-8 sm:w-[8.1rem] md:h-[2.3125rem] md:w-[9.5625rem] md:max-w-full" />
 						<LoadingIndicator isLoading={chatsLoading} />
 					</div>
 					<div className="shrink-0 p-0.5 sm:p-1">
