@@ -371,11 +371,17 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <summary>
     /// Выдает кол-во непрочитанных сообщений
     /// </summary>
-    /// <param name="chatId"></param>
+    /// <param name="chatId">Идентификатор чата</param>
     /// <returns></returns>
+    /// <response code="200">Успешно</response>
+    /// <response code="403">Невалидный jwt токен, не состоишь в чате</response>
+    /// <response code="404">Чат не найден</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{chatId}/messages/unread")]
+    [ProducesResponseType(typeof(BaseResponse<string, UnReadMessageResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, UnReadMessageResult>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, UnReadMessageResult>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetUnReadMessageAsync([Required] [FromRoute] string chatId)
     {
         logger.LogInformation("Начало обработки запроса: (выдача кол-ва непросмотренных сообщений)");
