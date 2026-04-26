@@ -89,6 +89,30 @@ namespace ChatFlow.Migrations
                     b.ToTable("Images");
                 });
 
+            modelBuilder.Entity("ChatFlow.Models.DB.Invite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChatId")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ExpiresInvite")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("InviteCode")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Invites");
+                });
+
             modelBuilder.Entity("ChatFlow.Models.DB.Persons", b =>
                 {
                     b.Property<int>("Id")

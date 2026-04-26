@@ -273,15 +273,28 @@ public class ChatService: IChatService
         }
         else
         {
-            PrivateChatDocument privateChat = (PrivateChatDocument)chat;
-            // TODO: исправить идентификатор на ссылку 
-            info = new ChatInfo
+            if (chat is PrivateChatDocument privateChat)
             {
-                ChatId = chat.ChatId,
-                Title = chat.Title,
-                ImageUrl = privateChat.PhotoId,
-                Type = chat.Type,
-            };
+                // TODO: исправить идентификатор на ссылку 
+                info = new ChatInfo
+                {
+                    ChatId = chat.ChatId,
+                    Title = chat.Title,
+                    ImageUrl = privateChat.PhotoId,
+                    Type = chat.Type,
+                };
+            }
+            else
+            {
+                GroupChatDocument groupChat = (GroupChatDocument)chat;
+                info = new ChatInfo
+                {
+                    ChatId = chat.ChatId,
+                    Title = groupChat.Title,
+                    ImageUrl = groupChat.MainPhotoId,
+                    Type = chat.Type
+                };
+            }
         }
 
         return new BaseResponse<string, ChatInfo>
@@ -511,7 +524,7 @@ public class ChatService: IChatService
             
             var resultMessages = new List<PinnedMessageData>();
             
-            if (chat.Type == ChatType.Private)
+            if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
             {
                 var encryptMessages = _messageService.DecryptAndVerifyMany(messages);
                 foreach (var messageData in encryptMessages)
