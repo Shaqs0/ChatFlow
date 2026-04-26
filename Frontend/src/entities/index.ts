@@ -9,6 +9,7 @@ export * from './lib/useWebSocket';
 export * from './lib/utils';
 export * from './providers/WebSocketProvider';
 export * from './channel/ChannelCard';
+export * from './group';
 export * from './group/GroupCard';
 export * from './storage/secureStore';
 export * from './ui/ChatSkeleton/ChatSkeleton';

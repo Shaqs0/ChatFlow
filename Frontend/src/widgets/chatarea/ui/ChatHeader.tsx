@@ -2,10 +2,12 @@ import { memo, useCallback } from 'react';
 import type { ChatInfo } from '@/features/chat/types/chat.types';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
+import { useTranslation } from 'react-i18next';
 
 interface ChatHeaderProps {
 	chatInfo: ChatInfo;
 	onPersonClick: (personId: string) => void;
+	onOpenGroupSettings?: () => void;
 }
 
 function getInitials(title: string): string {
@@ -15,28 +17,72 @@ function getInitials(title: string): string {
 	return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
 }
 
-export const ChatHeader = memo<ChatHeaderProps>(({ chatInfo, onPersonClick }) => {
-	const person = usePerson(chatInfo.personId);
-	const displayTitle = formatPersonName(person, chatInfo.title);
+export const ChatHeader = memo<ChatHeaderProps>(
+	({ chatInfo, onPersonClick, onOpenGroupSettings }) => {
+		const { t } = useTranslation();
 
-	const handlePersonClick = useCallback(() => {
-		onPersonClick(chatInfo.personId);
-	}, [chatInfo.personId, onPersonClick]);
+		const privatePersonId = chatInfo.type === 'private' ? chatInfo.personId : null;
+		const person = usePerson(privatePersonId);
 
-	return (
-		<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-4 backdrop-blur-sm">
-			<div className="flex cursor-pointer items-center gap-2" onClick={handlePersonClick}>
-				{chatInfo.imageUrl ? (
-					<img src={chatInfo.imageUrl} alt={displayTitle} className="h-10 w-10 rounded-full object-cover" />
-				) : (
-					<div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary/10 text-sm font-semibold text-brand-primary">
-						{getInitials(displayTitle)}
+		const handlePrivateHeaderClick = useCallback(() => {
+			if (chatInfo.type === 'private') {
+				onPersonClick(chatInfo.personId);
+			}
+		}, [chatInfo, onPersonClick]);
+
+		if (chatInfo.type === 'group') {
+			const displayTitle = chatInfo.title;
+			return (
+				<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/90 p-3.5 pl-3 backdrop-blur-md shadow-[inset_3px_0_0_0_#3390ec]">
+					<div className="flex items-center justify-between gap-3">
+						<div className="flex min-w-0 flex-1 items-center gap-3">
+							{chatInfo.imageUrl ? (
+								<img
+									src={chatInfo.imageUrl}
+									alt=""
+									className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#3390ec]/25 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+								/>
+							) : (
+								<div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#3390ec] to-[#2481df] text-sm font-bold text-white shadow-[0_2px_8px_rgba(51,144,236,0.35)] ring-2 ring-white">
+									{getInitials(displayTitle)}
+								</div>
+							)}
+							<div className="min-w-0">
+								<h2 className="truncate text-[17px] font-bold leading-tight tracking-tight text-slate-900">
+									{displayTitle}
+								</h2>
+								<p className="truncate text-[13px] text-[#707579]">{t('groupChat.headerSubtitle')}</p>
+							</div>
+						</div>
+						{onOpenGroupSettings && (
+							<button
+								type="button"
+								onClick={onOpenGroupSettings}
+								className="shrink-0 rounded-full px-3 py-1.5 text-[15px] font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10 active:scale-[0.98]"
+							>
+								{t('groupSettings.manageButton')}
+							</button>
+						)}
 					</div>
-				)}
-				<h2 className="text-lg font-semibold">{displayTitle}</h2>
+				</div>
+			);
+		}
+
+		const displayTitle = formatPersonName(person, chatInfo.title);
+
+		return (
+			<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-4 backdrop-blur-sm">
+				<div className="flex cursor-pointer items-center gap-2" onClick={handlePrivateHeaderClick}>
+					{chatInfo.imageUrl ? (
+						<img src={chatInfo.imageUrl} alt={displayTitle} className="h-10 w-10 rounded-full object-cover" />
+					) : (
+						<div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary/10 text-sm font-semibold text-brand-primary">
+							{getInitials(displayTitle)}
+						</div>
+					)}
+					<h2 className="text-lg font-semibold">{displayTitle}</h2>
+				</div>
 			</div>
-		</div>
-	);
-});
-
-
+		);
+	}
+);

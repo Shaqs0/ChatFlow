@@ -1,12 +1,15 @@
-import { memo, useCallback, useEffect, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { useRouterState } from '@tanstack/react-router';
 import { PinnedMessagesPanel } from '@/features/pin-message/ui/PinnedMessagesPanel';
 import { PersonInfoPanel } from '@/features/view-person-info/ui/PersonInfoPanel';
-import { $chatInfo, loadChatInfo } from '@/features/chat/model/chatInfo';
+import { $chatInfo, $groupDetails, loadChatInfo } from '@/features/chat/model/chatInfo';
 import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
 import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
+import { $chats } from '@/entities/chat/model/store';
+import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
+import { GroupSettingsPanel } from '@/features/group-settings/ui/GroupSettingsPanel';
 import { ChatHeader } from './ui/ChatHeader';
 import { ChatMessages } from './ui/ChatMessages';
 import { ChatLoadingState, EmptyChatState } from './ui/ChatStates';
@@ -20,7 +23,15 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 	const chatId = propChatId || getChatIdFromSearch(search);
 
 	const chatInfo = useUnit($chatInfo);
+	const groupDetails = useUnit($groupDetails);
+	const chats = useUnit($chats);
 	const loadInfo = useUnit(loadChatInfo);
+	const [groupPanelOpen, setGroupPanelOpen] = useState(false);
+
+	const isGroup = useMemo(() => {
+		const c = chats.find((x) => x.chatId === chatId);
+		return c ? isGroupChatListItem(c) : false;
+	}, [chats, chatId]);
 
 
 	const hasUserInteractedRef = useRef(false);
@@ -36,9 +47,13 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 
 	useEffect(() => {
 		if (chatId) {
-			loadInfo(chatId);
+			loadInfo({ chatId, isGroup });
 		}
-	}, [chatId, loadInfo]);
+	}, [chatId, isGroup, loadInfo]);
+
+	useEffect(() => {
+		setGroupPanelOpen(false);
+	}, [chatId]);
 
 	useEffect(() => {
 		const previousChatId = previousChatIdRef.current;
@@ -68,13 +83,32 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 
 	return (
 		<div className="relative flex h-screen flex-col">
-			<ChatHeader chatInfo={chatInfo} onPersonClick={handlePersonClick} />
+			<ChatHeader
+				chatInfo={chatInfo}
+				onPersonClick={handlePersonClick}
+				onOpenGroupSettings={
+					chatInfo.type === 'group' ? () => setGroupPanelOpen(true) : undefined
+				}
+			/>
 
 			<PinnedMessagesPanel chatId={chatId} />
 
-			<ChatMessages chatId={chatId} onUserInteraction={handleUserInteraction} />
+			<ChatMessages
+				chatId={chatId}
+				onUserInteraction={handleUserInteraction}
+				isGroupChat={chatInfo.type === 'group'}
+			/>
 
 			<PersonInfoPanel />
+
+			{chatInfo.type === 'group' && (
+				<GroupSettingsPanel
+					chatId={chatId}
+					details={groupDetails}
+					isOpen={groupPanelOpen}
+					onClose={() => setGroupPanelOpen(false)}
+				/>
+			)}
 		</div>
 	);
 });
