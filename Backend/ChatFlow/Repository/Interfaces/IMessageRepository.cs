@@ -86,6 +86,10 @@ public interface  IMessageRepository
     /// <returns></returns>
     public Task<bool> UpdateMessageAsync(MessageData updatedMessage);
 
+    public Task<bool> SetMessageAutoDeleteAtAsync(string chatId, string messageId, DateTime autoDeleteAt);
+
+    public Task<List<MessageData>> GetExpiredAutoDeleteMessagesAsync(DateTime now, int limit);
+
     public Task<MessageAttachment?> ReplaceAttachmentAsync(
         string chatId,
         string messageId,

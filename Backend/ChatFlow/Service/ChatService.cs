@@ -309,7 +309,8 @@ public class ChatService: IChatService
                 Type = chat.Type,
                 ImageUrl = personData.Image?.Url,
                 PersonId = personId.PersonId,
-                Presence = presence
+                Presence = presence,
+                AutoDeleteAfterRead = CreateAutoDeleteResponse(((PrivateChatDocument)chat).AutoDeleteAfterRead)
             };
         }
         else
@@ -346,6 +347,50 @@ public class ChatService: IChatService
             Status = 200,
             Successfully = true,
             Data = info
+        };
+    }
+
+    public async Task<BaseResponse<string, AutoDeleteSettingsResponse>> UpdateAutoDeleteSettings(
+        string accessToken,
+        string chatId,
+        UpdateAutoDeleteSettingsRequest request)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, AutoDeleteSettingsResponse>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+
+        var chat = await _messageRepository.GetChatAsync(chatId);
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, AutoDeleteSettingsResponse>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate) || chat is not PrivateChatDocument privateChat)
+            return CreateErrorResponse<string, AutoDeleteSettingsResponse>("Автоудаление доступно только в личных чатах", ResponseType.InvalidMessageFields, 400, "Bad Request");
+
+        if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
+            return CreateErrorResponse<string, AutoDeleteSettingsResponse>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        var oldMode = privateChat.AutoDeleteAfterRead;
+        var updatedChat = await _chatRepository.SetPrivateChatAutoDeleteMode(chatId, request.Mode);
+        if (updatedChat is null)
+            return CreateErrorResponse<string, AutoDeleteSettingsResponse>("Настройка автоудаления не изменена", ResponseType.MessageNotModified, 400, "Bad Request");
+
+        await _serviceMessageService.SendAsync(
+            updatedChat,
+            ServiceMessageKind.AutoDeleteSettingsChanged,
+            request.Mode == MessageAutoDeleteMode.Off
+                ? "Автоудаление сообщений после прочтения выключено"
+                : $"Автоудаление сообщений после прочтения: {request.Mode.ToDisplayText()}",
+            actorPersonId: dataToken.PersonId,
+            oldValue: oldMode.ToString(),
+            newValue: request.Mode.ToString());
+
+        return new BaseResponse<string, AutoDeleteSettingsResponse>
+        {
+            Message = "Настройка автоудаления обновлена",
+            Type = ResponseType.Ok,
+            Status = 200,
+            Successfully = true,
+            Data = CreateAutoDeleteResponse(request.Mode)
         };
     }
 
@@ -1542,6 +1587,16 @@ public class ChatService: IChatService
             ImageUrl = doc.MainPhotoId
         };
     }
+
+    private static AutoDeleteSettingsResponse CreateAutoDeleteResponse(MessageAutoDeleteMode mode)
+    {
+        var delay = mode.ToTimeSpan();
+        return new AutoDeleteSettingsResponse
+        {
+            Mode = mode,
+            Seconds = delay is null ? null : (int)delay.Value.TotalSeconds
+        };
+    }
     
     private async Task SendMessageToCreateChatAsync(List<ChatUser> users, string chatId)
     {
@@ -1590,7 +1645,8 @@ public class ChatService: IChatService
                         {
                             ChatId = chat.ChatId,
                             TargetPersonId = target.PersonId,
-                            Presence = presences.GetValueOrDefault(target.PersonId)
+                            Presence = presences.GetValueOrDefault(target.PersonId),
+                            AutoDeleteAfterRead = CreateAutoDeleteResponse(((PrivateChatDocument)chat).AutoDeleteAfterRead)
                         });
                     }
                     break;
@@ -1602,7 +1658,8 @@ public class ChatService: IChatService
                         {
                             ChatId = chat.ChatId,
                             TargetPersonId = target1.PersonId,
-                            Presence = presences.GetValueOrDefault(target1.PersonId)
+                            Presence = presences.GetValueOrDefault(target1.PersonId),
+                            AutoDeleteAfterRead = CreateAutoDeleteResponse(((PrivateChatDocument)chat).AutoDeleteAfterRead)
                         });
                     }
                     break;

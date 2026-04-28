@@ -380,6 +380,36 @@ public class MessageRepository : IMessageRepository
         }
     }
 
+    public async Task<bool> SetMessageAutoDeleteAtAsync(string chatId, string messageId, DateTime autoDeleteAt)
+    {
+        var filter = Builders<MessageData>.Filter.And(
+            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+            Builders<MessageData>.Filter.Eq(m => m.MessageId, messageId),
+            Builders<MessageData>.Filter.Ne(m => m.MessageType, MessageStatus.Service));
+
+        var update = Builders<MessageData>.Update.Set(m => m.AutoDeleteAt, autoDeleteAt);
+        var result = await _messageCollections.UpdateOneAsync(filter, update);
+
+        if (result.ModifiedCount > 0)
+            await _cache.RemoveAsync(CacheKeys.Message(chatId, messageId));
+
+        return result.ModifiedCount > 0;
+    }
+
+    public Task<List<MessageData>> GetExpiredAutoDeleteMessagesAsync(DateTime now, int limit)
+    {
+        var filter = Builders<MessageData>.Filter.And(
+            Builders<MessageData>.Filter.Ne(m => m.MessageType, MessageStatus.Service),
+            Builders<MessageData>.Filter.Ne(m => m.AutoDeleteAt, null),
+            Builders<MessageData>.Filter.Lte(m => m.AutoDeleteAt, now));
+
+        return _messageCollections
+            .Find(filter)
+            .SortBy(m => m.AutoDeleteAt)
+            .Limit(limit)
+            .ToListAsync();
+    }
+
     public async Task<MessageAttachment?> ReplaceAttachmentAsync(
         string chatId,
         string messageId,

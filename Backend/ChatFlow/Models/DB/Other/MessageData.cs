@@ -95,6 +95,12 @@ public class MessageData: ICloneable
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ServiceMessageInfo? ServiceMessage { get; set; }
+
+    /// <summary>
+    /// Время автоматического удаления после прочтения собеседником.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? AutoDeleteAt { get; set; }
     
     public object Clone()
     {

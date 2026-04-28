@@ -47,6 +47,11 @@ public interface IChatService
     /// <returns></returns>
     public Task<BaseResponse<string, ChatInfo>> GetChatInfo(string accessToken, string chatId);
 
+    public Task<BaseResponse<string, AutoDeleteSettingsResponse>> UpdateAutoDeleteSettings(
+        string accessToken,
+        string chatId,
+        UpdateAutoDeleteSettingsRequest request);
+
     /// <summary>
     /// Очищает историю чата
     /// </summary>

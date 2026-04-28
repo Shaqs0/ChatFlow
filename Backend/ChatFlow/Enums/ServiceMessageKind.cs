@@ -15,5 +15,6 @@ public enum ServiceMessageKind
     GroupPhotoDeleted,
     RoleChanged,
     OwnerTransferred,
-    PrivateChatConvertedToSecret
+    PrivateChatConvertedToSecret,
+    AutoDeleteSettingsChanged
 }

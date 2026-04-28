@@ -113,6 +113,7 @@ builder.Services.AddSingleton<IRedisCacheService, RedisCacheService>();
 // Прогрев кеша на старте приложения (best-effort, не блокирует запуск)
 builder.Services.AddHostedService<CacheWarmupService>();
 builder.Services.AddHostedService<MediaCleanupHostedService>();
+builder.Services.AddHostedService<AutoDeleteMessagesHostedService>();
 
 builder.Services.AddHttpContextAccessor();
 

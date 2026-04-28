@@ -142,6 +142,47 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
     }
 
     /// <summary>
+    /// Обновляет автоудаление сообщений после прочтения в личном чате.
+    /// </summary>
+    /// <remarks>
+    /// Работает только для обычных и секретных личных чатов с двумя участниками.
+    /// Настройка общая для обоих собеседников, и любой участник чата может ее изменить.
+    /// Допустимые значения: <c>Off</c>, <c>Seconds1</c> ... <c>Seconds15</c>, <c>Seconds30</c>,
+    /// <c>Minute1</c>, <c>Hour1</c>, <c>Day1</c>, <c>Week1</c>.
+    ///
+    /// При изменении backend создает системное сообщение <c>AutoDeleteSettingsChanged</c> и отправляет его по WebSocket.
+    /// Таймер применяется к новым прочтениям: когда получатель отмечает сообщение как прочитанное, backend удалит его
+    /// после выбранной задержки и отправит WebSocket-событие <c>message-delete</c>.
+    /// </remarks>
+    /// <param name="chatId">Идентификатор личного чата.</param>
+    /// <param name="request">Новый режим автоудаления.</param>
+    /// <response code="200">Настройка обновлена. Type: <c>Ok</c>.</response>
+    /// <response code="400">Чат не является личным или настройка не была изменена.</response>
+    /// <response code="403">JWT невалиден или пользователь не состоит в чате.</response>
+    /// <response code="404">Чат не найден.</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpPut("{chatId}/auto-delete")]
+    [ProducesResponseType(typeof(BaseResponse<string, AutoDeleteSettingsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, AutoDeleteSettingsResponse>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BaseResponse<string, AutoDeleteSettingsResponse>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, AutoDeleteSettingsResponse>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateAutoDeleteSettings(
+        [Required] [FromRoute] string chatId,
+        [Required] [FromBody] UpdateAutoDeleteSettingsRequest request)
+    {
+        logger.LogInformation("Начало обработки запроса: (обновление автоудаления сообщений)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        var response = await service.UpdateAutoDeleteSettings(token, chatId, request);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
+
+    /// <summary>
     /// Удаляет чат только для себя
     /// </summary>
     /// <remarks>

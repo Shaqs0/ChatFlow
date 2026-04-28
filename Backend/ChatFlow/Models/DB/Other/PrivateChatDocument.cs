@@ -1,4 +1,5 @@
 using MongoDB.Bson.Serialization.Attributes;
+using ChatFlow.Enums;
 
 namespace ChatFlow.Models.DB.Other;
 
@@ -10,4 +11,7 @@ public class PrivateChatDocument: ChatDocument
     /// </summary>
     [BsonIgnoreIfNull]
     public string? PhotoId { get; set; }
+
+    [BsonRepresentation(MongoDB.Bson.BsonType.String)]
+    public MessageAutoDeleteMode AutoDeleteAfterRead { get; set; } = MessageAutoDeleteMode.Off;
 }

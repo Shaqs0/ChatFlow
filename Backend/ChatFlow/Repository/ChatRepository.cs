@@ -346,6 +346,19 @@ public class ChatRepository : IChatRepository
         return result;
     }
 
+    public async Task<ChatDocument?> SetPrivateChatAutoDeleteMode(string chatId, MessageAutoDeleteMode mode)
+    {
+        var update = Builders<ChatDocument>.Update.Set("AutoDeleteAfterRead", mode);
+
+        var result = await _chatCollections.FindOneAndUpdateAsync(
+            x => x.ChatId == chatId && (x.Type == ChatType.Private || x.Type == ChatType.SecretPrivate),
+            update,
+            new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
+
+        await InvalidateChatAndListsAsync(result);
+        return result;
+    }
+
     public async Task<ChatDocument?> SetInviteCode(string chatId, string inviteCode, CreateInviteCode data)
     {
         // Запоминаем старый invite code, чтобы выкинуть его из кеша.

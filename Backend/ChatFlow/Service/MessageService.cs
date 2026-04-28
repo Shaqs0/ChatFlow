@@ -335,6 +335,7 @@ public class MessageService: IMessageService
             message.Views.Add(readMessage);
             await _messageRepository.UpdateMessageAsync(message);
             await _manager.SendMessageViewMessage(chatId, messageId, chat.Persons.FirstOrDefault(p => p.PersonId == message.SenderId)!);
+            await ScheduleAutoDeleteAfterReadIfNeededAsync(message, chat, readMessage.TimeStamp);
         }
         
         return new BaseResponse<string, string>
@@ -821,6 +822,50 @@ public class MessageService: IMessageService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Не удалось удалить media object {StorageKey} после удаления сообщения", storageKey);
+        }
+    }
+
+    private async Task ScheduleAutoDeleteAfterReadIfNeededAsync(MessageData message, ChatDocument chat, DateTime readAt)
+    {
+        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate)
+            || chat is not PrivateChatDocument privateChat
+            || message.MessageType == MessageStatus.Service
+            || message.SenderId == ChatServiceMessageService.SystemSenderId)
+            return;
+
+        var delay = privateChat.AutoDeleteAfterRead.ToTimeSpan();
+        if (delay is null)
+            return;
+
+        var autoDeleteAt = readAt.Add(delay.Value);
+        var scheduled = await _messageRepository.SetMessageAutoDeleteAtAsync(message.ChatId, message.MessageId, autoDeleteAt);
+        if (!scheduled)
+            return;
+
+        _ = DeleteMessageAfterDelayAsync(message.ChatId, message.MessageId, delay.Value);
+    }
+
+    private async Task DeleteMessageAfterDelayAsync(string chatId, string messageId, TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay);
+            var chat = await _messageRepository.GetChatAsync(chatId);
+            if (chat is null)
+                return;
+
+            var deleted = await _messageRepository.DeleteMessageAndReturnAsync(chatId, messageId);
+            if (deleted is null)
+                return;
+
+            foreach (var attachment in deleted.Attachments ?? [])
+                _ = DeleteMediaBestEffortAsync(attachment.StorageKey);
+
+            await _manager.SendMessageDeleteMessageAsync(deleted, chat.Persons);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Ошибка автоудаления сообщения {MessageId} в чате {ChatId}", messageId, chatId);
         }
     }
 }

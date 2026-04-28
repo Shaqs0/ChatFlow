@@ -36,4 +36,7 @@ public class ChatInfo
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UserPresenceResponse? Presence { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AutoDeleteSettingsResponse? AutoDeleteAfterRead { get; set; }
 }

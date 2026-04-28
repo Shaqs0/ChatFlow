@@ -29,6 +29,9 @@ public class PrivateChat
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UserPresenceResponse? Presence { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AutoDeleteSettingsResponse? AutoDeleteAfterRead { get; set; }
 }
 
 public class SecretChat
@@ -38,6 +41,9 @@ public class SecretChat
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UserPresenceResponse? Presence { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AutoDeleteSettingsResponse? AutoDeleteAfterRead { get; set; }
 }
 
 public class BaseChat

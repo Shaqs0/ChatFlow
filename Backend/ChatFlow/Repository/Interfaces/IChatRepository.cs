@@ -79,6 +79,8 @@ public interface IChatRepository
     /// <returns></returns>
     public Task<ChatDocument?> EditGroupChat(string chatId, EditGroupChatInfo data);
 
+    public Task<ChatDocument?> SetPrivateChatAutoDeleteMode(string chatId, MessageAutoDeleteMode mode);
+
     /// <summary>
     /// Изменение Invite кода
     /// </summary>
