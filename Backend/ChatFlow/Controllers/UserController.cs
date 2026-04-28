@@ -88,10 +88,14 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     /// <summary>
     /// Выдает кол-во изображений у пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает количество профильных изображений текущего пользователя.
+    /// Для владельца профиля privacy фото не применяется.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Количество изображений успешно получено. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("me/images/count")]
@@ -114,17 +118,22 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     /// <summary>
     /// Выдает кол-во изображений у пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает количество профильных изображений другого пользователя.
+    /// Если privacy владельца запрещает текущему пользователю видеть фото,
+    /// backend вернет <c>403</c> с Type <c>PrivacyDenied</c>.
+    /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Количество изображений успешно получено. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token или доступ к фото запрещен privacy-настройками владельца. Type: <c>JwtTokenVerificationFailed</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{personId}/images/count")]
-    [ProducesResponseType(typeof(BaseResponse<string, int>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<string, int>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<string, int>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BaseResponse<string, CountImage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, CountImage>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, CountImage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CountImages([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (кол-во изображений пользователя)");
@@ -141,10 +150,14 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     /// <summary>
     /// Выдает главное изображение пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает основное изображение текущего пользователя.
+    /// Для владельца профиля privacy фото не применяется.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь или главное изображение не найдено</response>
+    /// <response code="200">Основное изображение успешно получено. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь или основное изображение не найдено. Type: <c>PersonNotFound</c> или <c>ImageNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("me/images/primary")]
@@ -167,17 +180,22 @@ public class UserController(ILogger<UserController> logger, IImageService servic
     /// <summary>
     /// Выдает главное изображение пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает основное изображение другого пользователя.
+    /// Если privacy владельца запрещает текущему пользователю видеть фото,
+    /// backend вернет <c>403</c> с Type <c>PrivacyDenied</c>.
+    /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь или главное изображение не найдено</response>
+    /// <response code="200">Основное изображение успешно получено. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token или доступ к фото запрещен privacy-настройками владельца. Type: <c>JwtTokenVerificationFailed</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Пользователь или основное изображение не найдено. Type: <c>PersonNotFound</c> или <c>ImageNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{personId}/images/primary")]
-    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BaseResponse<string, DataImage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, DataImage>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, DataImage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPrimaryImages([FromRoute] string personId)
     {
         logger.LogInformation("Начало обработки запроса: (главное изображение)");

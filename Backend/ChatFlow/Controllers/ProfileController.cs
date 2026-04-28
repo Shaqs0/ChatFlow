@@ -17,10 +17,14 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает краткую информацию о пользователе
     /// </summary>
+    /// <remarks>
+    /// Возвращает summary текущего пользователя: имя, фамилию и основной аватар.
+    /// Для владельца профиля privacy фото не применяется, поэтому аватар возвращается при наличии.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Summary успешно получен. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("me/summary")]
@@ -43,11 +47,17 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает краткую информацию о пользователе
     /// </summary>
+    /// <remarks>
+    /// Возвращает summary другого пользователя: имя, фамилию и основной аватар.
+    /// Если privacy владельца запрещает текущему пользователю видеть профильные фото,
+    /// backend вернет успешный ответ, но поле <c>Image</c> будет <c>null</c>.
+    /// Это нужно, чтобы фронт мог показать имя/фамилию, но скрыть аватар.
+    /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Summary успешно получен; <c>Image</c> может быть <c>null</c> из-за privacy. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{personId?}/summary")]
@@ -70,10 +80,14 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает все фотографии пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает все профильные изображения текущего пользователя.
+    /// Для владельца профиля privacy фото не применяется.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Список фотографий успешно получен. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("me/images")]
@@ -97,10 +111,15 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает все фотографии пользователя
     /// </summary>
+    /// <remarks>
+    /// Возвращает все профильные изображения другого пользователя.
+    /// Если privacy владельца запрещает текущему пользователю видеть фото,
+    /// backend вернет <c>403</c> с Type <c>PrivacyDenied</c>.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Список фотографий успешно получен. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token или доступ к фото запрещен privacy-настройками владельца. Type: <c>JwtTokenVerificationFailed</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{personId}/images")]
@@ -123,10 +142,14 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает полную информацию о пользователе
     /// </summary>
+    /// <remarks>
+    /// Возвращает полный профиль текущего пользователя, включая список его фотографий.
+    /// Для владельца профиля privacy фото не применяется.
+    /// </remarks>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Профиль успешно получен. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("")]
@@ -149,11 +172,17 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <summary>
     /// Возвращает полную информацию о пользователе
     /// </summary>
+    /// <remarks>
+    /// Возвращает полный профиль другого пользователя.
+    /// Если privacy владельца запрещает текущему пользователю видеть профильные фото,
+    /// backend вернет успешный ответ, но поле <c>Images</c> будет <c>null</c>.
+    /// Остальные публичные поля профиля остаются доступными.
+    /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Пользователь не найден</response>
+    /// <response code="200">Профиль успешно получен; <c>Images</c> может быть <c>null</c> из-за privacy. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    /// <response code="404">Пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpGet("{personId}")]

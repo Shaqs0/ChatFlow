@@ -41,6 +41,9 @@ public static class CacheKeys
     /// <summary>chatflow:public_keys:{personId} — List&lt;PublicKeyResponse&gt;</summary>
     public static string PublicKeys(string personId) => $"{Prefix}:public_keys:{personId}";
 
+    /// <summary>chatflow:privacy:{personId} — OtherPersonData privacy/block payload</summary>
+    public static string Privacy(string personId) => $"{Prefix}:privacy:{personId}";
+
     /// <summary>
     /// Все ключи, которые нужно сбросить при удалении пользователя.
     /// Шаблон, не реальный ключ — используется для SCAN.
@@ -54,6 +57,7 @@ public static class CacheKeys
         yield return ProfileImages(personId);
         yield return ProfilePrimaryImage(personId);
         yield return PublicKeys(personId);
+        yield return Privacy(personId);
         if (!string.IsNullOrWhiteSpace(phoneNumber))
             yield return UserByPhone(phoneNumber);
     }
@@ -159,6 +163,9 @@ public static class CacheTtl
 
     /// <summary>Активные публичные ключи устройств. 1 день.</summary>
     public static readonly TimeSpan PublicKeys = TimeSpan.FromDays(1);
+
+    /// <summary>Настройки приватности и блокировки. 15 минут.</summary>
+    public static readonly TimeSpan Privacy = TimeSpan.FromMinutes(15);
 
     // --- Чаты ---
 

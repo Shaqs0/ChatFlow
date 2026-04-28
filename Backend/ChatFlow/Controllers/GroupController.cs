@@ -18,14 +18,20 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
     /// Создание группового чата
     /// </summary>
     /// <remarks>
-    /// Создание группы на 200 человек. Если тип чата указан как Private то данный чат будет секретным с end-to-end шифрованием
+    /// Создание группы до 200 участников.
+    /// Если тип группы приватный, создается E2E-секретная группа: сообщения должны шифроваться на клиенте,
+    /// а публичные группы остаются обычными и доступны для поиска.
+    ///
+    /// Перед созданием backend проверяет <c>GroupInvitesPolicy</c> каждого добавляемого пользователя.
+    /// Если хотя бы один пользователь запретил добавлять себя в группы текущему создателю,
+    /// вся операция завершится <c>403</c>, группа не будет создана.
     /// </remarks>
     /// <param name="request">Информация чата</param>
     /// <returns></returns>
-    /// <response code="200">Успешное создание группы</response>
-    /// <response code="400">Указано более 200 пользователей</response>
-    /// <response code="403">Некорректный jwt токен</response>
-    /// <response code="404">Не все пользователи найдены</response>
+    /// <response code="200">Группа успешно создана. Type: <c>Ok</c>.</response>
+    /// <response code="400">Указано более 200 пользователей. Type: <c>MistakeLotOfPeople</c>.</response>
+    /// <response code="403">Некорректный jwt token или один из пользователей запретил добавлять себя в группы. Type: <c>JwtTokenVerificationFailed</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Не все пользователи найдены. Type: <c>MissingPersons</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost]
@@ -51,14 +57,16 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
     /// Добавление пользователя в групповой чат
     /// </summary>
     /// <remarks>
-    /// Чтобы добавить нового пользователя нужно быть в группе с правами owner или admin
+    /// Чтобы добавить нового пользователя, текущий пользователь должен состоять в группе с ролью <c>Owner</c> или <c>Admin</c>.
+    /// Перед добавлением backend проверяет <c>GroupInvitesPolicy</c> добавляемого пользователя.
+    /// Если target запретил текущему пользователю добавлять себя в группы, ручка вернет <c>403</c>.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешное добавление нового пользователя</response>
-    /// <response code="403">Некорректный jwt токен, группа переполнена, нет прав на добавления нового пользователя</response>
-    /// <response code="404">Данный чат не найден, добавляемый пользователь не найден, вы не состоите в группе</response>
+    /// <response code="200">Пользователь успешно добавлен. Type: <c>Ok</c>.</response>
+    /// <response code="403">Некорректный jwt token, группа переполнена, недостаточно прав или target запретил добавление в группы. Type: <c>JwtTokenVerificationFailed</c>, <c>GroupIsCrowded</c>, <c>AccessDenied</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Чат не найден, добавляемый пользователь не найден или текущий пользователь не состоит в группе. Type: <c>ChatNotFound</c>, <c>PersonNotFound</c> или <c>UserNotInChat</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost("{chatId}/members/{personId}")]

@@ -16,11 +16,21 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
     /// <summary>
     /// Создает личный чат между двумя пользователями
     /// </summary>
+    /// <remarks>
+    /// Если личный чат уже существует и был скрыт текущим пользователем, backend вернет его <c>chatId</c>
+    /// и восстановит чат для текущего пользователя.
+    ///
+    /// Перед созданием или возвратом чата backend проверяет социальные блокировки и privacy target-пользователя:
+    /// если текущий пользователь заблокировал target, если target заблокировал текущего пользователя,
+    /// или если <c>DirectMessagesPolicy</c> target-пользователя запрещает входящие сообщения,
+    /// ручка вернет <c>403</c>. Для предварительной проверки фронт может использовать
+    /// <c>GET /v1/privacy/direct-messages/{personId}/status</c>.
+    /// </remarks>
     /// <param name="request">Идентификатор второго пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен</response>
-    /// <response code="404">Невозможно создать чат</response>
+    /// <response code="200">Чат создан или найден. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token, пользователь заблокирован, текущий пользователь заблокирован target-пользователем или target запретил личные сообщения. Type: <c>JwtTokenVerificationFailed</c>, <c>UserBlocked</c>, <c>BlockedByUser</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Target-пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost("private")]
@@ -44,13 +54,15 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
     /// Создает секретный чат между двумя пользователями
     /// </summary>
     /// <remarks>
-    /// Секретный чат создается поверх личного, заменяя его
+    /// Секретный чат создается поверх уже существующего личного чата, заменяя его.
+    /// Если обычный личный чат еще не был создан или скрыт для текущего пользователя, backend вернет <c>403</c>.
+    /// Сообщения в секретном чате должны шифроваться клиентом.
     /// </remarks>
     /// <param name="request">Идентификатор второго пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен или не создан обычный чат</response>
-    /// <response code="404">Невозможно создать чат</response>
+    /// <response code="200">Секретный чат уже существует или успешно создан. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token, обычный личный чат еще не создан или чат скрыт для текущего пользователя. Type: <c>JwtTokenVerificationFailed</c> или <c>ChatNotFound</c>.</response>
+    /// <response code="404">Target-пользователь не найден. Type: <c>PersonNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost("secret")]

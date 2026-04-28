@@ -19,13 +19,20 @@ public class ImageService: IImageService
     private readonly IS3Service _s3Service;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IProfileRepository _profileRepository;
+    private readonly IOtherPersonDataRepository _otherPersonDataRepository;
     
-    public ImageService(IS3Service s3Service, IJwtTokenService jwtTokenService, IProfileRepository profileRepository, ILogger<ImageService> logger)
+    public ImageService(
+        IS3Service s3Service,
+        IJwtTokenService jwtTokenService,
+        IProfileRepository profileRepository,
+        IOtherPersonDataRepository otherPersonDataRepository,
+        ILogger<ImageService> logger)
     {
         _logger = logger;
         _s3Service = s3Service;
         _jwtTokenService = jwtTokenService;
         _profileRepository = profileRepository;
+        _otherPersonDataRepository = otherPersonDataRepository;
     }
     
     public async Task<BaseResponse<string, string>> UploadFile(IFormFile file, string accessToken, double? top = 0, double? left = 0)
@@ -120,6 +127,9 @@ public class ImageService: IImageService
             _logger.LogError("Пользователь под id: {personId} не найден!", personId);
             return CreateErrorResponse<string, CountImage>("Пользователь не найден!", ResponseType.PersonNotFound, 404, "Not Found");
         }
+
+        if (!await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
+            return CreateErrorResponse<string, CountImage>("Доступ к фотографиям профиля запрещен", ResponseType.PrivacyDenied, 403, "Forbidden");
         
         return new BaseResponse<string, CountImage>
         {
@@ -165,6 +175,9 @@ public class ImageService: IImageService
             _logger.LogError("Пользователь под id: {personId} не найден!", personId);
             return CreateErrorResponse<string, DataImage>("Пользователь не найден!", ResponseType.PersonNotFound, 404, "Not Found");
         }
+
+        if (!await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
+            return CreateErrorResponse<string, DataImage>("Доступ к фотографиям профиля запрещен", ResponseType.PrivacyDenied, 403, "Forbidden");
         
         var imageId1 = await _profileRepository.GetPrimaryImage(personId);
         

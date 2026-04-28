@@ -451,6 +451,17 @@ public class MessageService: IMessageService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, SendMessage>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
+        if (chat.Type is ChatType.Private or ChatType.SecretPrivate)
+        {
+            var otherPerson = chat.Persons.FirstOrDefault(p => p.PersonId != dataToken.PersonId);
+            if (otherPerson is null)
+                return CreateErrorResponse<string, SendMessage>("Пользователь не найден", ResponseType.PersonNotFound, 404, "Not Found");
+
+            var permission = await _otherPersonDataRepository.CanSendDirectMessage(dataToken.PersonId, otherPerson.PersonId);
+            if (!permission.CanWrite)
+                return CreatePrivacyDeniedResponse<SendMessage>(permission);
+        }
+
         if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
         {
             var personRole = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
@@ -546,6 +557,17 @@ public class MessageService: IMessageService
 
         if (targetChat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
             return CreateErrorResponse<string, SendMessage>("Запрещено пересылать сообщения в секретный чат", ResponseType.DeniedForwardFromSecretChat, 403, "Forbidden");
+
+        if (targetChat.Type == ChatType.Private)
+        {
+            var otherPerson = targetChat.Persons.FirstOrDefault(p => p.PersonId != dataToken.PersonId);
+            if (otherPerson is null)
+                return CreateErrorResponse<string, SendMessage>("Пользователь не найден", ResponseType.PersonNotFound, 404, "Not Found");
+
+            var permission = await _otherPersonDataRepository.CanSendDirectMessage(dataToken.PersonId, otherPerson.PersonId);
+            if (!permission.CanWrite)
+                return CreatePrivacyDeniedResponse<SendMessage>(permission);
+        }
         
         if (targetChat.Type != ChatType.Private)
         {
@@ -623,6 +645,16 @@ public class MessageService: IMessageService
             Successfully = false,
             Data = default,
             Errors = errors
+        };
+    }
+
+    private BaseResponse<string, TData> CreatePrivacyDeniedResponse<TData>(ChatPermissionStatusResponse permission)
+    {
+        return permission.Reason switch
+        {
+            "UserBlocked" => CreateErrorResponse<string, TData>("Вы заблокировали этого пользователя", ResponseType.UserBlocked, 403, "Forbidden"),
+            "BlockedByUser" => CreateErrorResponse<string, TData>("Пользователь заблокировал вас", ResponseType.BlockedByUser, 403, "Forbidden"),
+            _ => CreateErrorResponse<string, TData>("Пользователь запретил входящие личные сообщения", ResponseType.PrivacyDenied, 403, "Forbidden")
         };
     }
     

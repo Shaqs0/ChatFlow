@@ -45,6 +45,8 @@ public class ProfileService: IProfileService
             }
 
             var data = await _profileRepository.GetSummaryPersonDataAsync(personId);
+            if (data is not null && !await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
+                data.Image = null;
             
             return new BaseResponse<string, SummaryDataPerson>
             {
@@ -81,6 +83,9 @@ public class ProfileService: IProfileService
                 return CreateErrorResponse<string, DataPerson>("Пользователь не найден!", ResponseType.PersonNotFound, 404, "Not Found");
         
             var data = await _profileRepository.GetPersonDataAsync(personId);
+            if (data is not null && !await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
+                data.Images = null;
+
             return new BaseResponse<string, DataPerson>
             {
                 Message = "Данные пользователя",
@@ -144,6 +149,9 @@ public class ProfileService: IProfileService
         {
             if (!await _profileRepository.UserExistsAsync(personId))
                 return CreateErrorResponse<string, List<DataImage>>("Пользователь не найден!", ResponseType.PersonNotFound, 404, "Not Found");
+
+            if (!await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
+                return CreateErrorResponse<string, List<DataImage>>("Доступ к фотографиям профиля запрещен", ResponseType.PrivacyDenied, 403, "Forbidden");
             
             var data = await _profileRepository.GetImagesPersonData(personId);
             return new BaseResponse<string, List<DataImage>>

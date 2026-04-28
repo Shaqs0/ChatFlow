@@ -220,5 +220,20 @@ public enum ResponseType
     /// <summary>
     /// Ссылка приглашения не найдена
     /// </summary>
-    InviteNotFound
+    InviteNotFound,
+    
+    /// <summary>
+    /// Доступ запрещен настройками приватности
+    /// </summary>
+    PrivacyDenied,
+    
+    /// <summary>
+    /// Пользователь заблокирован текущим пользователем
+    /// </summary>
+    UserBlocked,
+    
+    /// <summary>
+    /// Текущий пользователь заблокирован другим пользователем
+    /// </summary>
+    BlockedByUser
 }

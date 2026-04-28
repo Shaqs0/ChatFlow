@@ -68,6 +68,10 @@ public class ChatService: IChatService
         if (!await _chatRepository.PersonExistAsync(otherPersonId))
             return new BaseResponse<string, CreateChat> 
                 { Message = "Невозможно создать чат", Type = ResponseType.PersonNotFound, Successfully = false, Status = 404, Errors = "Not Found", Data = null };
+
+        var permission = await _otherPersonDataRepository.CanSendDirectMessage(dataToken.PersonId, otherPersonId);
+        if (!permission.CanWrite)
+            return CreatePrivacyDeniedResponse<CreateChat>(permission);
         
         string? chatId = await _chatRepository.GetPrivateChatIdAsync(dataToken.PersonId, otherPersonId);
 
@@ -172,6 +176,12 @@ public class ChatService: IChatService
         if (missingPersons.Any())
             return new BaseResponse<string, CreateChat>
                 { Message = "Некоторые пользователи не найдены", Type = ResponseType.MissingPersons, Errors = "NotFound", Status = 404, Successfully = false, Data = null};
+
+        foreach (var personId in personIds.Distinct())
+        {
+            if (!await _otherPersonDataRepository.CanAddToGroup(dataToken.PersonId, personId))
+                return CreateErrorResponse<string, CreateChat>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
+        }
 
         var chatType = groupTypeChat == GroupTypeChat.Pub
             ? ChatType.Group
@@ -614,6 +624,9 @@ public class ChatService: IChatService
 
         if (me.Role != Roles.Owner && me.Role != Roles.Admin)
             return CreateErrorResponse<string, string>("У вас нет прав на добавление новых пользователей", ResponseType.AccessDenied, 403, "Forbidden");
+
+        if (!await _otherPersonDataRepository.CanAddToGroup(dataToken.PersonId, personId))
+            return CreateErrorResponse<string, string>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
 
         await _manager.SendMessageNewPersonInChat(chatId, personId, chat.Persons.Select(p => p.PersonId).ToList());
         await _chatRepository.AddPersonToGroupChat(chatId, personId);
@@ -1426,6 +1439,16 @@ public class ChatService: IChatService
     {
         foreach (var user in users)
             await _manager.SendMessageCreateChat(chatId, user.PersonId);
+    }
+
+    private BaseResponse<string, TData> CreatePrivacyDeniedResponse<TData>(ChatPermissionStatusResponse permission)
+    {
+        return permission.Reason switch
+        {
+            "UserBlocked" => CreateErrorResponse<string, TData>("Вы заблокировали этого пользователя", ResponseType.UserBlocked, 403, "Forbidden"),
+            "BlockedByUser" => CreateErrorResponse<string, TData>("Пользователь заблокировал вас", ResponseType.BlockedByUser, 403, "Forbidden"),
+            _ => CreateErrorResponse<string, TData>("Пользователь запретил входящие личные сообщения", ResponseType.PrivacyDenied, 403, "Forbidden")
+        };
     }
     
     private Chats GetPersonChats(string personId, List<ChatDocument> chats)

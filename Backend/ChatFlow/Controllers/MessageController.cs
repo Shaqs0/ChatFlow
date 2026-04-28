@@ -172,17 +172,27 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <summary>
     /// Позволяет отправить сообщение
     /// </summary>
+    /// <remarks>
+    /// Для обычных личных и групповых чатов backend шифрует текст на сервере, поэтому поля <c>Signature</c> и <c>Keys</c>
+    /// передавать нельзя. Для секретных личных и секретных групповых чатов сообщение должно быть уже зашифровано клиентом,
+    /// а <c>Signature</c> и <c>Keys</c> обязательны.
+    ///
+    /// Для личных чатов (<c>Private</c> и <c>SecretPrivate</c>) перед сохранением сообщения backend повторно проверяет
+    /// block/privacy статус между участниками. Это защищает старые уже созданные чаты после изменения настроек приватности.
+    /// </remarks>
     /// <param name="chatId">Идентификатор чата в который отправить сообщение</param>
     /// <param name="message">Данные сообщения</param>
     /// <param name="cancellationToken">Токен отмены отправки сообщения</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен или запрещено отправлять сообщения</response>
-    /// <response code="404">Чат не найден</response>
+    /// <response code="200">Сообщение успешно отправлено. Type: <c>Ok</c>.</response>
+    /// <response code="400">Переданы недопустимые поля для типа чата или отсутствуют обязательные поля E2E-сообщения. Type: <c>InvalidMessageFields</c> или <c>MissingRequiredFields</c>.</response>
+    /// <response code="403">Невалидный jwt token, пользователь не состоит в чате, нет прав писать в чат, пользователь заблокирован или privacy запрещает ЛС. Type: <c>JwtTokenVerificationFailed</c>, <c>UserNotInChat</c>, <c>AccessDenied</c>, <c>UserBlocked</c>, <c>BlockedByUser</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Чат или reply-сообщение не найдено. Type: <c>ChatNotFound</c> или <c>MessageNotFound</c>.</response>
     [Authorize]
     [HttpPost("{chatId}/messages")]
     [ApiVersion("1.0")]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SendMessage([Required] [FromRoute] string chatId, [FromBody] Message message, CancellationToken cancellationToken)
@@ -208,18 +218,24 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <summary>
     /// Позволяет отправить сообщение с ответом
     /// </summary>
+    /// <remarks>
+    /// Работает как обычная отправка сообщения, но дополнительно проверяет существование сообщения,
+    /// на которое пользователь отвечает. Для личных чатов также применяется проверка block/privacy статуса.
+    /// </remarks>
     /// <param name="chatId">Идентификатор чата в который отправить сообщение</param>
     /// <param name="messageId">Идентификатор отвечаемого сообщения</param>
     /// <param name="message">Данные сообщения</param>
     /// <param name="cancellationToken">Токен отмены отправки сообщения</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен или запрещено отправлять сообщения</response>
-    /// <response code="404">Чат или сообщение не найдено</response>
+    /// <response code="200">Сообщение-ответ успешно отправлено. Type: <c>Ok</c>.</response>
+    /// <response code="400">Переданы недопустимые поля для типа чата или отсутствуют обязательные поля E2E-сообщения. Type: <c>InvalidMessageFields</c> или <c>MissingRequiredFields</c>.</response>
+    /// <response code="403">Невалидный jwt token, пользователь не состоит в чате, нет прав писать в чат, пользователь заблокирован или privacy запрещает ЛС. Type: <c>JwtTokenVerificationFailed</c>, <c>UserNotInChat</c>, <c>AccessDenied</c>, <c>UserBlocked</c>, <c>BlockedByUser</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Чат или сообщение, на которое идет ответ, не найдено. Type: <c>ChatNotFound</c> или <c>MessageNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost("{chatId}/messages/{messageId}/reply")]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SendReplyMessage([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId, [FromBody] Message message, CancellationToken cancellationToken)
@@ -246,20 +262,26 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// Позволяет переслать сообщение
     /// </summary>
     /// <remarks>
-    /// Если передан объект message, то оно будет отправлено ответом на пересылаемое сообщение и в ответе будет объект нового сообщения, а не пересылаемого 
+    /// Если передан объект <c>message</c>, он будет отправлен ответом на пересылаемое сообщение,
+    /// и в ответе будет объект нового сообщения, а не пересылаемого.
+    ///
+    /// Нельзя пересылать из секретного чата и нельзя пересылать в секретный чат.
+    /// Если целевой чат является личным, backend проверяет block/privacy статус с собеседником перед сохранением.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата откуда переслать сообщение</param>
     /// <param name="messageId">Идентификатор пересылаемого сообщения</param>
     /// <param name="request">Данные для пересылки сообщения</param>
     /// <param name="cancellationToken">Токен отмены отправки сообщения</param>
     /// <returns></returns>
-    /// <response code="200">Успешно</response>
-    /// <response code="403">Невалидный jwt токен или запрещено отправлять сообщения</response>
-    /// <response code="404">Чат или сообщение не найдено</response>
+    /// <response code="200">Сообщение успешно переслано. Type: <c>Ok</c>.</response>
+    /// <response code="400">В дополнительном сообщении переданы недопустимые поля для обычного чата. Type: <c>InvalidMessageFields</c>.</response>
+    /// <response code="403">Невалидный jwt token, пользователь не состоит в исходном/целевом чате, пересылка из/в секретный чат запрещена, нет прав писать в целевой чат, пользователь заблокирован или privacy запрещает ЛС. Type: <c>JwtTokenVerificationFailed</c>, <c>UserNotInChat</c>, <c>DeniedForwardFromSecretChat</c>, <c>AccessDenied</c>, <c>UserBlocked</c>, <c>BlockedByUser</c> или <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Исходный чат, целевой чат или пересылаемое сообщение не найдено. Type: <c>ChatNotFound</c> или <c>MessageNotFound</c>.</response>
     [Authorize]
     [ApiVersion("1.0")]
     [HttpPost("{chatId}/messages/{messageId}/forward")]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SendMessage1([Required] [FromRoute] string chatId, [Required] [FromRoute] string messageId, [FromBody] ForwardMessageRequest request, CancellationToken cancellationToken)

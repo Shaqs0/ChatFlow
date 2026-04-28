@@ -1,3 +1,5 @@
+using ChatFlow.Models.DB;
+using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 
 namespace ChatFlow.Repository.Interfaces;
@@ -42,4 +44,20 @@ public interface IOtherPersonDataRepository
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task DeletePersonDataAsync(string personId);
+
+    public Task<PrivacySettingsResponse> GetPrivacySettings(string personId);
+
+    public Task<PrivacySettingsResponse> UpdatePrivacySettings(string personId, UpdatePrivacySettingsRequest request);
+
+    public Task<ChatPermissionStatusResponse> CanSendDirectMessage(string fromPersonId, string toPersonId);
+
+    public Task<bool> CanAddToGroup(string actorPersonId, string targetPersonId);
+
+    public Task<bool> CanViewProfilePhotos(string viewerPersonId, string ownerPersonId);
+
+    public Task BlockUser(string ownerPersonId, string targetPersonId);
+
+    public Task UnblockUser(string ownerPersonId, string targetPersonId);
+
+    public Task<ChatPermissionStatusResponse> GetBlockStatus(string myPersonId, string otherPersonId);
 }
