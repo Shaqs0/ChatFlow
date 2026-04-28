@@ -87,7 +87,10 @@ public class CacheWarmupService : IHostedService
             //         (= свой ApplicationContext). Иначе один Scoped DbContext получает
             //         параллельные операции и кидает InvalidOperationException
             //         "A second operation was started on this context instance...".
-            const int parallel = 8;
+            var parallel = Math.Clamp(
+                _configuration.GetValue<int?>("Redis:WarmupParallelism") ?? 2,
+                1,
+                4);
             var semaphore = new SemaphoreSlim(parallel, parallel);
 
             var profileTasks = users.Select(async u =>

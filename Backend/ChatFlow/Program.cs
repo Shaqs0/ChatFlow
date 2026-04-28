@@ -269,6 +269,7 @@ builder.Services.AddSwaggerGen(options => {
     });
     
     options.OperationFilter<AuthorizeCheckOperationFilter>();
+    options.OperationFilter<MultipartFormDataOperationFilter>();
 
     var xmlFileName = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFileName));
@@ -284,11 +285,28 @@ builder.Services.AddSingleton<IMongoClient>(new MongoClient(mongoDbConnectionStr
 var redisDefault = builder.Configuration["RedisDefault"]
                    ?? throw new InvalidOperationException("Default Redis connection is missing.");
 
-builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Connect(redisDefault));
+var redisOptions = ConfigurationOptions.Parse(redisDefault);
+redisOptions.AbortOnConnectFail = false;
+redisOptions.ConnectRetry = builder.Configuration.GetValue<int?>("Redis:ConnectRetry") ?? 5;
+redisOptions.ConnectTimeout = builder.Configuration.GetValue<int?>("Redis:ConnectTimeoutMs") ?? 5_000;
+redisOptions.AsyncTimeout = builder.Configuration.GetValue<int?>("Redis:AsyncTimeoutMs") ?? 10_000;
+redisOptions.SyncTimeout = builder.Configuration.GetValue<int?>("Redis:SyncTimeoutMs") ?? 10_000;
+redisOptions.KeepAlive = builder.Configuration.GetValue<int?>("Redis:KeepAliveSeconds") ?? 30;
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(ConnectionMultiplexer.Connect(redisOptions));
 
 // Подключает БД
 string? connectionString = builder.Configuration["MySql"];
-builder.Services.AddDbContext<ApplicationContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("MySql connection string is missing.");
+
+builder.Services.AddDbContext<ApplicationContext>(options => options.UseMySql(
+    connectionString,
+    ServerVersion.AutoDetect(connectionString),
+    mySqlOptions => mySqlOptions.EnableRetryOnFailure(
+        maxRetryCount: 5,
+        maxRetryDelay: TimeSpan.FromSeconds(10),
+        errorNumbersToAdd: null)));
 
 var app = builder.Build();
 

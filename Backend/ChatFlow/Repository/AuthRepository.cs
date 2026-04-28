@@ -77,8 +77,15 @@ public class AuthRepository : IAuthRepository
     public async Task AddJwtTokenToBanAsync(string personId, string token)
     {
         var tag = $"ban:{personId}";
-        await _database.SetAddAsync(tag, token);
-        await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        try
+        {
+            await _database.SetAddAsync(tag, token);
+            await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        }
+        catch (RedisException ex)
+        {
+            _logger.LogWarning(ex, "Redis unavailable while adding JWT token to ban list for {PersonId}", personId);
+        }
     }
 
     public async Task AddSessionToBanAsync(string sessionId, string personId)
@@ -90,8 +97,15 @@ public class AuthRepository : IAuthRepository
                 .SetProperty(r => r.RevokedAt, r => DateTime.UtcNow));
 
         var tag = "sessions";
-        await _database.SetAddAsync(tag, sessionId);
-        await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        try
+        {
+            await _database.SetAddAsync(tag, sessionId);
+            await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        }
+        catch (RedisException ex)
+        {
+            _logger.LogWarning(ex, "Redis unavailable while adding session to ban list for {PersonId}", personId);
+        }
     }
 
     public async Task AddSessionsToBanAsync(IEnumerable<string> sessionIds, string personId)
@@ -110,17 +124,39 @@ public class AuthRepository : IAuthRepository
 
         RedisValue[] redisValues = sessionsList.Select(id => (RedisValue)id).ToArray();
 
-        await _database.SetAddAsync(tag, redisValues);
-        await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        try
+        {
+            await _database.SetAddAsync(tag, redisValues);
+            await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
+        }
+        catch (RedisException ex)
+        {
+            _logger.LogWarning(ex, "Redis unavailable while adding sessions to ban list for {PersonId}", personId);
+        }
     }
 
     public async Task<bool> IsBannedTokenAsync(string personId, string token, string sessionId)
     {
         var tag = $"ban:{personId}";
         var tagSession = "sessions";
-        bool isBanned = await _database.SetContainsAsync(tag, token);
-        bool isBannedSession = await _database.SetContainsAsync(tagSession, sessionId);
-        return isBanned || isBannedSession;
+        try
+        {
+            var isBannedTask = _database.SetContainsAsync(tag, token);
+            var isBannedSessionTask = _database.SetContainsAsync(tagSession, sessionId);
+
+            await Task.WhenAll(isBannedTask, isBannedSessionTask);
+            return isBannedTask.Result || isBannedSessionTask.Result;
+        }
+        catch (RedisException ex)
+        {
+            _logger.LogWarning(ex, "Redis unavailable while checking ban list for {PersonId}. Falling back to MySQL session state.", personId);
+
+            return await _context.Sessions
+                .AsNoTracking()
+                .AnyAsync(s => s.PersonId == personId
+                               && s.SessionId == sessionId
+                               && s.IsRevoked);
+        }
     }
 
     // ------------------------------ Sessions ------------------------------

@@ -88,11 +88,45 @@ public class MediaService : IMediaService
         var chat = auth.Chat!;
         var personId = auth.PersonId!;
         var files = request.Files.Where(file => file.Length > 0).ToList();
-        var keys = ParseKeys(request.Keys);
-        if (request.Keys is not null && keys is null)
-            return CreateErrorResponse<string, SendMessage>("Поле keys должно быть JSON object deviceId -> encrypted key", ResponseType.InvalidMessageFields, 400, "Bad Request");
 
-        var validation = await ValidateMediaRequestAsync(chat, request.Text, request.Signature, keys, files, cancellationToken);
+        var signature = string.IsNullOrWhiteSpace(request.Signature) ? null : request.Signature;
+        var keysRaw = string.IsNullOrWhiteSpace(request.Keys) ? null : request.Keys;
+
+        if (chat.Type is ChatType.Private or ChatType.Group
+            && (keysRaw is not null || signature is not null))
+        {
+            return CreateErrorResponse<string, SendMessage>(
+                "Поля 'signature' и 'keys' используются только для секретных чатов. Для обычного чата оставьте их пустыми.",
+                ResponseType.InvalidMessageFields,
+                400,
+                "Bad Request");
+        }
+
+        Dictionary<string, string>? keys = null;
+        if (keysRaw is not null)
+        {
+            try
+            {
+                keys = ParseKeys(keysRaw);
+            }
+            catch (JsonException)
+            {
+                return CreateErrorResponse<string, SendMessage>(
+                    "Поле keys должно быть JSON object формата {\"deviceId\":\"encryptedKey\"}",
+                    ResponseType.InvalidMessageFields,
+                    400,
+                    "Bad Request");
+            }
+
+            if (keys is null)
+                return CreateErrorResponse<string, SendMessage>(
+                    "Поле keys должно быть JSON object формата {\"deviceId\":\"encryptedKey\"}",
+                    ResponseType.InvalidMessageFields,
+                    400,
+                    "Bad Request");
+        }
+
+        var validation = await ValidateMediaRequestAsync(chat, request.Text, signature, keys, files, cancellationToken);
         if (validation is not null)
             return validation;
 
@@ -104,7 +138,7 @@ public class MediaService : IMediaService
             Created = DateTime.UtcNow,
             MessageType = MessageStatus.Send,
             SenderId = personId,
-            Signature = request.Signature,
+            Signature = signature,
             Keys = keys,
             Attachments = new List<MessageAttachment>(),
             Views = new List<ReadMessage>

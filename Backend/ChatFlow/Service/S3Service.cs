@@ -285,9 +285,16 @@ public class S3Service: IS3Service
         {
             var current = await stream.ReadAsync(buffer.AsMemory(read, buffer.Length - read), cancellationToken);
             if (current == 0)
-                return read == 0;
+            {
+                // Чистый EOF до начала следующего чанка — нормальное завершение файла.
+                if (read == 0)
+                    return false;
+                throw new EndOfStreamException("Медиафайл поврежден");
+            }
+
             read += current;
         }
+
         return true;
     }
 

@@ -77,7 +77,16 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
 
         var configuration = builder.Build();
         var connectionString = configuration["MySql-Migration"];
-        optionsBuilder.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException("MySql-Migration connection string is missing.");
+
+        optionsBuilder.UseMySql(
+            connectionString,
+            ServerVersion.AutoDetect(connectionString),
+            mySqlOptions => mySqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 5,
+                maxRetryDelay: TimeSpan.FromSeconds(10),
+                errorNumbersToAdd: null));
 
         return new ApplicationContext(optionsBuilder.Options);
     }

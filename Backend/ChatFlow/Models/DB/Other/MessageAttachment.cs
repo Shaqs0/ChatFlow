@@ -9,7 +9,7 @@ public class MessageAttachment
     public required string AttachmentId { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-    public required string StorageKey { get; set; }
+    public string StorageKey { get; set; } = string.Empty;
 
     public required string OriginalFileName { get; set; }
 

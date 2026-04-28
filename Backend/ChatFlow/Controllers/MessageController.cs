@@ -289,6 +289,17 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
                 Errors = "Bad Request"
             });
         }
+        catch (IOException ex)
+        {
+            return BadRequest(new BaseResponse<string, SendMessage>
+            {
+                Message = $"Некорректный multipart/form-data: {ex.Message}",
+                Type = ResponseType.InvalidFile,
+                Status = 400,
+                Successfully = false,
+                Errors = "Bad Request"
+            });
+        }
         finally
         {
             CleanupTempFiles(tempFiles);
@@ -375,6 +386,17 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
             return BadRequest(new BaseResponse<string, MessageAttachment>
             {
                 Message = ex.Message,
+                Type = ResponseType.InvalidFile,
+                Status = 400,
+                Successfully = false,
+                Errors = "Bad Request"
+            });
+        }
+        catch (IOException ex)
+        {
+            return BadRequest(new BaseResponse<string, MessageAttachment>
+            {
+                Message = $"Некорректный multipart/form-data: {ex.Message}",
                 Type = ResponseType.InvalidFile,
                 Status = 400,
                 Successfully = false,
@@ -593,34 +615,22 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         List<(string Path, FileStream Stream)> tempFiles,
         CancellationToken cancellationToken)
     {
-        var reader = CreateMultipartReader();
-        var request = new MediaMessageRequest();
-        MultipartSection? section;
+        if (!Request.HasFormContentType)
+            throw new InvalidDataException("Content-Type multipart/form-data обязателен");
 
-        while ((section = await reader.ReadNextSectionAsync(cancellationToken)) is not null)
+        var form = await Request.ReadFormAsync(cancellationToken);
+        var request = new MediaMessageRequest
         {
-            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var contentDisposition))
-                continue;
+            Text = form["text"].FirstOrDefault() ?? string.Empty,
+            Signature = form["signature"].FirstOrDefault(),
+            Keys = form["keys"].FirstOrDefault()
+        };
 
-            if (contentDisposition.DispositionType.Equals("form-data")
-                && string.IsNullOrEmpty(contentDisposition.FileName.Value)
-                && string.IsNullOrEmpty(contentDisposition.FileNameStar.Value))
-            {
-                var name = HeaderUtilities.RemoveQuotes(contentDisposition.Name).Value;
-                using var streamReader = new StreamReader(section.Body);
-                var value = await streamReader.ReadToEndAsync(cancellationToken);
-                if (string.Equals(name, "text", StringComparison.OrdinalIgnoreCase))
-                    request.Text = value;
-                else if (string.Equals(name, "signature", StringComparison.OrdinalIgnoreCase))
-                    request.Signature = value;
-                else if (string.Equals(name, "keys", StringComparison.OrdinalIgnoreCase))
-                    request.Keys = value;
-            }
-            else if (contentDisposition.DispositionType.Equals("form-data"))
-            {
-                request.Files.Add(await ReadSectionFileAsync(section, contentDisposition, tempFiles, cancellationToken));
-            }
-        }
+        request.Files.AddRange(form.Files.GetFiles("files"));
+        request.Files.AddRange(form.Files.GetFiles("files[]"));
+
+        if (request.Files.Count == 0)
+            request.Files.AddRange(form.Files);
 
         return request;
     }
@@ -629,21 +639,13 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         List<(string Path, FileStream Stream)> tempFiles,
         CancellationToken cancellationToken)
     {
-        var reader = CreateMultipartReader();
-        MultipartSection? section;
+        if (!Request.HasFormContentType)
+            throw new InvalidDataException("Content-Type multipart/form-data обязателен");
 
-        while ((section = await reader.ReadNextSectionAsync(cancellationToken)) is not null)
-        {
-            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var contentDisposition))
-                continue;
-
-            if (contentDisposition.DispositionType.Equals("form-data")
-                && (!string.IsNullOrEmpty(contentDisposition.FileName.Value)
-                    || !string.IsNullOrEmpty(contentDisposition.FileNameStar.Value)))
-            {
-                return await ReadSectionFileAsync(section, contentDisposition, tempFiles, cancellationToken);
-            }
-        }
+        var form = await Request.ReadFormAsync(cancellationToken);
+        var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+        if (file is not null)
+            return file;
 
         throw new InvalidDataException("Файл не найден в multipart/form-data");
     }
