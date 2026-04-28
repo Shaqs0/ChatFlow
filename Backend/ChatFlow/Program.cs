@@ -102,6 +102,12 @@ builder.Services.AddSingleton<S3Service>();
 builder.Services.AddSingleton<IEncryptionService, EncryptionService>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
+// Слой кеша Redis (cache-aside поверх IConnectionMultiplexer)
+builder.Services.AddSingleton<IRedisCacheService, RedisCacheService>();
+
+// Прогрев кеша на старте приложения (best-effort, не блокирует запуск)
+builder.Services.AddHostedService<CacheWarmupService>();
+
 builder.Services.AddHttpContextAccessor();
 
 // ElasticSearch

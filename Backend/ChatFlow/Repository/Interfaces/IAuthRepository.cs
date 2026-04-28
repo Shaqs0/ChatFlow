@@ -126,9 +126,35 @@ public interface IAuthRepository
 
     /// <summary>
     /// Удаляет Redis-кеш, связанный с пользователем
-    /// (бан-листы токенов/сессий, кэш существования пользователя, кэш публичных ключей)
+    /// (бан-листы токенов/сессий, кэш существования пользователя, кэш публичных ключей,
+    /// кэш профиля, изображений, тега и записи Persons по id/телефону)
     /// </summary>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task ClearUserCacheAsync(string personId);
+
+    /// <summary>
+    /// Обновляет номер телефона пользователя через ExecuteUpdate (без EF tracking)
+    /// и инвалидирует соответствующие кеш-ключи.
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <param name="newPhoneNumber">Новый номер телефона</param>
+    /// <returns>true — запись была обновлена</returns>
+    public Task<bool> UpdatePhoneNumberAsync(string personId, string newPhoneNumber);
+
+    /// <summary>
+    /// Обновляет хеш пароля и увеличивает PasswordVersion через ExecuteUpdate
+    /// (без EF tracking) и инвалидирует кеш пользователя.
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <param name="newPasswordHash">Новый хеш пароля</param>
+    /// <returns>true — запись была обновлена</returns>
+    public Task<bool> UpdatePasswordAsync(string personId, string newPasswordHash);
+
+    /// <summary>
+    /// Возвращает первые take записей пользователей (для прогрева кеша на старте).
+    /// </summary>
+    /// <param name="take">Сколько записей вернуть</param>
+    /// <returns></returns>
+    public Task<List<Persons>> GetRecentUsersAsync(int take);
 }

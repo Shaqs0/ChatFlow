@@ -1,50 +1,60 @@
-using ChatFlow.Enums;
 using ChatFlow.Models.DB;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Repository.Interfaces;
+using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using MongoDB.Driver;
 
 namespace ChatFlow.Repository;
 
-public class MessageRepository: IMessageRepository
+public class MessageRepository : IMessageRepository
 {
     private readonly ILogger<MessageRepository> _logger;
     private readonly IMongoCollection<ChatDocument> _chatCollections;
     private readonly IMongoCollection<MessageData> _messageCollections;
+    private readonly IRedisCacheService _cache;
 
-    public MessageRepository(IMongoClient client, ILogger<MessageRepository> logger)
+    public MessageRepository(IMongoClient client, ILogger<MessageRepository> logger, IRedisCacheService cache)
     {
         _logger = logger;
-        
+        _cache = cache;
+
         var chatDatabase = client.GetDatabase("ChatData");
         var messageDatabase = client.GetDatabase("Messages");
-        
+
         _chatCollections = chatDatabase.GetCollection<ChatDocument>("chats");
         _messageCollections = messageDatabase.GetCollection<MessageData>("messages");
     }
 
+    // ------------------------------ READS ------------------------------
+
     public async Task<ChatDocument?> GetChatAsync(string chatId)
     {
-        var filter = Builders<ChatDocument>.Filter.Eq(chat => chat.ChatId, chatId);
-        return await _chatCollections.Find(filter).FirstOrDefaultAsync();
+        // Используем единый ключ кеша чата (тот же что и в ChatRepository.GetChat).
+        return await _cache.GetOrSetAsync(
+            CacheKeys.Chat(chatId),
+            async () =>
+            {
+                var filter = Builders<ChatDocument>.Filter.Eq(chat => chat.ChatId, chatId);
+                return await _chatCollections.Find(filter).FirstOrDefaultAsync();
+            },
+            CacheTtl.Chat);
     }
 
-    public async Task SaveMessageAsync(MessageData message, CancellationToken token)
+    public async Task<(List<MessageData> Messages, long TotalCount)> GetMessagesByChatIdAsync(
+        string chatId, int limit, int offset, string personId)
     {
-        await _messageCollections.InsertOneAsync(message,null, token);
-    }
-    
-    public async Task<(List<MessageData> Messages, long TotalCount)> GetMessagesByChatIdAsync(string chatId, int limit, int offset, string personId)
-    {
+        // Пагинированные списки сообщений не кешируем — слишком высокая cardinality
+        // (limit×offset × clearedAt × personId), пользы мало, кеш быстро бы засорялся.
         try
         {
             var chat = await GetChatAsync(chatId);
             chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
+
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId)
-                );
-            
+            );
+
             if (clearedAt != default)
                 filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
 
@@ -65,19 +75,20 @@ public class MessageRepository: IMessageRepository
             return (new List<MessageData>(), 0);
         }
     }
-    
-    public async Task<(List<MessageData> Messages, long TotalCount)> GetMessagesByChatIdAsync(string chatId, int limit, int offset, string deviceId, string personId)
+
+    public async Task<(List<MessageData> Messages, long TotalCount)> GetMessagesByChatIdAsync(
+        string chatId, int limit, int offset, string deviceId, string personId)
     {
         try
         {
             var chat = await GetChatAsync(chatId);
             chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
+
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
                 Builders<MessageData>.Filter.Exists($"Keys.{deviceId}")
             );
-            
+
             if (clearedAt != default)
                 filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
 
@@ -101,85 +112,112 @@ public class MessageRepository: IMessageRepository
 
     public async Task<MessageData?> GetLastMessageAsync(string chatId, string personId)
     {
-        try
-        {
-            var chat = await GetChatAsync(chatId);
-            chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
-            var filter = Builders<MessageData>.Filter.And(
-                Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId)
-            );
-            
-            if (clearedAt != default)
-                filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
-            
-            var messages = await _messageCollections
-                .Find(filter)
-                .SortByDescending(x => x.Created)
-                .Limit(1).FirstOrDefaultAsync();
+        return await _cache.GetOrSetAsync(
+            CacheKeys.LastMessage(chatId, personId),
+            async () =>
+            {
+                try
+                {
+                    var chat = await GetChatAsync(chatId);
+                    chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
-            return messages;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Ошибка при получении сообщений для чата {ChatId}", chatId);
-            return null;
-        }
+                    var filter = Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId);
+
+                    if (clearedAt != default)
+                        filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
+
+                    return await _messageCollections
+                        .Find(filter)
+                        .SortByDescending(x => x.Created)
+                        .Limit(1)
+                        .FirstOrDefaultAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Ошибка при получении последнего сообщения для чата {ChatId}", chatId);
+                    return null;
+                }
+            },
+            CacheTtl.LastMessage);
     }
 
     public async Task<MessageData?> GetLastMessageAsync(string chatId, string deviceId, string personId)
     {
-        try
-        {
-            var chat = await GetChatAsync(chatId);
-            chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
-            var filter = Builders<MessageData>.Filter.And(
-                Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
-                Builders<MessageData>.Filter.Exists($"Keys.{deviceId}")
-            );
-            
-            if (clearedAt != default)
-                filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
+        return await _cache.GetOrSetAsync(
+            CacheKeys.LastMessageForDevice(chatId, deviceId, personId),
+            async () =>
+            {
+                try
+                {
+                    var chat = await GetChatAsync(chatId);
+                    chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
-            var message = await _messageCollections
-                .Find(filter)
-                .SortByDescending(x => x.Created)
-                .Limit(1)
-                .FirstOrDefaultAsync();
+                    var filter = Builders<MessageData>.Filter.And(
+                        Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
+                        Builders<MessageData>.Filter.Exists($"Keys.{deviceId}")
+                    );
 
-            return message;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Ошибка при получении последнего сообщения для чата {ChatId} и устройства {DeviceId}", chatId, deviceId);
-            return null;
-        }
+                    if (clearedAt != default)
+                        filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
+
+                    return await _messageCollections
+                        .Find(filter)
+                        .SortByDescending(x => x.Created)
+                        .Limit(1)
+                        .FirstOrDefaultAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Ошибка при получении последнего сообщения для чата {ChatId} и устройства {DeviceId}", chatId, deviceId);
+                    return null;
+                }
+            },
+            CacheTtl.LastMessage);
     }
-    
+
     public async Task<MessageData?> GetMessageByIdAsync(string chatId, string messageId, string personId)
     {
-        try
+        // Сообщение само по себе кешируется по {chatId, messageId} — независимо от personId.
+        // Однако с учётом ClearedMessagesForUsers нужно проверить clearedAt после чтения.
+        var cached = await _cache.GetAsync<MessageData>(CacheKeys.Message(chatId, messageId));
+        if (cached is not null)
         {
             var chat = await GetChatAsync(chatId);
-            chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
+            if (chat is not null
+                && chat.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt)
+                && clearedAt != default
+                && cached.Created <= clearedAt)
+            {
+                return null;
+            }
+            return cached;
+        }
+
+        try
+        {
+            var chatFromDb = await GetChatAsync(chatId);
+            chatFromDb!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
+
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
                 Builders<MessageData>.Filter.Eq(x => x.MessageId, messageId)
             );
-            
-            if (clearedAt != default)
-                filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
-            
-            var message = await _messageCollections
-                .Find(filter).FirstOrDefaultAsync();
 
-            return message;
+            var raw = await _messageCollections.Find(filter).FirstOrDefaultAsync();
+
+            if (raw is not null)
+                await _cache.SetAsync(CacheKeys.Message(chatId, messageId), raw, CacheTtl.Message);
+
+            // После того как закешировали "сырое" сообщение, применяем фильтр clearedAt
+            // именно для возврата клиенту.
+            if (raw is not null && clearedAt != default && raw.Created <= clearedAt)
+                return null;
+
+            return raw;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Ошибка при получении сообщений для чата {ChatId}", chatId);
+            _logger.LogError(ex, "Ошибка при получении сообщения {MessageId} в чате {ChatId}", messageId, chatId);
             return null;
         }
     }
@@ -187,30 +225,97 @@ public class MessageRepository: IMessageRepository
     public async Task<List<MessageData>> GetMessagesByIdsAsync(string chatId, List<string> messageIds, string personId)
     {
         var result = new List<MessageData>();
+        var missing = new List<string>();
+
+        // Пробуем взять каждое сообщение из кеша; что не нашли — добираем одной выборкой из Mongo.
+        foreach (var id in messageIds)
+        {
+            var cached = await _cache.GetAsync<MessageData>(CacheKeys.Message(chatId, id));
+            if (cached is not null)
+                result.Add(cached);
+            else
+                missing.Add(id);
+        }
+
+        if (missing.Count == 0)
+        {
+            return await ApplyClearedAtFilterAsync(result, chatId, personId);
+        }
 
         try
         {
-            var chat = await GetChatAsync(chatId);
-            chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
-            
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
-                Builders<MessageData>.Filter.In(x => x.MessageId, messageIds)
+                Builders<MessageData>.Filter.In(x => x.MessageId, missing)
             );
-            
-            if (clearedAt != default)
-                filter &= Builders<MessageData>.Filter.Gt(x => x.Created, clearedAt);
-            
-            result = await _messageCollections
-                .Find(filter)
-                .ToListAsync();
+
+            var fetched = await _messageCollections.Find(filter).ToListAsync();
+
+            foreach (var msg in fetched)
+                await _cache.SetAsync(CacheKeys.Message(chatId, msg.MessageId), msg, CacheTtl.Message);
+
+            result.AddRange(fetched);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Ошибка при получении сообщений по списку Id для чата {ChatId}", chatId);
         }
-        return result;
+
+        return await ApplyClearedAtFilterAsync(result, chatId, personId);
     }
+
+    public async Task SaveMessageAsync(MessageData message, CancellationToken token)
+    {
+        await _messageCollections.InsertOneAsync(message, null, token);
+
+        // Сообщение появилось — устаревает кеш "последнего сообщения" и unread-счётчиков
+        // для всех участников чата. SCAN-инвалидация по шаблону.
+        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{message.ChatId}:*");
+        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{message.ChatId}:*");
+    }
+
+    public async Task<int> GetCountMessageView(string chatId, string messageId)
+    {
+        var key = CacheKeys.MessageViews(chatId, messageId);
+        var cached = await _cache.GetAsync<int?>(key);
+        if (cached.HasValue)
+            return cached.Value;
+
+        var filter = Builders<MessageData>.Filter.And(
+            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+            Builders<MessageData>.Filter.Eq(m => m.MessageId, messageId)
+        );
+
+        var message = await _messageCollections.Find(filter).FirstOrDefaultAsync();
+        var count = message?.Views?.Count ?? 0;
+
+        await _cache.SetAsync<int?>(key, count, CacheTtl.MessageViews);
+        return count;
+    }
+
+    public async Task<int> GetUnReadMessageViewAsync(string chatId, string personId)
+    {
+        var key = CacheKeys.UnreadCount(chatId, personId);
+        var cached = await _cache.GetAsync<int?>(key);
+        if (cached.HasValue)
+            return cached.Value;
+
+        var filter = Builders<MessageData>.Filter.And(
+            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+            Builders<MessageData>.Filter.Not(
+                Builders<MessageData>.Filter.ElemMatch(
+                    m => m.Views,
+                    v => v.PersonId == personId
+                )
+            )
+        );
+
+        var count = (int)await _messageCollections.CountDocumentsAsync(filter);
+        await _cache.SetAsync<int?>(key, count, CacheTtl.UnreadCount);
+        return count;
+    }
+
+    // ------------------------------ WRITES ------------------------------
 
     public async Task<bool> UpdateMessageAsync(MessageData updatedMessage)
     {
@@ -221,6 +326,20 @@ public class MessageRepository: IMessageRepository
                 m => m.MessageId == updatedMessage.MessageId,
                 updatedMessage
             );
+
+            if (result.ModifiedCount > 0)
+            {
+                // Обновляем кеш самого сообщения и сбрасываем "последнее сообщение"
+                // (мог измениться текст превью).
+                await _cache.SetAsync(
+                    CacheKeys.Message(updatedMessage.ChatId, updatedMessage.MessageId),
+                    updatedMessage,
+                    CacheTtl.Message);
+
+                await _cache.RemoveByPatternAsync(
+                    $"{CacheKeys.Prefix}:msg:last:{updatedMessage.ChatId}:*");
+            }
+
             return result.ModifiedCount > 0;
         }
         catch (Exception ex)
@@ -240,6 +359,19 @@ public class MessageRepository: IMessageRepository
             );
 
             var result = await _messageCollections.DeleteOneAsync(filter);
+
+            if (result.DeletedCount > 0)
+            {
+                await _cache.RemoveAsync(new[]
+                {
+                    CacheKeys.Message(chatId, messageId),
+                    CacheKeys.MessageViews(chatId, messageId)
+                });
+
+                await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
+                await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
+            }
+
             return result.DeletedCount > 0;
         }
         catch (Exception ex)
@@ -256,6 +388,13 @@ public class MessageRepository: IMessageRepository
             var filter = Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId);
 
             var result = await _messageCollections.DeleteManyAsync(filter);
+
+            // Все ключи сообщений и метаданных этого чата — выкидываем через SCAN.
+            await _cache.RemoveByPatternAsync(CacheKeys.MessagePatternForChat(chatId));
+            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
+            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
+            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:views:{chatId}:*");
+
             return result.DeletedCount > 0;
         }
         catch (Exception ex)
@@ -265,32 +404,22 @@ public class MessageRepository: IMessageRepository
         }
     }
 
-    public async Task<int> GetCountMessageView(string chatId, string messageId)
+    /// <summary>
+    /// Применяет фильтр ClearedMessagesForUsers к закешированным сообщениям перед
+    /// возвратом клиенту (clearedAt — это per-user отсечение видимой истории).
+    /// </summary>
+    private async Task<List<MessageData>> ApplyClearedAtFilterAsync(
+        List<MessageData> messages, string chatId, string personId)
     {
-        var filter = Builders<MessageData>.Filter.And(
-            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
-            Builders<MessageData>.Filter.Eq(m => m.MessageId, messageId)
-        );
+        if (messages.Count == 0)
+            return messages;
 
-        var message = await _messageCollections
-            .Find(filter)
-            .FirstOrDefaultAsync();
+        var chat = await GetChatAsync(chatId);
+        if (chat is null
+            || !chat.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt)
+            || clearedAt == default)
+            return messages;
 
-        return message?.Views?.Count ?? 0;
-    }
-
-    public async Task<int> GetUnReadMessageViewAsync(string chatId, string personId)
-    {
-        var filter = Builders<MessageData>.Filter.And(
-            Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
-            Builders<MessageData>.Filter.Not(
-                Builders<MessageData>.Filter.ElemMatch(
-                    m => m.Views,
-                    v => v.PersonId == personId
-                )
-            )
-        );
-
-        return (int)await _messageCollections.CountDocumentsAsync(filter);
+        return messages.Where(m => m.Created > clearedAt).ToList();
     }
 }

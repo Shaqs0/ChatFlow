@@ -76,10 +76,12 @@ public class AccountService
         var person = await _authRepository.GetUserByIdAsync(dataToken!.PersonId);
         if (person == null)
             return ResponseFactory.PersonNotFound<string>();
-            
-        person.NumberPhone = phoneNumber;
-        await _authRepository.SaveChangesAsync();
-            
+
+        // Используем ExecuteUpdate-метод репозитория: он сам сбрасывает кеш по id и обоим телефонам.
+        var updated = await _authRepository.UpdatePhoneNumberAsync(person.PersonId, phoneNumber);
+        if (!updated)
+            return ResponseFactory.PersonNotFound<string>();
+
         return ResponseFactory.Success("Номер телефона успешно обновлен", "Номер телефона обновлен");
     }
     
@@ -150,14 +152,9 @@ public class AccountService
     /// <param name="newPassword">Новый пароль</param>
     private async Task UpdateUserPasswordAsync(string personId, string newPassword)
     {
-        var person = await _authRepository.GetUserByIdAsync(personId);
-        
-        if (person is null)
-            return;
-        
-        person.PasswordVersion++;
-        person.PasswordHash = newPassword;
-        await _authRepository.SaveChangesAsync();
+        // ExecuteUpdate в репозитории атомарно меняет PasswordHash и инкрементит PasswordVersion,
+        // а также инвалидирует кеш user:byId и user:byPhone.
+        await _authRepository.UpdatePasswordAsync(personId, newPassword);
     }
 
     /// <summary>

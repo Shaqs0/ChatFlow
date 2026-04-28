@@ -1,36 +1,64 @@
 ﻿using ChatFlow.Models.DB;
 using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts;
+using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 namespace ChatFlow.Repository;
 
-public class AuthRepository: IAuthRepository
+public class AuthRepository : IAuthRepository
 {
     private readonly ApplicationContext _context;
     private readonly IDatabase _database;
+    private readonly IRedisCacheService _cache;
     private readonly ILogger<AuthRepository> _logger;
-    
-    private const int MaxAttempts = 5;
-    private static readonly TimeSpan AttemptPeriod = TimeSpan.FromMinutes(1);
 
-    public AuthRepository(ApplicationContext context, IConnectionMultiplexer connection, ILogger<AuthRepository> logger)
+    public AuthRepository(
+        ApplicationContext context,
+        IConnectionMultiplexer connection,
+        IRedisCacheService cache,
+        ILogger<AuthRepository> logger)
     {
         _context = context;
         _database = connection.GetDatabase();
+        _cache = cache;
         _logger = logger;
     }
-    
+
+    // ------------------------------ READS (cache-aside) ------------------------------
+
     public async Task<Persons?> GetUserByPhoneNumberAsync(string phoneNumber)
     {
-        return await _context.Persons.FirstOrDefaultAsync(p => p.NumberPhone == phoneNumber);
+        return await _cache.GetOrSetAsync(
+            CacheKeys.UserByPhone(phoneNumber),
+            async () => await _context.Persons
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.NumberPhone == phoneNumber),
+            CacheTtl.User);
     }
-    
+
     public async Task<Persons?> GetUserByIdAsync(string personId)
     {
-        return await _context.Persons.FirstOrDefaultAsync(p => p.PersonId == personId);
+        return await _cache.GetOrSetAsync(
+            CacheKeys.UserById(personId),
+            async () => await _context.Persons
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PersonId == personId),
+            CacheTtl.User);
     }
+
+    public async Task<List<Persons>> GetRecentUsersAsync(int take)
+    {
+        return await _context.Persons
+            .AsNoTracking()
+            .OrderByDescending(p => p.RegistrationTime)
+            .Take(take)
+            .ToListAsync();
+    }
+
+    // ------------------------------ INSERTS ------------------------------
 
     public async Task<bool> AddUserDataAsync(DataPersons person)
     {
@@ -43,7 +71,9 @@ public class AuthRepository: IAuthRepository
         await _context.Persons.AddAsync(person);
         return true;
     }
-    
+
+    // ------------------------------ JWT / SESSION BAN-LIST (Redis) ------------------------------
+
     public async Task AddJwtTokenToBanAsync(string personId, string token)
     {
         var tag = $"ban:{personId}";
@@ -53,41 +83,37 @@ public class AuthRepository: IAuthRepository
 
     public async Task AddSessionToBanAsync(string sessionId, string personId)
     {
-        await _context.Sessions.Where(t => t.PersonId == personId && t.SessionId == sessionId).ExecuteUpdateAsync(s => s
-            .SetProperty(
-                r => r.IsRevoked,
-                r => true)
-            .SetProperty(
-                r => r.RevokedAt,
-                r => DateTime.UtcNow));
-        
-        var tag= "sessions";
+        await _context.Sessions
+            .Where(t => t.PersonId == personId && t.SessionId == sessionId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.IsRevoked, r => true)
+                .SetProperty(r => r.RevokedAt, r => DateTime.UtcNow));
+
+        var tag = "sessions";
         await _database.SetAddAsync(tag, sessionId);
         await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
     }
-    
+
     public async Task AddSessionsToBanAsync(IEnumerable<string> sessionIds, string personId)
     {
         var tag = "sessions";
-        
+
         var sessionsList = sessionIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToList();
         if (sessionsList.Count == 0)
             return;
-        
-        await _context.Sessions.Where(t => t.PersonId == personId && sessionsList.Contains(t.SessionId)).ExecuteUpdateAsync(s => s
-            .SetProperty(
-                r => r.IsRevoked,
-                r => true)
-            .SetProperty(
-                r => r.RevokedAt,
-                r => DateTime.UtcNow));
+
+        await _context.Sessions
+            .Where(t => t.PersonId == personId && sessionsList.Contains(t.SessionId))
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.IsRevoked, r => true)
+                .SetProperty(r => r.RevokedAt, r => DateTime.UtcNow));
 
         RedisValue[] redisValues = sessionsList.Select(id => (RedisValue)id).ToArray();
-        
+
         await _database.SetAddAsync(tag, redisValues);
         await _database.KeyExpireAsync(tag, TimeSpan.FromDays(JwtTokenService.RefreshTokenLifetimeDay));
     }
-    
+
     public async Task<bool> IsBannedTokenAsync(string personId, string token, string sessionId)
     {
         var tag = $"ban:{personId}";
@@ -97,6 +123,8 @@ public class AuthRepository: IAuthRepository
         return isBanned || isBannedSession;
     }
 
+    // ------------------------------ Sessions ------------------------------
+
     public async Task SaveChangesAsync()
     {
         await _context.SaveChangesAsync();
@@ -104,7 +132,9 @@ public class AuthRepository: IAuthRepository
 
     public async Task<int> GetNumberSessionsAsync(string personId)
     {
-        var sessions = await _context.Sessions.Where(p => p.PersonId == personId && p.IsRevoked == false).ToListAsync();
+        var sessions = await _context.Sessions
+            .Where(p => p.PersonId == personId && p.IsRevoked == false)
+            .ToListAsync();
         return sessions.Count;
     }
 
@@ -128,12 +158,9 @@ public class AuthRepository: IAuthRepository
     {
         await _context.Sessions
             .Where(p => p.PersonId == personId)
-            .ExecuteUpdateAsync(s => s.SetProperty(
-                r => r.IsRevoked,
-                r => true)
-                .SetProperty(
-                r => r.RevokedAt,
-                r => DateTime.UtcNow));
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.IsRevoked, r => true)
+                .SetProperty(r => r.RevokedAt, r => DateTime.UtcNow));
     }
 
     public async Task<List<Sessions>> GetAllSessionsAsync(string personId)
@@ -143,20 +170,87 @@ public class AuthRepository: IAuthRepository
             .ToListAsync();
     }
 
+    // ------------------------------ UPDATES (ExecuteUpdate + invalidation) ------------------------------
+
+    public async Task<bool> UpdatePhoneNumberAsync(string personId, string newPhoneNumber)
+    {
+        // Узнаём старый телефон, чтобы инвалидировать соответствующий ключ кеша.
+        var current = await _cache.GetAsync<Persons>(CacheKeys.UserById(personId))
+                      ?? await _context.Persons
+                          .AsNoTracking()
+                          .FirstOrDefaultAsync(p => p.PersonId == personId);
+
+        int affected = await _context.Persons
+            .Where(p => p.PersonId == personId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.NumberPhone, newPhoneNumber));
+
+        if (affected == 0)
+            return false;
+
+        var keysToInvalidate = new List<string>
+        {
+            CacheKeys.UserById(personId),
+            CacheKeys.UserByPhone(newPhoneNumber)
+        };
+        if (current is not null && current.NumberPhone != newPhoneNumber)
+            keysToInvalidate.Add(CacheKeys.UserByPhone(current.NumberPhone));
+
+        await _cache.RemoveAsync(keysToInvalidate);
+        return true;
+    }
+
+    public async Task<bool> UpdatePasswordAsync(string personId, string newPasswordHash)
+    {
+        // Узнаём телефон до обновления, чтобы инвалидировать кеш по телефону.
+        var current = await _cache.GetAsync<Persons>(CacheKeys.UserById(personId))
+                      ?? await _context.Persons
+                          .AsNoTracking()
+                          .FirstOrDefaultAsync(p => p.PersonId == personId);
+
+        int affected = await _context.Persons
+            .Where(p => p.PersonId == personId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.PasswordHash, newPasswordHash)
+                .SetProperty(p => p.PasswordVersion, p => p.PasswordVersion + 1));
+
+        if (affected == 0)
+            return false;
+
+        var keysToInvalidate = new List<string> { CacheKeys.UserById(personId) };
+        if (current is not null)
+            keysToInvalidate.Add(CacheKeys.UserByPhone(current.NumberPhone));
+
+        await _cache.RemoveAsync(keysToInvalidate);
+        return true;
+    }
+
+    // ------------------------------ DELETE / CLEAR ------------------------------
+
     public async Task DeleteUserAsync(string personId)
     {
+        // Берём номер телефона ДО удаления для последующей инвалидации.
+        var phoneNumber = (await _cache.GetAsync<Persons>(CacheKeys.UserById(personId)))?.NumberPhone
+                          ?? await _context.Persons
+                              .AsNoTracking()
+                              .Where(p => p.PersonId == personId)
+                              .Select(p => p.NumberPhone)
+                              .FirstOrDefaultAsync();
+
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
             await _context.Sessions
                 .Where(s => s.PersonId == personId)
                 .ExecuteDeleteAsync();
-            
+
             await _context.Persons
                 .Where(p => p.PersonId == personId)
                 .ExecuteDeleteAsync();
 
             await transaction.CommitAsync();
+
+            // Инвалидируем кеш только после успешного коммита.
+            await _cache.RemoveAsync(CacheKeys.AllUserKeys(personId, phoneNumber));
         }
         catch (Exception ex)
         {
@@ -170,9 +264,30 @@ public class AuthRepository: IAuthRepository
     {
         try
         {
+            // Старые ban-листы (Redis Set'ы) — оставляем как было.
             await _database.KeyDeleteAsync($"ban:{personId}");
-            await _database.KeyDeleteAsync($"user:exists:{personId}");
-            await _database.KeyDeleteAsync($"public_keys:{personId}");
+
+            // Новые ключи кеша (cache-aside): удаляем оптом.
+            //
+            // Здесь нужен номер телефона, иначе ключ user:byPhone:{phone} не сбросится.
+            // Достаём из кеша (если ещё там) ИЛИ из БД (на случай, если запись удалена,
+            // — тогда возвращается null и инвалидация по телефону пропустится).
+            string? phoneNumber = null;
+            var cached = await _cache.GetAsync<Persons>(CacheKeys.UserById(personId));
+            if (cached is not null)
+            {
+                phoneNumber = cached.NumberPhone;
+            }
+            else
+            {
+                phoneNumber = await _context.Persons
+                    .AsNoTracking()
+                    .Where(p => p.PersonId == personId)
+                    .Select(p => p.NumberPhone)
+                    .FirstOrDefaultAsync();
+            }
+
+            await _cache.RemoveAsync(CacheKeys.AllUserKeys(personId, phoneNumber));
         }
         catch (Exception ex)
         {
