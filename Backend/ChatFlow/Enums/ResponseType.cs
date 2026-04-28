@@ -235,5 +235,20 @@ public enum ResponseType
     /// <summary>
     /// Текущий пользователь заблокирован другим пользователем
     /// </summary>
-    BlockedByUser
+    BlockedByUser,
+
+    /// <summary>
+    /// Медиа-вложение не найдено
+    /// </summary>
+    AttachmentNotFound,
+
+    /// <summary>
+    /// Превышено количество файлов в сообщении
+    /// </summary>
+    TooManyFiles,
+
+    /// <summary>
+    /// Неподдерживаемый тип медиафайла
+    /// </summary>
+    UnsupportedMediaType
 }

@@ -21,6 +21,7 @@ public class MessageService: IMessageService
     private readonly IWebSocketConnectionManager _manager;
     private readonly IProfileRepository _profileRepository;
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
+    private readonly IS3Service _s3Service;
     private readonly IRedisCacheService _cache;
     
     private readonly byte[] _aesKey;   // 32 байта
@@ -35,6 +36,7 @@ public class MessageService: IMessageService
         IWebSocketConnectionManager manager,
         IProfileRepository profileRepository,
         IOtherPersonDataRepository otherPersonDataRepository,
+        IS3Service s3Service,
         IRedisCacheService cache)
     {
         _logger = logger;
@@ -44,6 +46,7 @@ public class MessageService: IMessageService
         _manager = manager;
         _profileRepository = profileRepository;
         _otherPersonDataRepository = otherPersonDataRepository;
+        _s3Service = s3Service;
         _cache = cache;
         
         _aesKey = Convert.FromBase64String(configuration["MessageEncryption:Key"]!);
@@ -159,7 +162,8 @@ public class MessageService: IMessageService
         if (message is null)
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
 
-        if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup
+        if (message.MessageType != MessageStatus.Service
+            && chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup
             && (message.Keys is null || !message.Keys.ContainsKey(dataToken.DeviceId)))
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
@@ -191,11 +195,18 @@ public class MessageService: IMessageService
         
         if (message is null)
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
+
+        if (message.MessageType == MessageStatus.Service)
+            return CreateErrorResponse<string, MessageData>("Системное сообщение нельзя удалить", ResponseType.MessageNotModified, 403, "Forbidden");
         
-        bool success = await _messageRepository.DeleteMessageAsync(chatId, messageId);
+        var deletedMessage = await _messageRepository.DeleteMessageAndReturnAsync(chatId, messageId);
+        bool success = deletedMessage is not null;
         
         if (!success)
             return CreateErrorResponse<string, MessageData>("Сообщение не удалено", ResponseType.MessageNotModified, 400, "Bad Request");
+
+        foreach (var attachment in deletedMessage!.Attachments ?? [])
+            _ = DeleteMediaBestEffortAsync(attachment.StorageKey);
 
         _ = _manager.SendMessageDeleteMessageAsync(message, chat.Persons);
         return new BaseResponse<string, MessageData>
@@ -223,6 +234,9 @@ public class MessageService: IMessageService
         
         if (message is null)
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
+
+        if (message.MessageType == MessageStatus.Service)
+            return CreateErrorResponse<string, MessageData>("Системное сообщение нельзя изменить", ResponseType.MessageNotModified, 403, "Forbidden");
         
         if (message.ForwardedFrom is not null)
             return CreateErrorResponse<string, MessageData>("Пересланное сообщение нельзя изменить", ResponseType.DeniedForwardMessageUpdated, 403, "Forbidden");
@@ -701,6 +715,9 @@ public class MessageService: IMessageService
     
     public MessageData? DecryptAndVerify(MessageData messageData)
     {
+        if (messageData.MessageType == MessageStatus.Service)
+            return messageData;
+
         IHmacService hmacService = new HmacService(_hmacKey);
         var result = hmacService.VerifyHmac(messageData.Text, messageData.HMAC!);
 
@@ -793,5 +810,17 @@ public class MessageService: IMessageService
         messageData.Text = dataEncrypt.EncryptedText;
         messageData.IV = dataEncrypt.IV;
         messageData.HMAC = dataEncrypt.Hmac;
+    }
+
+    private async Task DeleteMediaBestEffortAsync(string storageKey)
+    {
+        try
+        {
+            await _s3Service.DeleteMediaAsync(storageKey);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Не удалось удалить media object {StorageKey} после удаления сообщения", storageKey);
+        }
     }
 }

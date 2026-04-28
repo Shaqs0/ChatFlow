@@ -8,7 +8,7 @@ public class Message
     /// Текст сообщения
     /// </summary>
     [JsonPropertyName("text")]
-    public required string Text { get; set; }
+    public string Text { get; set; } = string.Empty;
     
     /// <summary>
     /// Подпись сообщения

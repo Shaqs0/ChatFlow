@@ -3,5 +3,6 @@ namespace ChatFlow.Enums;
 public enum MessageStatus
 {
     Send,
-    Updated
+    Updated,
+    Service
 }

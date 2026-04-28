@@ -80,6 +80,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IMessageService, MessageService>();
+builder.Services.AddScoped<IMediaService, MediaService>();
+builder.Services.AddScoped<IChatServiceMessageService, ChatServiceMessageService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IS3Service, S3Service>();
 builder.Services.AddScoped<ISessionService, SessionService>();
@@ -94,6 +96,7 @@ builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<ISearchRepository, SearchRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+builder.Services.AddScoped<IPendingMediaRepository, PendingMediaRepository>();
 builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
 builder.Services.AddScoped<IUserPresenceRepository, UserPresenceRepository>();
 builder.Services.AddSingleton<IWebSocketConnectionManager, WebSocketConnectionManager>();
@@ -109,6 +112,7 @@ builder.Services.AddSingleton<IRedisCacheService, RedisCacheService>();
 
 // Прогрев кеша на старте приложения (best-effort, не блокирует запуск)
 builder.Services.AddHostedService<CacheWarmupService>();
+builder.Services.AddHostedService<MediaCleanupHostedService>();
 
 builder.Services.AddHttpContextAccessor();
 

@@ -83,6 +83,18 @@ public class MessageData: ICloneable
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
     public List<ReadMessage> Views {  get; set; } = new ();
+
+    /// <summary>
+    /// Медиафайлы, привязанные к сообщению.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<MessageAttachment>? Attachments { get; set; }
+
+    /// <summary>
+    /// Metadata системного сообщения, созданного backend-ом.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ServiceMessageInfo? ServiceMessage { get; set; }
     
     public object Clone()
     {

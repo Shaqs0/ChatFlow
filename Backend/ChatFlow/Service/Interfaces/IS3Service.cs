@@ -1,3 +1,6 @@
+using ChatFlow.Models.DB.Other;
+using ChatFlow.Models.Requests;
+
 namespace ChatFlow.Service.Interfaces;
 
 public interface IS3Service
@@ -19,4 +22,10 @@ public interface IS3Service
     public Task<string> UploadFileAsync(IFormFile file);
 
     public Task<byte[]> GetFileAsync(string key);
+
+    public Task<MessageAttachment> UploadMediaAsync(Stream input, MediaUploadOptions options, CancellationToken cancellationToken);
+
+    public Task<Stream> OpenMediaStreamAsync(MessageAttachment attachment, CancellationToken cancellationToken);
+
+    public Task DeleteMediaAsync(string storageKey);
 }

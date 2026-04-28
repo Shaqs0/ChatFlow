@@ -1,10 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Net.Http.Headers;
 
 namespace ChatFlow.Controllers;
 
@@ -12,13 +15,14 @@ namespace ChatFlow.Controllers;
 [ApiVersion("1.0")]
 [Produces("application/json")]
 [Route("v{version:apiVersion}/chats")]
-public class MessagesController(ILogger<MessagesController> logger, IMessageService service): ControllerBase
+public class MessagesController(ILogger<MessagesController> logger, IMessageService service, IMediaService mediaService): ControllerBase
 {
     /// <summary>
     /// Выдает все сообщения с пагинацией
     /// </summary>
     /// <remarks>
     /// Если для секретного чата поля Signature и Keys отсутствует, то сообщение было переслано из другого чата и его можно не расшифровывать 
+    /// Системные сообщения имеют <c>MessageType = Service</c> и поле <c>ServiceMessage</c>; их создает backend при важных действиях в чате.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="limit">Кол-во сообщений в выдаче</param>
@@ -107,7 +111,10 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// Позволяет изменить сообщение
     /// </summary>
     /// <remarks>
-    /// Пересылаемое сообщение нельзя изменить
+    /// Пересылаемое сообщение нельзя изменить.
+    /// Системное сообщение (<c>MessageType = Service</c>) также нельзя изменить.
+    /// Текст редактируется этой JSON-ручкой. Медиафайлы не передаются здесь, потому что большие multipart upload
+    /// отделены в <c>PUT /v1/chats/{chatId}/messages/{messageId}/media/{attachmentId}</c>.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="messageId">Идентификатор сообщение</param>
@@ -115,7 +122,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <returns></returns>
     /// <response code="200">Успешно</response>
     /// <response code="400">Сообщение не было изменено</response>
-    /// <response code="403">Невалидный jwt токен или пользователь не состоит в чате или нет прав на редактирование</response>
+    /// <response code="403">Невалидный jwt токен, пользователь не состоит в чате, нет прав на редактирование или сообщение системное</response>
     /// <response code="404">Чат или сообщения не найдены</response>
     [Authorize]
     [ApiVersion("1.0")]
@@ -141,12 +148,17 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     /// <summary>
     /// Позволяет удалить сообщение
     /// </summary>
+    /// <remarks>
+    /// После удаления MongoDB-документа backend best-effort удаляет все связанные media objects из S3.
+    /// Если S3 delete временно не удался, ошибка логируется для последующей операционной очистки, а само сообщение уже удалено.
+    /// Системные сообщения (<c>MessageType = Service</c>) нельзя удалять.
+    /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="messageId">Идентификатор сообщения</param>
     /// <returns></returns>
-    /// <response code="204">Успешно</response>
+    /// <response code="204">Сообщение удалено, связанные media attachments поставлены на удаление из S3.</response>
     /// <response code="400">Сообщение не было удалено</response>
-    /// <response code="403">Невалидный jwt токен или пользователь не состоит в чате или нет прав на редактирование</response>
+    /// <response code="403">Невалидный jwt токен, пользователь не состоит в чате или сообщение системное</response>
     /// <response code="404">Чат или сообщения не найдены</response>
     [Authorize]
     [ApiVersion("1.0")]
@@ -212,6 +224,166 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         catch (OperationCanceledException)
         {
             return StatusCode(StatusCodes.Status499ClientClosedRequest, "Client closed request");
+        }
+    }
+
+    /// <summary>
+    /// Отправляет сообщение с медиафайлами.
+    /// </summary>
+    /// <remarks>
+    /// Принимает <c>multipart/form-data</c>: поле <c>text</c>, массив <c>files</c>, а для secret-чата также
+    /// <c>signature</c> и <c>keys</c>. Можно отправить media-only сообщение без текста, если есть хотя бы один файл.
+    ///
+    /// Лимиты: максимум 10 файлов, 500 MB на файл и 2 GB суммарно на сообщение.
+    /// В обычных чатах backend шифрует файлы AES-GCM chunked и текст серверным message encryption.
+    /// В secret-чатах backend не шифрует файлы и считает, что клиент уже передал encrypted payload.
+    /// </remarks>
+    /// <param name="chatId">Идентификатор чата.</param>
+    /// <param name="cancellationToken">Токен отмены загрузки.</param>
+    /// <response code="200">Сообщение создано. Type: <c>Ok</c>.</response>
+    /// <response code="400">Нет текста и файлов, слишком много файлов, некорректные secret-поля или файл не прошел validation. Type: <c>MissingRequiredFields</c>, <c>TooManyFiles</c>, <c>InvalidMessageFields</c>, <c>InvalidFile</c>.</response>
+    /// <response code="403">JWT невалиден, пользователь не состоит в чате, нет прав писать или privacy/block запрещает сообщение. Type: <c>JwtTokenVerificationFailed</c>, <c>UserNotInChat</c>, <c>AccessDenied</c>, <c>UserBlocked</c>, <c>BlockedByUser</c>, <c>PrivacyDenied</c>.</response>
+    /// <response code="404">Чат не найден. Type: <c>ChatNotFound</c>.</response>
+    /// <response code="413">Файл или суммарный payload превышает лимит. Type: <c>FileTooLarge</c>.</response>
+    /// <response code="415">Неподдерживаемый MIME или magic bytes не совпали. Type: <c>UnsupportedMediaType</c> или <c>InvalidFile</c>.</response>
+    [Authorize]
+    [HttpPost("{chatId}/messages/media")]
+    [ApiVersion("1.0")]
+    [RequestSizeLimit(2_200_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 2_200_000_000)]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> SendMediaMessage(
+        [Required] [FromRoute] string chatId,
+        CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Начало обработки запроса: (отправка сообщения с медиа)");
+        var tempFiles = new List<(string Path, FileStream Stream)>();
+        try
+        {
+            var request = await ReadMediaMessageRequestAsync(tempFiles, cancellationToken);
+            var token = HttpContext.Request.Cookies["access_token"]!;
+            var response = await mediaService.SendMediaMessageAsync(token, chatId, request, cancellationToken);
+            if (!response.Successfully)
+                return StatusCode(response.Status, response);
+
+            return Ok(response);
+        }
+        catch (OperationCanceledException)
+        {
+            return StatusCode(StatusCodes.Status499ClientClosedRequest, "Client closed request");
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new BaseResponse<string, SendMessage>
+            {
+                Message = ex.Message,
+                Type = ResponseType.InvalidFile,
+                Status = 400,
+                Successfully = false,
+                Errors = "Bad Request"
+            });
+        }
+        finally
+        {
+            CleanupTempFiles(tempFiles);
+        }
+    }
+
+    /// <summary>
+    /// Скачивает media attachment сообщения.
+    /// </summary>
+    /// <remarks>
+    /// Файл отдается только через backend, без публичного S3 URL. Перед выдачей проверяется JWT, membership,
+    /// скрытие/очистка истории и доступ к secret-сообщению по device key. Для обычных чатов backend расшифровывает
+    /// AES-GCM chunks и стримит plaintext. Для secret-чата отдается клиентский encrypted payload.
+    /// </remarks>
+    /// <response code="200">Файл найден и отдается stream-response.</response>
+    /// <response code="403">JWT невалиден или пользователь не состоит в чате.</response>
+    /// <response code="404">Чат, сообщение или attachment не найден.</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpGet("{chatId}/messages/{messageId}/media/{attachmentId}")]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, MediaDownloadResult>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, MediaDownloadResult>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadAttachment(
+        [Required] [FromRoute] string chatId,
+        [Required] [FromRoute] string messageId,
+        [Required] [FromRoute] string attachmentId,
+        CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Начало обработки запроса: (download media attachment)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+        var response = await mediaService.OpenAttachmentAsync(token, chatId, messageId, attachmentId, cancellationToken);
+        if (!response.Successfully || response.Data is null)
+            return StatusCode(response.Status, response);
+
+        return File(response.Data.Stream, response.Data.ContentType, response.Data.FileName);
+    }
+
+    /// <summary>
+    /// Заменяет один media attachment сообщения.
+    /// </summary>
+    /// <remarks>
+    /// Текст сообщения редактируется обычной JSON-ручкой, а тяжелые файлы заменяются этой отдельной multipart-ручкой.
+    /// Старый S3 object удаляется после успешного сохранения новой metadata. Для secret-чата файл сохраняется pass-through.
+    /// </remarks>
+    /// <response code="200">Attachment заменен. Type: <c>Ok</c>.</response>
+    /// <response code="400">Файл пустой или не прошел validation. Type: <c>InvalidFile</c>.</response>
+    /// <response code="403">JWT невалиден, пользователь не состоит в чате или не является автором сообщения.</response>
+    /// <response code="404">Сообщение или attachment не найден.</response>
+    /// <response code="413">Файл превышает 500 MB. Type: <c>FileTooLarge</c>.</response>
+    /// <response code="415">Неподдерживаемый MIME или magic bytes не совпали.</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpPut("{chatId}/messages/{messageId}/media/{attachmentId}")]
+    [RequestSizeLimit(550_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 550_000_000)]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status413PayloadTooLarge)]
+    [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status415UnsupportedMediaType)]
+    public async Task<IActionResult> ReplaceAttachment(
+        [Required] [FromRoute] string chatId,
+        [Required] [FromRoute] string messageId,
+        [Required] [FromRoute] string attachmentId,
+        CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Начало обработки запроса: (replace media attachment)");
+        var tempFiles = new List<(string Path, FileStream Stream)>();
+        try
+        {
+            var file = await ReadSingleFileAsync(tempFiles, cancellationToken);
+            var token = HttpContext.Request.Cookies["access_token"]!;
+            var response = await mediaService.ReplaceAttachmentAsync(token, chatId, messageId, attachmentId, file, cancellationToken);
+            if (!response.Successfully)
+                return StatusCode(response.Status, response);
+
+            return Ok(response);
+        }
+        catch (InvalidDataException ex)
+        {
+            return BadRequest(new BaseResponse<string, MessageAttachment>
+            {
+                Message = ex.Message,
+                Type = ResponseType.InvalidFile,
+                Status = 400,
+                Successfully = false,
+                Errors = "Bad Request"
+            });
+        }
+        finally
+        {
+            CleanupTempFiles(tempFiles);
         }
     }
 
@@ -415,5 +587,117 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
             return StatusCode(response.Status, response);
 
         return Ok(response);
+    }
+
+    private async Task<MediaMessageRequest> ReadMediaMessageRequestAsync(
+        List<(string Path, FileStream Stream)> tempFiles,
+        CancellationToken cancellationToken)
+    {
+        var reader = CreateMultipartReader();
+        var request = new MediaMessageRequest();
+        MultipartSection? section;
+
+        while ((section = await reader.ReadNextSectionAsync(cancellationToken)) is not null)
+        {
+            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var contentDisposition))
+                continue;
+
+            if (contentDisposition.DispositionType.Equals("form-data")
+                && string.IsNullOrEmpty(contentDisposition.FileName.Value)
+                && string.IsNullOrEmpty(contentDisposition.FileNameStar.Value))
+            {
+                var name = HeaderUtilities.RemoveQuotes(contentDisposition.Name).Value;
+                using var streamReader = new StreamReader(section.Body);
+                var value = await streamReader.ReadToEndAsync(cancellationToken);
+                if (string.Equals(name, "text", StringComparison.OrdinalIgnoreCase))
+                    request.Text = value;
+                else if (string.Equals(name, "signature", StringComparison.OrdinalIgnoreCase))
+                    request.Signature = value;
+                else if (string.Equals(name, "keys", StringComparison.OrdinalIgnoreCase))
+                    request.Keys = value;
+            }
+            else if (contentDisposition.DispositionType.Equals("form-data"))
+            {
+                request.Files.Add(await ReadSectionFileAsync(section, contentDisposition, tempFiles, cancellationToken));
+            }
+        }
+
+        return request;
+    }
+
+    private async Task<IFormFile> ReadSingleFileAsync(
+        List<(string Path, FileStream Stream)> tempFiles,
+        CancellationToken cancellationToken)
+    {
+        var reader = CreateMultipartReader();
+        MultipartSection? section;
+
+        while ((section = await reader.ReadNextSectionAsync(cancellationToken)) is not null)
+        {
+            if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out var contentDisposition))
+                continue;
+
+            if (contentDisposition.DispositionType.Equals("form-data")
+                && (!string.IsNullOrEmpty(contentDisposition.FileName.Value)
+                    || !string.IsNullOrEmpty(contentDisposition.FileNameStar.Value)))
+            {
+                return await ReadSectionFileAsync(section, contentDisposition, tempFiles, cancellationToken);
+            }
+        }
+
+        throw new InvalidDataException("Файл не найден в multipart/form-data");
+    }
+
+    private MultipartReader CreateMultipartReader()
+    {
+        if (string.IsNullOrWhiteSpace(Request.ContentType))
+            throw new InvalidDataException("Content-Type multipart/form-data обязателен");
+
+        var mediaType = MediaTypeHeaderValue.Parse(Request.ContentType);
+        var boundary = HeaderUtilities.RemoveQuotes(mediaType.Boundary).Value;
+        if (string.IsNullOrWhiteSpace(boundary))
+            throw new InvalidDataException("Multipart boundary не найден");
+
+        return new MultipartReader(boundary, Request.Body);
+    }
+
+    private static async Task<IFormFile> ReadSectionFileAsync(
+        MultipartSection section,
+        ContentDispositionHeaderValue contentDisposition,
+        List<(string Path, FileStream Stream)> tempFiles,
+        CancellationToken cancellationToken)
+    {
+        var tempPath = Path.GetTempFileName();
+        var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.ReadWrite, FileShare.Read);
+        await section.Body.CopyToAsync(fileStream, cancellationToken);
+        fileStream.Position = 0;
+        tempFiles.Add((tempPath, fileStream));
+
+        var name = HeaderUtilities.RemoveQuotes(contentDisposition.Name).Value ?? "files";
+        var fileName = HeaderUtilities.RemoveQuotes(contentDisposition.FileNameStar).Value
+                       ?? HeaderUtilities.RemoveQuotes(contentDisposition.FileName).Value
+                       ?? "file";
+
+        return new FormFile(fileStream, 0, fileStream.Length, name, fileName)
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = section.ContentType ?? "application/octet-stream"
+        };
+    }
+
+    private static void CleanupTempFiles(List<(string Path, FileStream Stream)> tempFiles)
+    {
+        foreach (var (path, stream) in tempFiles)
+        {
+            stream.Dispose();
+            try
+            {
+                System.IO.File.Delete(path);
+            }
+            catch
+            {
+                // Best-effort cleanup for multipart temp files.
+            }
+        }
     }
 }

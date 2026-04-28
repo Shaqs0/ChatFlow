@@ -65,6 +65,10 @@ public interface  IMessageRepository
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task<MessageData?> GetMessageByIdAsync(string chatId, string messageId, string personId);
+
+    public Task<MessageData?> GetRawMessageByIdAsync(string chatId, string messageId);
+
+    public Task<MessageAttachment?> GetAttachmentAsync(string chatId, string messageId, string attachmentId);
     
     /// <summary>
     /// Возвращает данные сообщения
@@ -82,6 +86,12 @@ public interface  IMessageRepository
     /// <returns></returns>
     public Task<bool> UpdateMessageAsync(MessageData updatedMessage);
 
+    public Task<MessageAttachment?> ReplaceAttachmentAsync(
+        string chatId,
+        string messageId,
+        string attachmentId,
+        MessageAttachment newAttachment);
+
     /// <summary>
     /// Удаление сообщения в чате
     /// </summary>
@@ -89,6 +99,8 @@ public interface  IMessageRepository
     /// <param name="messageId">Идентификатор сообщения</param>
     /// <returns></returns>
     public Task<bool> DeleteMessageAsync(string chatId, string messageId);
+
+    public Task<MessageData?> DeleteMessageAndReturnAsync(string chatId, string messageId);
     
     /// <summary>
     /// Удаление всех сообщений в чате 

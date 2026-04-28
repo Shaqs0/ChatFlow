@@ -29,6 +29,7 @@ public class ChatService: IChatService
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
     private readonly IRedisCacheService _cache;
     private readonly IUserPresenceService _presenceService;
+    private readonly IChatServiceMessageService _serviceMessageService;
     
     private const long MaxFileSize = 4_194_304; // 4 МБ
     private const int MinImageSize = 500;
@@ -45,7 +46,8 @@ public class ChatService: IChatService
         IS3Service s3Service,
         IOtherPersonDataRepository otherPersonDataRepository,
         IRedisCacheService cache,
-        IUserPresenceService presenceService)
+        IUserPresenceService presenceService,
+        IChatServiceMessageService serviceMessageService)
     {
         _logger = logger;
         _chatRepository = chatRepository;
@@ -59,6 +61,7 @@ public class ChatService: IChatService
         _otherPersonDataRepository = otherPersonDataRepository;
         _cache = cache;
         _presenceService = presenceService;
+        _serviceMessageService = serviceMessageService;
     }
     
     public async Task<BaseResponse<string, CreateChat>> CreatePrivateChat(string accessToken, string otherPersonId)
@@ -153,6 +156,13 @@ public class ChatService: IChatService
         await _chatRepository.UpdateChatDataAsync(oldChatId, data);
 
         await _manager.SendMessageMigrationChat(oldChatId, newChatId, data);
+        await _serviceMessageService.SendAsync(
+            data,
+            ServiceMessageKind.PrivateChatConvertedToSecret,
+            "Личный чат стал секретным",
+            actorPersonId: dataToken.PersonId,
+            oldValue: oldChatId,
+            newValue: newChatId);
         MetricsRegistry.ChatCreationCounter.WithLabels("secret").Inc();
         
         return new BaseResponse<string, CreateChat>
@@ -195,6 +205,12 @@ public class ChatService: IChatService
             await _searchRepository.CreateGroupAsync(resultChat);
         
         await _manager.SendMessageCreateGroupChat(resultChat.ChatId, personIds);
+        await _serviceMessageService.SendAsync(
+            resultChat,
+            ServiceMessageKind.GroupCreated,
+            groupTypeChat == GroupTypeChat.Pub ? "Группа создана" : "Секретная группа создана",
+            actorPersonId: dataToken.PersonId,
+            newValue: title);
         
         return new BaseResponse<string, CreateChat>
         {
@@ -633,8 +649,14 @@ public class ChatService: IChatService
         if (!await _otherPersonDataRepository.CanAddToGroup(dataToken.PersonId, personId))
             return CreateErrorResponse<string, string>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
 
-        await _manager.SendMessageNewPersonInChat(chatId, personId, chat.Persons.Select(p => p.PersonId).ToList());
-        await _chatRepository.AddPersonToGroupChat(chatId, personId);
+        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, personId);
+        await _manager.SendMessageNewPersonInChat(chatId, personId, updatedChat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            updatedChat,
+            ServiceMessageKind.UserAdded,
+            "Пользователь добавлен в чат",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: personId);
         
         return new BaseResponse<string, string>
         {
@@ -663,8 +685,14 @@ public class ChatService: IChatService
             return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
         
         
-        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
-        await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, updatedChat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            updatedChat,
+            ServiceMessageKind.UserJoined,
+            "Пользователь присоединился к чату",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: dataToken.PersonId);
         
         return new BaseResponse<string, string>
         {
@@ -689,6 +717,14 @@ public class ChatService: IChatService
         if (me.Role == Roles.Owner)
             return CreateErrorResponse<string, string>("Нужно передать роль Owner чтобы покинуть группу", ResponseType.AccessDenied, 403, "Forbidden");
         
+        var recipients = chat.Persons.Select(p => p.PersonId).ToList();
+        await _serviceMessageService.SendAsync(
+            chat,
+            ServiceMessageKind.UserLeft,
+            "Пользователь покинул чат",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: dataToken.PersonId,
+            websocketPersonIds: recipients);
         await _chatRepository.RemovePersonFromGroupChat(chatId, dataToken.PersonId);
         await _manager.SendMessageRemovePersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
 
@@ -719,6 +755,14 @@ public class ChatService: IChatService
         if (me.Role != Roles.Owner && me.Role != Roles.Admin)
             return CreateErrorResponse<string, string>("У вас нет прав на удаление пользователей", ResponseType.AccessDenied, 403, "Forbidden");
         
+        var recipients = chat.Persons.Select(p => p.PersonId).ToList();
+        await _serviceMessageService.SendAsync(
+            chat,
+            ServiceMessageKind.UserRemoved,
+            "Пользователь удален из чата",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: personId,
+            websocketPersonIds: recipients);
         await _chatRepository.RemovePersonFromGroupChat(chatId, personId);
         await _manager.SendMessageRemovePersonInChat(chatId, personId, chat.Persons.Select(p => p.PersonId).ToList());
 
@@ -788,8 +832,19 @@ public class ChatService: IChatService
         if (group.TypeGroup == GroupTypeChat.Pri && data.TypeGroup == GroupTypeChat.Pub)
             await _searchRepository.CreateGroupAsync(group);
         
-        await _chatRepository.EditGroupChat(chatId, data);
+        var updatedChat = await _chatRepository.EditGroupChat(chatId, data);
         await _manager.SendMessageUpdateGroup(chatId, chat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            updatedChat ?? chat,
+            ServiceMessageKind.GroupUpdated,
+            "Настройки чата изменены",
+            actorPersonId: dataToken.PersonId,
+            metadata: new Dictionary<string, string>
+            {
+                ["title"] = data.Title,
+                ["typeGroup"] = data.TypeGroup.ToString(),
+                ["canReadOldMessages"] = data.ICanReadIsOldMessage.ToString()
+            });
         
         return new BaseResponse<string, string>
         {
@@ -957,6 +1012,13 @@ public class ChatService: IChatService
         
         if (chat1 is null)
             return CreateErrorResponse<string, InviteData>("Не удалось обновить ссылку", ResponseType.PermissionDenied, 418, "I`m a teapot");
+
+        await _serviceMessageService.SendAsync(
+            chat1,
+            ServiceMessageKind.InviteUpdated,
+            "Ссылка-приглашение обновлена",
+            actorPersonId: dataToken.PersonId,
+            entityId: inviteCode);
         
         GroupChatDocument group = (GroupChatDocument)chat1;
         
@@ -1013,8 +1075,15 @@ public class ChatService: IChatService
         if (group.Persons.Count >= 200)
             return CreateErrorResponse<string, string>("Допущено максимальное кол-во пользователей в группе!", ResponseType.AccessDenied, 403, "Forbidden");
         
-        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, chat.Persons.Select(p => p.PersonId).ToList());
-        await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, updatedChat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            updatedChat,
+            ServiceMessageKind.UserJoined,
+            "Пользователь присоединился по ссылке-приглашению",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: dataToken.PersonId,
+            entityId: inviteCode);
         
         return new BaseResponse<string, string>
         {
@@ -1049,9 +1118,17 @@ public class ChatService: IChatService
         if (newRole == Roles.Owner)
         {
             await _chatRepository.ChangeUserRole(chatId, dataToken.PersonId, Roles.Admin);
-            await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
+            var updatedChat = await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
             
             await _manager.SendMessageTransferRole(chatId, dataToken.PersonId, toPersonId, chat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                updatedChat ?? chat,
+                ServiceMessageKind.OwnerTransferred,
+                "Владелец чата изменен",
+                actorPersonId: dataToken.PersonId,
+                targetPersonId: toPersonId,
+                oldValue: me.Role.ToString(),
+                newValue: newRole.ToString());
             
             return new BaseResponse<string, string>
             {
@@ -1060,9 +1137,17 @@ public class ChatService: IChatService
             };
         }
         
-        await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
+        var changedChat = await _chatRepository.ChangeUserRole(chatId, toPersonId, newRole);
         await _manager.SendMessageChangeRole(chatId, dataToken.PersonId, toPersonId, newRole,
             chat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            changedChat ?? chat,
+            ServiceMessageKind.RoleChanged,
+            "Роль пользователя изменена",
+            actorPersonId: dataToken.PersonId,
+            targetPersonId: toPersonId,
+            oldValue: other.Role.ToString(),
+            newValue: newRole.ToString());
         return new BaseResponse<string, string>
         {
             Message = "Роль успешно изменена", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
@@ -1150,8 +1235,14 @@ public class ChatService: IChatService
             };
 
             var fileKey = await _s3Service.UploadFileAsync(processedFile);
-            await _chatRepository.AddPhotoToGroupChat(chatId, fileKey);
+            var updatedChat = await _chatRepository.AddPhotoToGroupChat(chatId, fileKey);
             await _manager.SendMessageAddNewPhoto(chatId, fileKey, chat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                updatedChat ?? chat,
+                ServiceMessageKind.GroupPhotoAdded,
+                "Фото чата обновлено",
+                actorPersonId: dataToken.PersonId,
+                entityId: fileKey);
 
             return new BaseResponse<string, string>
             {
@@ -1193,8 +1284,14 @@ public class ChatService: IChatService
         if (!fileExists)
             return CreateErrorResponse<string, string>("Данная фотография не найдена", ResponseType.ImageNotFound, 404, "Not Found");
 
-        await _chatRepository.SetMainPhoto(chatId, photoId);
+        var updatedChat = await _chatRepository.SetMainPhoto(chatId, photoId);
         await _manager.SendMessageIsNewMainPhoto(chatId, photoId, chat.Persons.Select(p => p.PersonId).ToList());
+        await _serviceMessageService.SendAsync(
+            updatedChat ?? chat,
+            ServiceMessageKind.GroupMainPhotoChanged,
+            "Главное фото чата изменено",
+            actorPersonId: dataToken.PersonId,
+            entityId: photoId);
         
         return new BaseResponse<string, string>
         {
@@ -1325,8 +1422,14 @@ public class ChatService: IChatService
         try
         {
             await _s3Service.DeleteFileAsync(photoId);
-            await _chatRepository.RemovePhotoFromGroup(chatId, photoId);
+            var updatedChat = await _chatRepository.RemovePhotoFromGroup(chatId, photoId);
             await _manager.SendMessageDeletePhoto(chatId, photoId, chat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                updatedChat ?? chat,
+                ServiceMessageKind.GroupPhotoDeleted,
+                "Фото чата удалено",
+                actorPersonId: dataToken.PersonId,
+                entityId: photoId);
             
             return new BaseResponse<string, string>
             {

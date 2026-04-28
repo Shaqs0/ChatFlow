@@ -1,3 +1,4 @@
+using ChatFlow.Enums;
 using ChatFlow.Models.DB;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Repository.Interfaces;
@@ -84,9 +85,13 @@ public class MessageRepository : IMessageRepository
             var chat = await GetChatAsync(chatId);
             chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
+            var deviceMessageFilter = Builders<MessageData>.Filter.Or(
+                Builders<MessageData>.Filter.Exists($"Keys.{deviceId}"),
+                Builders<MessageData>.Filter.Eq(x => x.MessageType, MessageStatus.Service));
+
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
-                Builders<MessageData>.Filter.Exists($"Keys.{deviceId}")
+                deviceMessageFilter
             );
 
             if (clearedAt != default)
@@ -152,9 +157,13 @@ public class MessageRepository : IMessageRepository
                     var chat = await GetChatAsync(chatId);
                     chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
+                    var deviceMessageFilter = Builders<MessageData>.Filter.Or(
+                        Builders<MessageData>.Filter.Exists($"Keys.{deviceId}"),
+                        Builders<MessageData>.Filter.Eq(x => x.MessageType, MessageStatus.Service));
+
                     var filter = Builders<MessageData>.Filter.And(
                         Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
-                        Builders<MessageData>.Filter.Exists($"Keys.{deviceId}")
+                        deviceMessageFilter
                     );
 
                     if (clearedAt != default)
@@ -220,6 +229,28 @@ public class MessageRepository : IMessageRepository
             _logger.LogError(ex, "Ошибка при получении сообщения {MessageId} в чате {ChatId}", messageId, chatId);
             return null;
         }
+    }
+
+    public async Task<MessageData?> GetRawMessageByIdAsync(string chatId, string messageId)
+    {
+        return await _cache.GetOrSetAsync(
+            CacheKeys.Message(chatId, messageId),
+            async () =>
+            {
+                var filter = Builders<MessageData>.Filter.And(
+                    Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
+                    Builders<MessageData>.Filter.Eq(x => x.MessageId, messageId)
+                );
+
+                return await _messageCollections.Find(filter).FirstOrDefaultAsync();
+            },
+            CacheTtl.Message);
+    }
+
+    public async Task<MessageAttachment?> GetAttachmentAsync(string chatId, string messageId, string attachmentId)
+    {
+        var message = await GetRawMessageByIdAsync(chatId, messageId);
+        return message?.Attachments?.FirstOrDefault(attachment => attachment.AttachmentId == attachmentId);
     }
 
     public async Task<List<MessageData>> GetMessagesByIdsAsync(string chatId, List<string> messageIds, string personId)
@@ -349,7 +380,53 @@ public class MessageRepository : IMessageRepository
         }
     }
 
+    public async Task<MessageAttachment?> ReplaceAttachmentAsync(
+        string chatId,
+        string messageId,
+        string attachmentId,
+        MessageAttachment newAttachment)
+    {
+        try
+        {
+            var message = await GetRawMessageByIdAsync(chatId, messageId);
+            var oldAttachment = message?.Attachments?.FirstOrDefault(attachment => attachment.AttachmentId == attachmentId);
+            if (message is null || oldAttachment is null || message.Attachments is null)
+                return null;
+
+            var index = message.Attachments.FindIndex(attachment => attachment.AttachmentId == attachmentId);
+            if (index < 0)
+                return null;
+
+            newAttachment.AttachmentId = attachmentId;
+            message.Attachments[index] = newAttachment;
+            message.Updated = DateTime.UtcNow;
+
+            var result = await _messageCollections.ReplaceOneAsync(
+                m => m.ChatId == chatId && m.MessageId == messageId,
+                message);
+
+            if (result.ModifiedCount <= 0)
+                return null;
+
+            await _cache.SetAsync(CacheKeys.Message(chatId, messageId), message, CacheTtl.Message);
+            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
+
+            return oldAttachment;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при замене attachment {AttachmentId} сообщения {MessageId}", attachmentId, messageId);
+            return null;
+        }
+    }
+
     public async Task<bool> DeleteMessageAsync(string chatId, string messageId)
+    {
+        var deleted = await DeleteMessageAndReturnAsync(chatId, messageId);
+        return deleted is not null;
+    }
+
+    public async Task<MessageData?> DeleteMessageAndReturnAsync(string chatId, string messageId)
     {
         try
         {
@@ -358,9 +435,9 @@ public class MessageRepository : IMessageRepository
                 Builders<MessageData>.Filter.Eq(m => m.MessageId, messageId)
             );
 
-            var result = await _messageCollections.DeleteOneAsync(filter);
+            var deleted = await _messageCollections.FindOneAndDeleteAsync(filter);
 
-            if (result.DeletedCount > 0)
+            if (deleted is not null)
             {
                 await _cache.RemoveAsync(new[]
                 {
@@ -372,12 +449,12 @@ public class MessageRepository : IMessageRepository
                 await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
             }
 
-            return result.DeletedCount > 0;
+            return deleted;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Ошибка при удалении сообщения {MessageId} в чате {ChatId}", messageId, chatId);
-            return false;
+            return null;
         }
     }
 
