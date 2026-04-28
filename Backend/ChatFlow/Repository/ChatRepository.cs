@@ -138,7 +138,7 @@ public class ChatRepository : IChatRepository
             async () =>
             {
                 var result = await _chatCollections
-                    .Find(x => x.ChatId == chatId && x.Type == ChatType.Group)
+                    .Find(x => x.ChatId == chatId)
                     .Project(Builders<ChatDocument>.Projection.Expression(
                         x => ((GroupChatDocument)x).MainPhotoId
                     ))
@@ -156,7 +156,7 @@ public class ChatRepository : IChatRepository
             async () =>
             {
                 var result = await _chatCollections
-                    .Find(x => x.ChatId == chatId && x.Type == ChatType.Group)
+                    .Find(x => x.ChatId == chatId)
                     .Project(Builders<ChatDocument>.Projection.Expression(x => new GroupPhotosResponse
                     {
                         MainPhotoId = ((GroupChatDocument)x).MainPhotoId ?? string.Empty,
@@ -236,14 +236,20 @@ public class ChatRepository : IChatRepository
         return chat;
     }
 
-    public async Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds)
+    public async Task<ChatDocument> CreateGroupChatAsync(
+        string title,
+        string ownerPersonId,
+        List<string> personIds,
+        ChatType chatType,
+        GroupTypeChat groupTypeChat)
     {
         var chat = new GroupChatDocument
         {
             ChatId = Guid.NewGuid().ToString(),
-            Type = ChatType.Group,
+            Type = chatType,
             CreatedAt = DateTime.UtcNow,
             Title = title,
+            TypeGroup = groupTypeChat,
             Persons = new List<ChatUser>
             {
                 new() { PersonId = ownerPersonId, Role = Roles.Owner, Permissions = new Permissions() }
@@ -332,7 +338,7 @@ public class ChatRepository : IChatRepository
             .Set("TypeGroup", data.TypeGroup);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId && x.Type == ChatType.Group,
+            x => x.ChatId == chatId,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -345,7 +351,7 @@ public class ChatRepository : IChatRepository
         // Запоминаем старый invite code, чтобы выкинуть его из кеша.
         var oldInviteCode = (await _cache.GetAsync<ChatDocument>(CacheKeys.Chat(chatId)) as GroupChatDocument)?.InviteCode
                             ?? (await _chatCollections
-                                .Find(x => x.ChatId == chatId && x.Type == ChatType.Group)
+                                .Find(x => x.ChatId == chatId)
                                 .Project(Builders<ChatDocument>.Projection.Expression(
                                     x => ((GroupChatDocument)x).InviteCode))
                                 .FirstOrDefaultAsync());
@@ -357,7 +363,7 @@ public class ChatRepository : IChatRepository
             .Set("CurrentPersonInInvite", 0);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId && x.Type == ChatType.Group,
+            x => x.ChatId == chatId,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -397,7 +403,7 @@ public class ChatRepository : IChatRepository
             .Set("MainPhotoId", photoId);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId && x.Type == ChatType.Group,
+            x => x.ChatId == chatId,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -410,9 +416,7 @@ public class ChatRepository : IChatRepository
         var update = Builders<ChatDocument>.Update.Set("Persons.$.Role", newRole);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId
-                 && x.Type == ChatType.Group
-                 && x.Persons.Any(p => p.PersonId == personId),
+            x => x.ChatId == chatId && x.Persons.Any(p => p.PersonId == personId),
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -425,7 +429,7 @@ public class ChatRepository : IChatRepository
         var update = Builders<ChatDocument>.Update.Set("MainPhotoId", photoId);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId && x.Type == ChatType.Group,
+            x => x.ChatId == chatId,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -436,7 +440,7 @@ public class ChatRepository : IChatRepository
     public async Task<ChatDocument?> RemovePhotoFromGroup(string chatId, string photoId)
     {
         var chat = await _chatCollections
-            .Find(x => x.ChatId == chatId && x.Type == ChatType.Group)
+            .Find(x => x.ChatId == chatId)
             .FirstOrDefaultAsync();
 
         if (chat == null)
@@ -457,7 +461,7 @@ public class ChatRepository : IChatRepository
             .Set("MainPhotoId", newMainPhotoId);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId && x.Type == ChatType.Group,
+            x => x.ChatId == chatId,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
@@ -539,7 +543,10 @@ public class ChatRepository : IChatRepository
 
         var keys = new List<string>();
         if (chat is not null)
+        {
             keys.Add(CacheKeys.Chat(chat.ChatId));
+            keys.Add(CacheKeys.ChatPublicKeys(chat.ChatId));
+        }
 
         var personIds = (chat?.Persons.Select(p => p.PersonId) ?? Enumerable.Empty<string>());
         if (additionalPersonIds is not null)

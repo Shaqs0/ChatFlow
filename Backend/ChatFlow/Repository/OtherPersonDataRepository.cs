@@ -1,6 +1,8 @@
 using ChatFlow.Models.DB;
 using ChatFlow.Models.Response;
 using ChatFlow.Repository.Interfaces;
+using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using MongoDB.Driver;
 using StackExchange.Redis;
 
@@ -11,10 +13,16 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
     private readonly ILogger<OtherPersonDataRepository> _logger;
     private readonly IMongoCollection<OtherPersonData> _userCollections;
     private readonly IDatabase _redis;
+    private readonly IRedisCacheService _cache;
 
-    public OtherPersonDataRepository(IMongoClient client, ILogger<OtherPersonDataRepository> logger, IConnectionMultiplexer connectionMultiplexer)
+    public OtherPersonDataRepository(
+        IMongoClient client,
+        ILogger<OtherPersonDataRepository> logger,
+        IConnectionMultiplexer connectionMultiplexer,
+        IRedisCacheService cache)
     {
         _logger = logger;
+        _cache = cache;
         
         var emojiDatabase = client.GetDatabase("PersonData");
         _userCollections = emojiDatabase.GetCollection<OtherPersonData>("Data");
@@ -64,6 +72,8 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
         );
         
         await _redis.KeyDeleteAsync($"public_keys:{personId}");
+        await _cache.RemoveAsync(CacheKeys.PublicKeys(personId));
+        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:chat:publicKeys:*");
     }
     
     public async Task UpdatePublicKeyStatus(string personId, string deviceId, bool newStatus)
@@ -79,6 +89,10 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
         {
             _logger.LogWarning($"No public key found for person '{personId}' and device '{deviceId}'.");
         }
+
+        await _redis.KeyDeleteAsync($"public_keys:{personId}");
+        await _cache.RemoveAsync(CacheKeys.PublicKeys(personId));
+        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:chat:publicKeys:*");
     }
     
     public async Task<List<PublicKeyResponse>> GetActivePublicKeys(string personId)
@@ -112,6 +126,8 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
             await _userCollections.DeleteManyAsync(filter);
 
             await _redis.KeyDeleteAsync($"public_keys:{personId}");
+            await _cache.RemoveAsync(CacheKeys.PublicKeys(personId));
+            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:chat:publicKeys:*");
 
             _logger.LogInformation("PersonData для пользователя ({personId}) успешно удалены", personId);
         }

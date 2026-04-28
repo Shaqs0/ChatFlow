@@ -155,6 +155,15 @@ public interface IChatService
     Task<BaseResponse<string, ChatData>> GetGroup(string accessToken, string chatId);
 
     /// <summary>
+    /// Возвращает активные публичные ключи устройств всех участников группы.
+    /// Используется клиентом для E2E-шифрования сообщений в секретных группах.
+    /// </summary>
+    /// <param name="accessToken">Access токен</param>
+    /// <param name="chatId">Идентификатор группы</param>
+    /// <returns></returns>
+    Task<BaseResponse<string, List<GroupPublicKeyResponse>>> GetGroupPublicKeys(string accessToken, string chatId);
+
+    /// <summary>
     /// Получить ссылку приглашение
     /// </summary>
     /// <param name="accessToken">Access токен</param>

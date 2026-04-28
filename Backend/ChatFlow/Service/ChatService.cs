@@ -9,6 +9,7 @@ using ChatFlow.Monitoring;
 using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 using SixLabors.ImageSharp;
 using Image = SixLabors.ImageSharp.Image;
 
@@ -25,6 +26,8 @@ public class ChatService: IChatService
     private readonly IMessageService _messageService;
     private readonly ISearchRepository _searchRepository;
     private readonly IS3Service _s3Service;
+    private readonly IOtherPersonDataRepository _otherPersonDataRepository;
+    private readonly IRedisCacheService _cache;
     
     private const long MaxFileSize = 4_194_304; // 4 МБ
     private const int MinImageSize = 500;
@@ -38,7 +41,9 @@ public class ChatService: IChatService
         IMessageRepository messageRepository,  
         IMessageService messageService,
         ISearchRepository searchRepository,
-        IS3Service s3Service)
+        IS3Service s3Service,
+        IOtherPersonDataRepository otherPersonDataRepository,
+        IRedisCacheService cache)
     {
         _logger = logger;
         _chatRepository = chatRepository;
@@ -49,6 +54,8 @@ public class ChatService: IChatService
         _messageService = messageService;
         _searchRepository = searchRepository;
         _s3Service = s3Service;
+        _otherPersonDataRepository = otherPersonDataRepository;
+        _cache = cache;
     }
     
     public async Task<BaseResponse<string, CreateChat>> CreatePrivateChat(string accessToken, string otherPersonId)
@@ -166,7 +173,10 @@ public class ChatService: IChatService
             return new BaseResponse<string, CreateChat>
                 { Message = "Некоторые пользователи не найдены", Type = ResponseType.MissingPersons, Errors = "NotFound", Status = 404, Successfully = false, Data = null};
 
-        var resultChat = await _chatRepository.CreateGroupChatAsync(title, dataToken.PersonId, personIds);
+        var chatType = groupTypeChat == GroupTypeChat.Pub
+            ? ChatType.Group
+            : ChatType.SecretGroup;
+        var resultChat = await _chatRepository.CreateGroupChatAsync(title, dataToken.PersonId, personIds, chatType, groupTypeChat);
         
         if (groupTypeChat == GroupTypeChat.Pub)
             await _searchRepository.CreateGroupAsync(resultChat);
@@ -323,7 +333,7 @@ public class ChatService: IChatService
             return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
         bool success;
-        if (isAll || chat.Type == ChatType.SecretPrivate)
+        if (isAll || chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
         {
             success = await _messageRepository.DeleteAllMessageAsync(chatId);
             if (success) _ = _manager.SendMessageDeleteHistoryChat(chatId, chat.Persons);
@@ -359,7 +369,7 @@ public class ChatService: IChatService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (isAll || chat.Type == ChatType.SecretPrivate)
+        if (isAll || chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
         {
             await _chatRepository.DeleteChatAsync(chatId);
             _ = _messageRepository.DeleteAllMessageAsync(chatId);
@@ -753,6 +763,9 @@ public class ChatService: IChatService
 
         if (group.TypeGroup == GroupTypeChat.Pub && data.TypeGroup == GroupTypeChat.Pri)
             return CreateErrorResponse<string, string>("Публичную группу нельзя перевести в приватную", ResponseType.ErrorCreatePrivateChat, 403, "Forbidden");
+
+        if (chat.Type == ChatType.SecretGroup && data.TypeGroup == GroupTypeChat.Pub)
+            return CreateErrorResponse<string, string>("Секретную группу нельзя перевести в публичную без пересоздания чата", ResponseType.ErrorCreatePrivateChat, 403, "Forbidden");
         
         if (group.TypeGroup == GroupTypeChat.Pri && data.TypeGroup == GroupTypeChat.Pub)
             await _searchRepository.CreateGroupAsync(group);
@@ -791,6 +804,7 @@ public class ChatService: IChatService
             {
                 ChatId = group.ChatId,
                 Title = group.Title,
+                Type = group.Type,
                 Description = group.Description,
                 PersonIds = group.Persons,
                 ImageIds = group.PhotoIds ?? new List<string>(),
@@ -809,6 +823,7 @@ public class ChatService: IChatService
             {
                 ChatId = group.ChatId,
                 Title = group.Title,
+                Type = group.Type,
                 Description = group.Description,
                 PersonIds = group.Persons,
                 ImageIds = group.PhotoIds ?? new List<string>(),
@@ -830,6 +845,34 @@ public class ChatService: IChatService
                 Data = data
             };
         }
+    }
+
+    public async Task<BaseResponse<string, List<GroupPublicKeyResponse>>> GetGroupPublicKeys(string accessToken, string chatId)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return CreateErrorResponse<string, List<GroupPublicKeyResponse>>("Не удалось проверить корректность jwt токена", ResponseType.JwtTokenVerificationFailed, 403, "Forbidden");
+
+        ChatDocument? chat = await _messageRepository.GetChatAsync(chatId);
+        if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, List<GroupPublicKeyResponse>>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (chat.Type is not (ChatType.Group or ChatType.SecretGroup))
+            return CreateErrorResponse<string, List<GroupPublicKeyResponse>>("Данный чат не является групповым", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
+            return CreateErrorResponse<string, List<GroupPublicKeyResponse>>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        var result = await GetGroupPublicKeysAsync(chat);
+        return new BaseResponse<string, List<GroupPublicKeyResponse>>
+        {
+            Message = "Публичные ключи участников группы",
+            Type = ResponseType.Ok,
+            Successfully = true,
+            Status = 200,
+            Errors = null,
+            Data = result
+        };
     }
 
     public async Task<BaseResponse<string, InviteData>> GetInvite(string accessToken, string chatId)
@@ -1331,6 +1374,28 @@ public class ChatService: IChatService
 
         return new string(codeChars);
     }
+
+    private async Task<List<GroupPublicKeyResponse>> GetGroupPublicKeysAsync(ChatDocument chat)
+    {
+        var cacheKey = CacheKeys.ChatPublicKeys(chat.ChatId);
+        var cached = await _cache.GetAsync<List<GroupPublicKeyResponse>>(cacheKey);
+        if (cached is not null)
+            return cached;
+
+        var result = new List<GroupPublicKeyResponse>();
+        foreach (var person in chat.Persons)
+        {
+            var keys = await _otherPersonDataRepository.GetActivePublicKeys(person.PersonId);
+            result.Add(new GroupPublicKeyResponse
+            {
+                PersonId = person.PersonId,
+                Keys = keys
+            });
+        }
+
+        await _cache.SetAsync(cacheKey, result, CacheTtl.ChatPublicKeys);
+        return result;
+    }
     
     private BaseResponse<TErrors, TData> CreateErrorResponse<TErrors, TData>(string message, ResponseType type, int status, TErrors errors)
     {
@@ -1400,6 +1465,7 @@ public class ChatService: IChatService
                     }
                     break;
                 case ChatType.Group:
+                case ChatType.SecretGroup:
                     groupChatsResult.Add(MapTo<GroupChat>(chat));
                     break;
             }

@@ -8,6 +8,7 @@ using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts;
 using ChatFlow.Scripts.Interfaces;
 using ChatFlow.Service.Interfaces;
+using ChatFlow.Service.Other;
 
 namespace ChatFlow.Service;
 
@@ -19,11 +20,22 @@ public class MessageService: IMessageService
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IWebSocketConnectionManager _manager;
     private readonly IProfileRepository _profileRepository;
+    private readonly IOtherPersonDataRepository _otherPersonDataRepository;
+    private readonly IRedisCacheService _cache;
     
     private readonly byte[] _aesKey;   // 32 байта
     private readonly byte[] _hmacKey;  // 32 байта
 
-    public MessageService(IConfiguration configuration, ILogger<MessageService> logger, IMessageRepository messageRepository, IChatRepository chatRepository, IJwtTokenService jwtTokenService, IWebSocketConnectionManager manager, IProfileRepository profileRepository)
+    public MessageService(
+        IConfiguration configuration,
+        ILogger<MessageService> logger,
+        IMessageRepository messageRepository,
+        IChatRepository chatRepository,
+        IJwtTokenService jwtTokenService,
+        IWebSocketConnectionManager manager,
+        IProfileRepository profileRepository,
+        IOtherPersonDataRepository otherPersonDataRepository,
+        IRedisCacheService cache)
     {
         _logger = logger;
         _messageRepository = messageRepository;
@@ -31,6 +43,8 @@ public class MessageService: IMessageService
         _jwtTokenService = jwtTokenService;
         _manager = manager;
         _profileRepository = profileRepository;
+        _otherPersonDataRepository = otherPersonDataRepository;
+        _cache = cache;
         
         _aesKey = Convert.FromBase64String(configuration["MessageEncryption:Key"]!);
         _hmacKey = Convert.FromBase64String(configuration["MessageEncryption:Hmac"]!);
@@ -73,7 +87,8 @@ public class MessageService: IMessageService
                 break;
             
             case ChatType.SecretPrivate:
-                (messages, totalCount) = await _messageRepository.GetMessagesByChatIdAsync(chatId, limit, offset, dataToken.DeviceId);
+            case ChatType.SecretGroup:
+                (messages, totalCount) = await _messageRepository.GetMessagesByChatIdAsync(chatId, limit, offset, dataToken.DeviceId, dataToken.PersonId);
                 if (messages.Count == 0)
                     return CreateErrorResponse<string, MessagesPagination>("Сообщения не найдены!", ResponseType.MessageNotFound, 404, "Not Found");
                 break;
@@ -109,9 +124,9 @@ public class MessageService: IMessageService
                 return CreateErrorResponse<string, MessageData>("Сообщения не найдены!", ResponseType.MessageNotFound, 404, "Not Found");
             message = DecryptAndVerify(message);
         }
-        if (chat.Type == ChatType.SecretPrivate)
+        if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
         {
-            message = await _messageRepository.GetLastMessageAsync(chatId, dataToken.DeviceId);
+            message = await _messageRepository.GetLastMessageAsync(chatId, dataToken.DeviceId, dataToken.PersonId);
 
             if (message is null)
                 return CreateErrorResponse<string, MessageData>("Сообщения не найдены!", ResponseType.MessageNotFound, 404, "Not Found");
@@ -143,8 +158,13 @@ public class MessageService: IMessageService
         
         if (message is null)
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
+
+        if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup
+            && (message.Keys is null || !message.Keys.ContainsKey(dataToken.DeviceId)))
+            return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
-        message = DecryptAndVerify(message);
+        if (chat.Type is ChatType.Private or ChatType.Group)
+            message = DecryptAndVerify(message);
         
         return new BaseResponse<string, MessageData>
         {
@@ -238,10 +258,17 @@ public class MessageService: IMessageService
             };
         }
 
-        if (chat.Type == ChatType.SecretPrivate)
+        if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
         {
             if (messageData.Keys is null || messageData.Signature is null)
                 return CreateErrorResponse<string, MessageData>("У сообщения отсутствуют обязательные поля", ResponseType.MissingRequiredFields, 400, "Bad Request");
+
+            if (chat.Type == ChatType.SecretGroup)
+            {
+                var missingDeviceId = await GetMissingDeviceKeyAsync(chat, messageData.Keys);
+                if (missingDeviceId is not null)
+                    return CreateErrorResponse<string, MessageData>($"У сообщения отсутствует ключ для устройства {missingDeviceId}", ResponseType.MissingRequiredFields, 400, "Bad Request");
+            }
             
             message.Keys = messageData.Keys;
             message.Signature = messageData.Signature;
@@ -424,7 +451,7 @@ public class MessageService: IMessageService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, SendMessage>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group))
+        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
         {
             var personRole = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
             if (personRole is null || personRole.Role == Roles.User)
@@ -452,15 +479,22 @@ public class MessageService: IMessageService
             SaveMessageAsync(copyMessage);
             await _messageRepository.SaveMessageAsync(copyMessage, cancellationToken);
         }
-        else if (chat.Type == ChatType.SecretPrivate)
+        else if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
         {
             if (message.Keys is null || message.Signature is null)
                 return CreateErrorResponse<string, SendMessage>("У сообщения отсутствуют обязательные поля 'Signature' или 'Keys'", ResponseType.MissingRequiredFields, 400, "Bad Request");
 
+            if (chat.Type == ChatType.SecretGroup)
+            {
+                var missingDeviceId = await GetMissingDeviceKeyAsync(chat, message.Keys);
+                if (missingDeviceId is not null)
+                    return CreateErrorResponse<string, SendMessage>($"У сообщения отсутствует ключ для устройства {missingDeviceId}", ResponseType.MissingRequiredFields, 400, "Bad Request");
+            }
+
             await _messageRepository.SaveMessageAsync(messageData, cancellationToken);
         }
 
-        if (chat.Type is ChatType.Private or ChatType.SecretPrivate && chat.HiddenForUsers.Count != 0)
+        if (chat.Type is (ChatType.Private or ChatType.SecretPrivate or ChatType.SecretGroup) && chat.HiddenForUsers.Count != 0)
         {
             chat.HiddenForUsers.Clear();
             _ = _chatRepository.UpdateChatDataAsync(chat.ChatId, chat);
@@ -500,12 +534,22 @@ public class MessageService: IMessageService
         if (chat.Persons.All(p => p.PersonId != dataToken.PersonId))
             return CreateErrorResponse<string, SendMessage>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (chat.Type == ChatType.SecretPrivate)
+        if (chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
             return CreateErrorResponse<string, SendMessage>("Запрещено пересылать сообщения из секретного чата", ResponseType.DeniedForwardFromSecretChat, 403, "Forbidden");
+
+        var targetChat = await _messageRepository.GetChatAsync(forwardToChatId);
+        if (targetChat is null || targetChat.HiddenForUsers.Contains(dataToken.PersonId))
+            return CreateErrorResponse<string, SendMessage>("Чат назначения не найден", ResponseType.ChatNotFound, 404, "Not Found");
+
+        if (targetChat.Persons.All(p => p.PersonId != dataToken.PersonId))
+            return CreateErrorResponse<string, SendMessage>("Вы не состоите в чате назначения", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        if (targetChat.Type is ChatType.SecretPrivate or ChatType.SecretGroup)
+            return CreateErrorResponse<string, SendMessage>("Запрещено пересылать сообщения в секретный чат", ResponseType.DeniedForwardFromSecretChat, 403, "Forbidden");
         
-        if (chat.Type != ChatType.Private)
+        if (targetChat.Type != ChatType.Private)
         {
-            var personRole = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+            var personRole = targetChat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
             if (personRole is null || personRole.Role == Roles.User)
                 return CreateErrorResponse<string, SendMessage>("Вам запрещено отправлять сообщения в этот чат", ResponseType.AccessDenied, 403, "Forbidden");
         }
@@ -539,25 +583,23 @@ public class MessageService: IMessageService
         SaveMessageAsync(copyMessage);
         await _messageRepository.SaveMessageAsync(copyMessage, cancellationToken);
         
-        _ = _manager.SendMessageToUserAsync(mainForwardMessage, chat.Persons);
+        _ = _manager.SendMessageToUserAsync(mainForwardMessage, targetChat.Persons);
         MetricsRegistry.MessagesSentCounter.Inc();
 
         MessageData? addMessage = null;
         if (message is not null)
         {
-            if ((message.Keys is not null || message.Signature is not null) && chat.Type != ChatType.SecretPrivate)
+            if (message.Keys is not null || message.Signature is not null)
                 return CreateErrorResponse<string, SendMessage>("Использование полей 'Signature' и 'Keys' запрещено для данного типа чата.", ResponseType.InvalidMessageFields, 400, "Bad Request");
-            if (message.Keys is null || message.Signature is null && chat.Type == ChatType.SecretPrivate)
-                return CreateErrorResponse<string, SendMessage>("У сообщения отсутствуют обязательные поля 'Signature' или 'Keys'", ResponseType.MissingRequiredFields, 400, "Bad Request");
 
             
-            addMessage = CreateMessageAsync(message, chatId, dataToken.PersonId);
+            addMessage = CreateMessageAsync(message, forwardToChatId, dataToken.PersonId);
             addMessage.ReplyMessageId = mainForwardMessage.MessageId;
             
             var copyMessage1 = (MessageData)addMessage.Clone();
             SaveMessageAsync(copyMessage1);
             await _messageRepository.SaveMessageAsync(copyMessage1, cancellationToken);
-            _ = _manager.SendMessageToUserAsync(addMessage, chat.Persons);
+            _ = _manager.SendMessageToUserAsync(addMessage, targetChat.Persons);
             MetricsRegistry.MessagesSentCounter.Inc();
         }
         
@@ -649,6 +691,40 @@ public class MessageService: IMessageService
             .Select(DecryptAndVerify)
             .Where(m => m != null)
             .ToList()!;
+    }
+
+    private async Task<string?> GetMissingDeviceKeyAsync(ChatDocument chat, Dictionary<string, string> keys)
+    {
+        var groupKeys = await GetGroupPublicKeysAsync(chat);
+        foreach (var device in groupKeys.SelectMany(p => p.Keys))
+        {
+            if (!keys.ContainsKey(device.DeviceId))
+                return device.DeviceId;
+        }
+
+        return null;
+    }
+
+    private async Task<List<GroupPublicKeyResponse>> GetGroupPublicKeysAsync(ChatDocument chat)
+    {
+        var cacheKey = CacheKeys.ChatPublicKeys(chat.ChatId);
+        var cached = await _cache.GetAsync<List<GroupPublicKeyResponse>>(cacheKey);
+        if (cached is not null)
+            return cached;
+
+        var result = new List<GroupPublicKeyResponse>();
+        foreach (var person in chat.Persons)
+        {
+            var keys = await _otherPersonDataRepository.GetActivePublicKeys(person.PersonId);
+            result.Add(new GroupPublicKeyResponse
+            {
+                PersonId = person.PersonId,
+                Keys = keys
+            });
+        }
+
+        await _cache.SetAsync(cacheKey, result, CacheTtl.ChatPublicKeys);
+        return result;
     }
 
     /// <summary>

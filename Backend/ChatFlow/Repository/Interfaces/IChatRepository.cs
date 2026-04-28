@@ -43,8 +43,10 @@ public interface IChatRepository
     /// <param name="title">Название чата</param>
     /// <param name="ownerPersonId">Id создателя</param>
     /// <param name="personIds">Id добавляемых пользователей</param>
+    /// <param name="chatType">Тип документа чата (Group или SecretGroup)</param>
+    /// <param name="groupTypeChat">Публичность группы</param>
     /// <returns></returns>
-    public Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds);
+    public Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds, ChatType chatType, GroupTypeChat groupTypeChat);
     
     /// <summary>
     /// Добавление пользователя в группу

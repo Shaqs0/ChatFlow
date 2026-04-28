@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 
 namespace ChatFlow.Models.Response;
@@ -15,6 +16,11 @@ public class ChatData
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Title { get; set; }
+    
+    /// <summary>
+    /// Тип чата
+    /// </summary>
+    public required ChatType Type { get; set; }
     
     /// <summary>
     /// Описание чата

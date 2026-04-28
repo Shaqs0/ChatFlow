@@ -5,5 +5,6 @@ public enum ChatType
     User,
     Private,
     SecretPrivate,
-    Group
+    Group,
+    SecretGroup
 }

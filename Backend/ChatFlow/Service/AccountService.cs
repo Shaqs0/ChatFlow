@@ -280,7 +280,7 @@ public class AccountService
                     if (otherPersons.Count > 0)
                         _ = _connectionManager.SendMessageDeleteChat(chat.ChatId, otherPersons);
                 }
-                else if (chat.Type == ChatType.Group)
+                else if (chat.Type is ChatType.Group or ChatType.SecretGroup)
                 {
                     var me = chat.Persons.FirstOrDefault(p => p.PersonId == personId);
                     if (me is null) continue;

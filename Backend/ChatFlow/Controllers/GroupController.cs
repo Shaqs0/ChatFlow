@@ -18,7 +18,7 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
     /// Создание группового чата
     /// </summary>
     /// <remarks>
-    /// Создание группы на 200 человек
+    /// Создание группы на 200 человек. Если тип чата указан как Private то данный чат будет секретным с end-to-end шифрованием
     /// </remarks>
     /// <param name="request">Информация чата</param>
     /// <returns></returns>
@@ -283,6 +283,36 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
         var token = HttpContext.Request.Cookies["access_token"]!;
 
         var response = await service.GetGroup(token, chatId);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Возвращает активные публичные ключи устройств всех участников группы.
+    /// </summary>
+    /// <remarks>
+    /// Используется клиентом перед отправкой сообщения в E2E-секретную группу:
+    /// клиент шифрует ключ сообщения для каждого deviceId из ответа.
+    /// </remarks>
+    /// <param name="chatId">Идентификатор группы</param>
+    /// <returns></returns>
+    /// <response code="200">Успешно</response>
+    /// <response code="403">Некорректный jwt токен или пользователь не состоит в группе</response>
+    /// <response code="404">Группа не найдена</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpGet("{chatId}/public-keys")]
+    [ProducesResponseType(typeof(BaseResponse<string, List<GroupPublicKeyResponse>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetGroupPublicKeys([Required] [FromRoute] string chatId)
+    {
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        var response = await service.GetGroupPublicKeys(token, chatId);
 
         if (!response.Successfully)
             return StatusCode(response.Status, response);

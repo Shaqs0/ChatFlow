@@ -88,6 +88,9 @@ public static class CacheKeys
     /// <summary>chatflow:chat:allPhotos:{chatId} — List&lt;string&gt;</summary>
     public static string ChatAllPhotos(string chatId) => $"{Prefix}:chat:allPhotos:{chatId}";
 
+    /// <summary>chatflow:chat:publicKeys:{chatId} — List&lt;GroupPublicKeyResponse&gt;</summary>
+    public static string ChatPublicKeys(string chatId) => $"{Prefix}:chat:publicKeys:{chatId}";
+
     // ---------- Messages (MongoDB: Messages.messages) ----------
 
     /// <summary>chatflow:msg:{chatId}:{messageId} — MessageData</summary>
@@ -173,6 +176,9 @@ public static class CacheTtl
 
     /// <summary>Фотографии чата. 30 минут.</summary>
     public static readonly TimeSpan ChatPhotos = TimeSpan.FromMinutes(30);
+
+    /// <summary>Публичные ключи устройств участников группы. 5 минут.</summary>
+    public static readonly TimeSpan ChatPublicKeys = TimeSpan.FromMinutes(5);
 
     // --- Сообщения ---
 
