@@ -758,6 +758,9 @@ public class ChatService: IChatService
             return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
 
         var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
+
+        if (me is null)
+            return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
         
         if (me.Role == Roles.Owner)
             return CreateErrorResponse<string, string>("Нужно передать роль Owner чтобы покинуть группу", ResponseType.AccessDenied, 403, "Forbidden");
@@ -792,10 +795,11 @@ public class ChatService: IChatService
             return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
 
         var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
-        _logger.LogInformation("{id} || {role}", me.PersonId, me.Role);
         
         if (me is null)
             return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
+
+        _logger.LogInformation("{id} || {role}", me.PersonId, me.Role);
 
         if (me.Role != Roles.Owner && me.Role != Roles.Admin)
             return CreateErrorResponse<string, string>("У вас нет прав на удаление пользователей", ResponseType.AccessDenied, 403, "Forbidden");
@@ -863,7 +867,7 @@ public class ChatService: IChatService
         if (me is null)
             return CreateErrorResponse<string, string>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
-        if (me.Role == Roles.User)
+        if (me is not null && me.Role == Roles.User)
             return CreateErrorResponse<string, string>("У вас нет прав редактировать эту группу", ResponseType.AccessDenied, 403, "Forbidden");
 
         GroupChatDocument group = (GroupChatDocument)chat;
@@ -916,12 +920,12 @@ public class ChatService: IChatService
         if (me is null && group.TypeGroup == GroupTypeChat.Pri)
             return CreateErrorResponse<string, ChatData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
         
-        if (me.Role == Roles.User)
+        if (me is not null && me.Role == Roles.User)
         {
             ChatData data = new ChatData
             {
                 ChatId = group.ChatId,
-                Title = group.Title,
+                Title = group.Title ?? string.Empty,
                 Type = group.Type,
                 Description = group.Description,
                 PersonIds = group.Persons,
@@ -940,7 +944,7 @@ public class ChatService: IChatService
             ChatData data = new ChatData
             {
                 ChatId = group.ChatId,
-                Title = group.Title,
+                Title = group.Title ?? string.Empty,
                 Type = group.Type,
                 Description = group.Description,
                 PersonIds = group.Persons,
@@ -1228,7 +1232,7 @@ public class ChatService: IChatService
             Message = "Данные чата", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
             Data = new GetInfoPrivateChat
             {
-                Title = group.Title,
+                Title = group.Title ?? string.Empty,
                 Description = group.Description,
                 ImageId = group.MainPhotoId,
                 PersonCount = group.Persons.Count
@@ -1404,7 +1408,7 @@ public class ChatService: IChatService
             };
             
         }
-        catch (FileNotFoundException e)
+        catch (FileNotFoundException)
         {
             return CreateErrorResponse<string, byte[]>("Данное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
         }
@@ -1434,7 +1438,7 @@ public class ChatService: IChatService
             };
             
         }
-        catch (FileNotFoundException e)
+        catch (FileNotFoundException)
         {
             return CreateErrorResponse<string, byte[]>("Данное изображение не найдено", ResponseType.ImageNotFound, 404, "Not Found");
         }
@@ -1485,7 +1489,7 @@ public class ChatService: IChatService
                 Data = photoId
             }; 
         }
-        catch (FileLoadException e)
+        catch (FileLoadException)
         {
             return CreateErrorResponse<string, string>("Не удалось удалить изображение", ResponseType.ImageNotFound, 502, "Bad Gateway");
         }

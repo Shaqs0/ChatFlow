@@ -54,9 +54,9 @@ public class AuthService: IAuthService
         if (person != null)
             return ResponseFactory.PhoneNumberInUse<string>();
         
-        var encryptedIp = _encryptionService.Encrypt(userIpAddress); 
-        var passwordHash = _passwordHasher.HashPassword(null, registrationUser.Password);
-        var user = AuthMapper.CreateUserEntity(registrationUser, encryptedIp, passwordHash);
+        var encryptedIp = _encryptionService.Encrypt(userIpAddress);
+        var user = AuthMapper.CreateUserEntity(registrationUser, encryptedIp, string.Empty);
+        user.PasswordHash = _passwordHasher.HashPassword(user, registrationUser.Password);
         
         await _authRepository.AddUserAsync(user);
         var userData = AuthMapper.AddUserDataEntity(registrationUser, user.PersonId);
@@ -77,8 +77,9 @@ public class AuthService: IAuthService
         var (isBlocked, nextAllowed) = await _loginAttemptService.CheckBlockStatusAsync(userIpAddress);
         if (isBlocked)
         {
-            var remaining = nextAllowed.Value - DateTime.UtcNow;
-            return ResponseFactory.TooManyRequests<AuthTokens>(nextAllowed.Value, remaining);
+            var nextAllowedAt = nextAllowed ?? DateTime.UtcNow;
+            var remaining = nextAllowedAt - DateTime.UtcNow;
+            return ResponseFactory.TooManyRequests<AuthTokens>(nextAllowedAt, remaining);
         }
 
         if (login.IsNumberPhone())

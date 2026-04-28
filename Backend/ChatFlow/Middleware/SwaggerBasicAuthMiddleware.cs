@@ -20,7 +20,7 @@ public class SwaggerBasicAuthMiddleware
     {
         if (context.Request.Path.StartsWithSegments("/swagger"))
         {
-            string authHeader = context.Request.Headers["Authorization"];
+            var authHeader = context.Request.Headers["Authorization"].ToString();
 
             if (authHeader != null && authHeader.StartsWith("Basic "))
             {

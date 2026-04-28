@@ -98,8 +98,9 @@ public class AccountService
         var (isBlocked, nextAllowed) = await _loginAttemptService.CheckBlockStatusAsync(userIpAddress);
         if (isBlocked)
         {
-            var remaining = nextAllowed.Value - DateTime.UtcNow;
-            return ResponseFactory.TooManyRequests<string>(nextAllowed.Value, remaining);
+            var nextAllowedAt = nextAllowed ?? DateTime.UtcNow;
+            var remaining = nextAllowedAt - DateTime.UtcNow;
+            return ResponseFactory.TooManyRequests<string>(nextAllowedAt, remaining);
         }
         
         var (isValid, dataToken) = await _tokenValidator.TryValidateTokenAsync(accessToken);

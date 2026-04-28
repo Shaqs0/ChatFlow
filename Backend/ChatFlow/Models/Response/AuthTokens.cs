@@ -18,13 +18,13 @@ public class AuthTokens
     /// Access токен
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-    public string AccessToken { get; set; }
+    public required string AccessToken { get; set; }
     
     /// <summary>
     /// Refresh токен
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-    public string RefreshToken { get; set; }
+    public required string RefreshToken { get; set; }
     
     /// <summary>
     /// До которого времени токен валиден

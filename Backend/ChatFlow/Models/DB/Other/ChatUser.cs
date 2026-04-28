@@ -26,5 +26,5 @@ public class ChatUser
     /// <summary>
     /// Разрешения участника
     /// </summary>
-    public Permissions Permissions { get; set; }
+    public Permissions Permissions { get; set; } = new();
 }

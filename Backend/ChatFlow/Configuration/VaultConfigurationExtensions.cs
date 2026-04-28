@@ -20,7 +20,7 @@ public static class VaultConfigurationExtensions
         // Асинхронное получение секретов
         var secret = await client.V1.Secrets.KeyValue.V2.ReadSecretAsync("ChatFlow", mountPoint: "kv");
 
-        var dict = new Dictionary<string, string>();
+        var dict = new Dictionary<string, string?>();
         FlattenJsonElement(secret.Data.Data, "", dict);
 
         builder.AddInMemoryCollection(dict);
@@ -29,7 +29,7 @@ public static class VaultConfigurationExtensions
     }
 
     private static void FlattenJsonElement(IDictionary<string, object> data, string parentKey,
-        IDictionary<string, string> result)
+        IDictionary<string, string?> result)
     {
         foreach (var kv in data)
         {

@@ -10,7 +10,7 @@ namespace ChatFlow.Controllers;
 [ApiVersion("1.0")]
 [Produces("application/json")]
 [Route("v{version:apiVersion}/invites")]
-public class InvitesController(ILogger<InvitesController> logger, IChatService service): ControllerBase
+public class InvitesController(IChatService service): ControllerBase
 {
     /// <summary>
     /// Присоединение в чат по приглашении.
