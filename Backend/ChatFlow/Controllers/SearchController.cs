@@ -14,6 +14,11 @@ public class SearchController(ILogger<SearchController> logger, ISearchService s
     /// <summary>
     /// Производит поиск чатов и пользователей
     /// </summary>
+    /// <remarks>
+    /// Для найденных пользователей backend дополнительно добавляет поле <c>Presence</c>.
+    /// Presence не хранится в Elasticsearch и не влияет на кеш поискового индекса:
+    /// оно добавляется после получения результатов, поэтому frontend получает актуальный online/last-seen статус.
+    /// </remarks>
     /// <param name="query">Поисковой запрос</param>
     /// <returns></returns>
     /// <response code="200">Успешно</response>

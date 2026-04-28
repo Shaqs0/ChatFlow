@@ -19,4 +19,10 @@ public class SummaryDataPerson
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DataImage? Image { get; set; }
+
+    /// <summary>
+    /// Статус присутствия пользователя.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
 }

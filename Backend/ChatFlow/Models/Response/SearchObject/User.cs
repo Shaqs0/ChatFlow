@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using ChatFlow.Models.Response;
+
 namespace ChatFlow.Models.Response.SearchObject;
 
 public class User
@@ -21,4 +24,10 @@ public class User
     /// Тег пользователя
     /// </summary>
     public string? Tag { get; set; }
+
+    /// <summary>
+    /// Статус присутствия пользователя.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
 }

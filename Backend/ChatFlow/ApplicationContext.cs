@@ -13,6 +13,7 @@ public class ApplicationContext: DbContext
     public DbSet<Sessions> Sessions { get; set; }
     public DbSet<Images> Images { get; set; }
     public DbSet<Invite> Invites { get; set; }
+    public DbSet<UserPresence> UserPresences { get; set; }
     
     public ApplicationContext(DbContextOptions<ApplicationContext> options) : base(options) { }
 
@@ -31,6 +32,19 @@ public class ApplicationContext: DbContext
             .HasOne(p => p.DataPersons)
             .WithOne(dp => dp.Persons)
             .HasForeignKey<DataPersons>(dp => dp.PersonId)
+            .HasPrincipalKey<Persons>(p => p.PersonId);
+
+        modelBuilder.Entity<UserPresence>()
+            .HasKey(p => p.Id);
+
+        modelBuilder.Entity<UserPresence>()
+            .HasIndex(p => p.PersonId)
+            .IsUnique();
+
+        modelBuilder.Entity<UserPresence>()
+            .HasOne(p => p.Person)
+            .WithOne()
+            .HasForeignKey<UserPresence>(p => p.PersonId)
             .HasPrincipalKey<Persons>(p => p.PersonId);
 
         // Один ко многим: DataPersons ↔ Images (по строковому PersonId)

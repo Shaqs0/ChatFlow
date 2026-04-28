@@ -30,4 +30,10 @@ public class ChatInfo
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PersonId { get; set; }
+
+    /// <summary>
+    /// Статус присутствия собеседника. Заполняется только для личных чатов.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
 }

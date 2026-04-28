@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
+using ChatFlow.Models.Response;
 using ChatFlow.Monitoring;
 using ChatFlow.Repository.Interfaces;
 
@@ -93,6 +94,12 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
         return _connections.TryGetValue(personId, out var sessions)
             ? sessions.GetValueOrDefault(sessionId)
             : null;
+    }
+
+    public bool HasActiveConnections(string personId)
+    {
+        return _connections.TryGetValue(personId, out var sessions)
+               && sessions.Values.Any(socket => socket.State == WebSocketState.Open);
     }
 
 
@@ -199,6 +206,18 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
     {
         var payload = new WsMessage<ChangeRole>("transfer-role-chat", new ChangeRole(chatId, personId, toPersonId, Roles.Owner));
         await SendToPersonsAsync(persons, payload);
+    }
+
+    public async Task SendUserStatusUpdated(UserPresenceResponse presence, List<string> personIds)
+    {
+        var payload = new WsMessage<UserPresenceResponse>("user-status-updated", presence);
+        await SendToPersonsAsync(personIds, payload);
+    }
+
+    public async Task SendUserTyping(TypingStatusResponse typing, List<string> personIds)
+    {
+        var payload = new WsMessage<TypingStatusResponse>("user-typing", typing);
+        await SendToPersonsAsync(personIds, payload);
     }
 
     private Task SendToPersonsAsync(IEnumerable<string> personIds, object payload)

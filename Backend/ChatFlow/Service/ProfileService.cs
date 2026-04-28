@@ -18,15 +18,24 @@ public class ProfileService: IProfileService
     private readonly ISearchRepository _searchRepository;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
+    private readonly IUserPresenceService _presenceService;
     private readonly IDatabase _redis;
     
-    public ProfileService(ILogger<ProfileService> logger, IProfileRepository profileRepository, IJwtTokenService jwtTokenService, ISearchRepository searchRepository, IOtherPersonDataRepository otherPersonDataRepository, IConnectionMultiplexer redis)
+    public ProfileService(
+        ILogger<ProfileService> logger,
+        IProfileRepository profileRepository,
+        IJwtTokenService jwtTokenService,
+        ISearchRepository searchRepository,
+        IOtherPersonDataRepository otherPersonDataRepository,
+        IUserPresenceService presenceService,
+        IConnectionMultiplexer redis)
     {
         _logger = logger;
         _profileRepository = profileRepository;
         _jwtTokenService = jwtTokenService;
         _searchRepository = searchRepository;
         _otherPersonDataRepository = otherPersonDataRepository;
+        _presenceService = presenceService;
         _redis = redis.GetDatabase();
     }
     
@@ -47,6 +56,8 @@ public class ProfileService: IProfileService
             var data = await _profileRepository.GetSummaryPersonDataAsync(personId);
             if (data is not null && !await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
                 data.Image = null;
+            if (data is not null)
+                data.Presence = await _presenceService.GetPresenceAsync(personId);
             
             return new BaseResponse<string, SummaryDataPerson>
             {
@@ -60,6 +71,8 @@ public class ProfileService: IProfileService
         }
         
         var data1 = await _profileRepository.GetSummaryPersonDataAsync(dataToken.PersonId);
+        if (data1 is not null)
+            data1.Presence = await _presenceService.GetPresenceAsync(dataToken.PersonId);
         return new BaseResponse<string, SummaryDataPerson>
         {
             Message = "Краткие данные пользователя",
@@ -85,6 +98,8 @@ public class ProfileService: IProfileService
             var data = await _profileRepository.GetPersonDataAsync(personId);
             if (data is not null && !await _otherPersonDataRepository.CanViewProfilePhotos(dataToken.PersonId, personId))
                 data.Images = null;
+            if (data is not null)
+                data.Presence = await _presenceService.GetPresenceAsync(personId);
 
             return new BaseResponse<string, DataPerson>
             {
@@ -98,6 +113,8 @@ public class ProfileService: IProfileService
         }
         
         var data1 = await _profileRepository.GetPersonDataAsync(dataToken.PersonId);
+        if (data1 is not null)
+            data1.Presence = await _presenceService.GetPresenceAsync(dataToken.PersonId);
         return new BaseResponse<string, DataPerson>
         {
             Message = "Данные пользователя",

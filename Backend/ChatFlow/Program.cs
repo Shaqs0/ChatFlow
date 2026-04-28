@@ -87,6 +87,7 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<WebSocketService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IOtherPersonDataRepository, OtherPersonDataRepository>();
+builder.Services.AddScoped<IUserPresenceService, UserPresenceService>();
 
 builder.Services.AddScoped<LoginAttemptService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
@@ -94,6 +95,7 @@ builder.Services.AddScoped<ISearchRepository, SearchRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 builder.Services.AddScoped<IProfileRepository, ProfileRepository>();
+builder.Services.AddScoped<IUserPresenceRepository, UserPresenceRepository>();
 builder.Services.AddSingleton<IWebSocketConnectionManager, WebSocketConnectionManager>();
 
 builder.Services.AddScoped<ITokenValidator, TokenValidator>();

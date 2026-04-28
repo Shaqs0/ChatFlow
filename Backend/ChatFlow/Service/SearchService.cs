@@ -12,12 +12,18 @@ public class SearchService: ISearchService
     private readonly ILogger<SearchService> _logger;
     private readonly ISearchRepository _repository;
     private readonly IJwtTokenService _jwtTokenService;
+    private readonly IUserPresenceService _presenceService;
     
-    public SearchService(ILogger<SearchService> logger, ISearchRepository repository, IJwtTokenService jwtTokenService)
+    public SearchService(
+        ILogger<SearchService> logger,
+        ISearchRepository repository,
+        IJwtTokenService jwtTokenService,
+        IUserPresenceService presenceService)
     {
         _logger = logger;
         _repository = repository;
         _jwtTokenService = jwtTokenService;
+        _presenceService = presenceService;
     }
 
     public async Task<BaseResponse<string, SearchResult>> SearchAsync(string accessToken, string query)
@@ -40,6 +46,11 @@ public class SearchService: ISearchService
         List<Group> groups = new ();
         List<Channel> channels = new ();
         List<Bot> bots = new ();
+        var userPersonIds = searchResult
+            .Where(search => search.Type == ChatType.User)
+            .Select(search => search.ChatId)
+            .ToList();
+        var presences = await _presenceService.GetManyPresenceAsync(userPersonIds);
 
         foreach (var search in searchResult)
         {
@@ -50,7 +61,8 @@ public class SearchService: ISearchService
                     Name = search.Name!,
                     Surname = search.Surname!,
                     PersonId = search.ChatId,
-                    Tag = search.Tag
+                    Tag = search.Tag,
+                    Presence = presences.GetValueOrDefault(search.ChatId)
                 };
                 users.Add(user);
             }

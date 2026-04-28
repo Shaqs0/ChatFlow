@@ -85,6 +85,10 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
     /// <summary>
     /// Возвращает все чаты пользователя
     /// </summary>
+    /// <remarks>
+    /// Для личных и секретных личных чатов элементы <c>PrivateChats</c>/<c>SecretChats</c>
+    /// содержат <c>Presence</c> собеседника, чтобы frontend мог показать online/last-seen в списке чатов.
+    /// </remarks>
     /// <returns></returns>
     /// <response code="200">Успешно</response>
     /// <response code="403">Невалидный jwt токен</response>
@@ -109,6 +113,10 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
     /// <summary>
     /// Выдает информацию о чате
     /// </summary>
+    /// <remarks>
+    /// Для личных и секретных личных чатов возвращает данные собеседника и его <c>Presence</c>.
+    /// Для групповых чатов presence не заполняется.
+    /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <returns></returns>
     /// <response code="200">Успешно</response>

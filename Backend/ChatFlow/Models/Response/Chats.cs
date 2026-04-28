@@ -26,12 +26,18 @@ public class PrivateChat
 {
     public required string ChatId { get; set; }
     public required string TargetPersonId { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
 }
 
 public class SecretChat
 {
     public required string ChatId { get; set; }
     public required string TargetPersonId { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
 }
 
 public class BaseChat

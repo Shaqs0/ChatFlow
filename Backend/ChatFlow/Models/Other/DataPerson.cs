@@ -30,5 +30,11 @@ public class DataPerson
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<DataImage>? Images { get; set; }
+
+    /// <summary>
+    /// Статус присутствия пользователя.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UserPresenceResponse? Presence { get; set; }
     
 }

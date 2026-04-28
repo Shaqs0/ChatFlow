@@ -20,6 +20,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <remarks>
     /// Возвращает summary текущего пользователя: имя, фамилию и основной аватар.
     /// Для владельца профиля privacy фото не применяется, поэтому аватар возвращается при наличии.
+    /// Ответ содержит <c>Presence</c> текущего пользователя.
     /// </remarks>
     /// <returns></returns>
     /// <response code="200">Summary успешно получен. Type: <c>Ok</c>.</response>
@@ -52,6 +53,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// Если privacy владельца запрещает текущему пользователю видеть профильные фото,
     /// backend вернет успешный ответ, но поле <c>Image</c> будет <c>null</c>.
     /// Это нужно, чтобы фронт мог показать имя/фамилию, но скрыть аватар.
+    /// Ответ содержит <c>Presence</c> пользователя профиля.
     /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
@@ -145,6 +147,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// <remarks>
     /// Возвращает полный профиль текущего пользователя, включая список его фотографий.
     /// Для владельца профиля privacy фото не применяется.
+    /// Ответ содержит <c>Presence</c> текущего пользователя.
     /// </remarks>
     /// <returns></returns>
     /// <response code="200">Профиль успешно получен. Type: <c>Ok</c>.</response>
@@ -177,6 +180,7 @@ public class ProfileController(ILogger<ProfileController> logger, IProfileServic
     /// Если privacy владельца запрещает текущему пользователю видеть профильные фото,
     /// backend вернет успешный ответ, но поле <c>Images</c> будет <c>null</c>.
     /// Остальные публичные поля профиля остаются доступными.
+    /// Ответ содержит <c>Presence</c> пользователя профиля.
     /// </remarks>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>

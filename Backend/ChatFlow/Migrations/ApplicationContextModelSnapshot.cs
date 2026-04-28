@@ -218,6 +218,36 @@ namespace ChatFlow.Migrations
                     b.ToTable("Sessions");
                 });
 
+            modelBuilder.Entity("ChatFlow.Models.DB.UserPresence", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsOnline")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("PersonId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique();
+
+                    b.ToTable("UserPresences");
+                });
+
             modelBuilder.Entity("ChatFlow.Models.DB.DataPersons", b =>
                 {
                     b.HasOne("ChatFlow.Models.DB.Persons", "Persons")
@@ -240,6 +270,18 @@ namespace ChatFlow.Migrations
                         .IsRequired();
 
                     b.Navigation("DataPersons");
+                });
+
+            modelBuilder.Entity("ChatFlow.Models.DB.UserPresence", b =>
+                {
+                    b.HasOne("ChatFlow.Models.DB.Persons", "Person")
+                        .WithOne()
+                        .HasForeignKey("ChatFlow.Models.DB.UserPresence", "PersonId")
+                        .HasPrincipalKey("ChatFlow.Models.DB.Persons", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Person");
                 });
 
             modelBuilder.Entity("ChatFlow.Models.DB.DataPersons", b =>

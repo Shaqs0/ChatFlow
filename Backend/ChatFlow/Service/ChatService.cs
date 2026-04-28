@@ -28,6 +28,7 @@ public class ChatService: IChatService
     private readonly IS3Service _s3Service;
     private readonly IOtherPersonDataRepository _otherPersonDataRepository;
     private readonly IRedisCacheService _cache;
+    private readonly IUserPresenceService _presenceService;
     
     private const long MaxFileSize = 4_194_304; // 4 МБ
     private const int MinImageSize = 500;
@@ -43,7 +44,8 @@ public class ChatService: IChatService
         ISearchRepository searchRepository,
         IS3Service s3Service,
         IOtherPersonDataRepository otherPersonDataRepository,
-        IRedisCacheService cache)
+        IRedisCacheService cache,
+        IUserPresenceService presenceService)
     {
         _logger = logger;
         _chatRepository = chatRepository;
@@ -56,6 +58,7 @@ public class ChatService: IChatService
         _s3Service = s3Service;
         _otherPersonDataRepository = otherPersonDataRepository;
         _cache = cache;
+        _presenceService = presenceService;
     }
     
     public async Task<BaseResponse<string, CreateChat>> CreatePrivateChat(string accessToken, string otherPersonId)
@@ -220,7 +223,7 @@ public class ChatService: IChatService
                 Data = new Chats { Count = 0 }
             };
 
-        Chats chatsResult = GetPersonChats(dataToken.PersonId, chats);
+        Chats chatsResult = await GetPersonChats(dataToken.PersonId, chats);
         
         return new BaseResponse<string, Chats>
         {
@@ -281,6 +284,7 @@ public class ChatService: IChatService
                 };
             
             var personData = await _profileRepository.GetSummaryPersonDataAsync(personId.PersonId);
+            var presence = await _presenceService.GetPresenceAsync(personId.PersonId);
             
             info = new ChatInfo
             {
@@ -288,7 +292,8 @@ public class ChatService: IChatService
                 Title = $"{personData!.Surname} {personData.Name}",
                 Type = chat.Type,
                 ImageUrl = personData.Image?.Url,
-                PersonId = personId.PersonId
+                PersonId = personId.PersonId,
+                Presence = presence
             };
         }
         else
@@ -1451,7 +1456,7 @@ public class ChatService: IChatService
         };
     }
     
-    private Chats GetPersonChats(string personId, List<ChatDocument> chats)
+    private async Task<Chats> GetPersonChats(string personId, List<ChatDocument> chats)
     {
         Chats chatsResult = new Chats { Count = chats.Count };
         
@@ -1460,6 +1465,15 @@ public class ChatService: IChatService
         List<GroupChat> groupChatsResult = new ();
         List<ChannelChat> channelChatsResult = new ();
         List<Bots> botChatsResult = new ();
+
+        var targetPersonIds = chats
+            .Where(chat => chat.Type is ChatType.Private or ChatType.SecretPrivate)
+            .Select(chat => chat.Persons.FirstOrDefault(p => p.PersonId != personId)?.PersonId)
+            .Where(id => id is not null)
+            .Select(id => id!)
+            .Distinct()
+            .ToList();
+        var presences = await _presenceService.GetManyPresenceAsync(targetPersonIds);
 
         foreach (var chat in chats)
         {
@@ -1472,7 +1486,8 @@ public class ChatService: IChatService
                         privateChatsResult.Add(new PrivateChat
                         {
                             ChatId = chat.ChatId,
-                            TargetPersonId = target.PersonId
+                            TargetPersonId = target.PersonId,
+                            Presence = presences.GetValueOrDefault(target.PersonId)
                         });
                     }
                     break;
@@ -1483,7 +1498,8 @@ public class ChatService: IChatService
                         secretChatsResult.Add(new SecretChat
                         {
                             ChatId = chat.ChatId,
-                            TargetPersonId = target1.PersonId
+                            TargetPersonId = target1.PersonId,
+                            Presence = presences.GetValueOrDefault(target1.PersonId)
                         });
                     }
                     break;

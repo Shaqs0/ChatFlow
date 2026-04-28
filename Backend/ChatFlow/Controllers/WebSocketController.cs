@@ -14,9 +14,31 @@ public class WebSocketController(ILogger<WebSocketController> logger, WebSocketS
     /// </summary>
     /// <returns></returns>
     /// <remarks>
-    /// - 400: Запрос не является WebSocket  
-    /// - 401: Неавторизованный пользователь  
-    /// - 406: Не удалось определить IP-адрес  
+    /// Backend автоматически переводит пользователя в online после успешного подключения
+    /// и рассылает событие <c>user-status-updated</c> пользователям из общих чатов.
+    /// После закрытия последней активной WebSocket-сессии пользователь переводится offline,
+    /// сохраняется <c>LastSeenAt</c>, и рассылается такое же событие.
+    ///
+    /// Входящее событие от frontend:
+    /// <code>
+    /// {"type":"typing","data":{"chatId":"...","isTyping":true}}
+    /// </code>
+    ///
+    /// Исходящие события от backend:
+    /// <code>
+    /// {"type":"user-status-updated","data":{"personId":"...","status":"online","isOnline":true,"lastSeenAt":null}}
+    /// </code>
+    /// <code>
+    /// {"type":"user-typing","data":{"chatId":"...","personId":"...","isTyping":true}}
+    /// </code>
+    ///
+    /// Статус <c>typing</c> отправляется пользователям в чате, где печатает отправитель.
+    /// В личном чате это собеседник, в группе - остальные участники группы.
+    /// Статус не сохраняется в БД и должен сбрасываться на фронте по таймеру или событию <c>isTyping=false</c>.
+    ///
+    /// - 400: Запрос не является WebSocket.
+    /// - 401: Неавторизованный пользователь.
+    /// - 406: Не удалось определить IP-адрес.
     /// </remarks>
     [Authorize]
     [HttpGet]

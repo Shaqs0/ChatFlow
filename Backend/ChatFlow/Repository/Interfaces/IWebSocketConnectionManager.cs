@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Other;
+using ChatFlow.Models.Response;
 
 namespace ChatFlow.Repository.Interfaces;
 
@@ -41,6 +42,8 @@ public interface IWebSocketConnectionManager
     /// <param name="sessionId">Идентификатор сессии</param>
     /// <returns></returns>
     WebSocket? GetConnectionById(string personId, string sessionId);
+
+    bool HasActiveConnections(string personId);
 
     /// <summary>
     /// Отправляет сообщение пользователю
@@ -175,4 +178,8 @@ public interface IWebSocketConnectionManager
     /// <param name="persons">Список пользователей в чате</param>
     /// <returns></returns>
     public Task SendMessageTransferRole(string chatId, string personId, string toPersonId, List<string> persons);
+
+    Task SendUserStatusUpdated(UserPresenceResponse presence, List<string> personIds);
+
+    Task SendUserTyping(TypingStatusResponse typing, List<string> personIds);
 }
