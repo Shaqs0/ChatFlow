@@ -103,4 +103,22 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
 
         return activeKeys;
     }
+
+    public async Task DeletePersonDataAsync(string personId)
+    {
+        try
+        {
+            var filter = Builders<OtherPersonData>.Filter.Eq(e => e.PersonId, personId);
+            await _userCollections.DeleteManyAsync(filter);
+
+            await _redis.KeyDeleteAsync($"public_keys:{personId}");
+
+            _logger.LogInformation("PersonData для пользователя ({personId}) успешно удалены", personId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при удалении PersonData пользователя ({personId})", personId);
+            throw;
+        }
+    }
 }

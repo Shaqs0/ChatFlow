@@ -35,4 +35,11 @@ public interface IOtherPersonDataRepository
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task<List<PublicKeyResponse>> GetActivePublicKeys(string personId);
+
+    /// <summary>
+    /// Полностью удаляет данные пользователя (включая публичные ключи) из MongoDB
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task DeletePersonDataAsync(string personId);
 }

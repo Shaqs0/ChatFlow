@@ -137,4 +137,19 @@ public interface IChatRepository
     /// <param name="chatId">Идентификатор чата</param>
     /// <returns></returns>
     public Task<bool> DeleteChatAsync(string chatId);
+
+    /// <summary>
+    /// Возвращает все чаты, в которых состоит пользователь
+    /// (без учета HiddenForUsers, чтобы корректно почистить все ссылки на пользователя)
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task<List<ChatDocument>> GetAllChatsByPersonAsync(string personId);
+
+    /// <summary>
+    /// Удаляет invite-записи в MySQL для конкретного чата
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <returns></returns>
+    public Task DeleteInvitesForChatAsync(string chatId);
 }

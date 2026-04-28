@@ -127,4 +127,27 @@ public class SearchRepository: ISearchRepository
         _logger.LogInformation("Данные пользователя успешно обновлены");
         return response.IsValid;
     }
+
+    public async Task<bool> DeleteDocumentAsync(string documentId)
+    {
+        try
+        {
+            var response = await _elasticClient.DeleteAsync<IndexPerson>(documentId, d => d.Index(IndexName));
+            
+            if (!response.IsValid && response.Result != Nest.Result.NotFound)
+            {
+                _logger.LogError("Ошибка при удалении документа ({documentId}) из ElasticSearch: {error}",
+                    documentId, response.ServerError?.Error.Reason);
+                return false;
+            }
+
+            _logger.LogInformation("Документ ({documentId}) успешно удален из ElasticSearch", documentId);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Исключение при удалении документа ({documentId}) из ElasticSearch", documentId);
+            return false;
+        }
+    }
 }

@@ -32,4 +32,11 @@ public interface ISearchRepository
     /// <param name="data">Обновленные данные пользователя</param>
     /// <returns></returns>
     public Task<bool> UpdatePersonAsync(UserCreated data);
+
+    /// <summary>
+    /// Удаляет пользователя/чат из индекса ElasticSearch
+    /// </summary>
+    /// <param name="documentId">Идентификатор документа (PersonId или ChatId)</param>
+    /// <returns>True - документ удален или не существовал</returns>
+    public Task<bool> DeleteDocumentAsync(string documentId);
 }

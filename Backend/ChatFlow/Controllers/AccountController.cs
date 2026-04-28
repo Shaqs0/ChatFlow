@@ -111,4 +111,61 @@ public class AccountController(ILogger<AuthController> logger, AccountService se
         Response.Cookies.Delete("refresh_token");
         return Ok(response);
     }
+
+    /// <summary>
+    /// Полностью удаляет аккаунт пользователя и все связанные данные
+    /// </summary>
+    /// <remarks>
+    /// Для подтверждения требуется текущий пароль.
+    /// </remarks>
+    /// <param name="request">Модель с текущим паролем пользователя</param>
+    /// <returns></returns>
+    /// <response code="200">Аккаунт успешно удален</response>
+    /// <response code="403">Невалидный jwt токен / неверный пароль / аккаунт заблокирован / cooldown</response>
+    /// <response code="404">Пользователь не найден</response>
+    /// <response code="406">Не удалось определить IP адрес</response>
+    /// <response code="429">Слишком много неудачных попыток</response>
+    /// <response code="500">Внутренняя ошибка при удалении аккаунта</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpDelete]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(BaseResponse<string, object>), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> DeleteAccount([Required] [FromBody] CheckPassword request)
+    {
+        logger.LogInformation("Начало обработки запроса: (удаление аккаунта)");
+
+        string? userIpAddress = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                                ?? HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        if (userIpAddress is null)
+        {
+            var error = new BaseResponse<string, object>
+            {
+                Message = "Невозможно определить ip адрес",
+                Successfully = false,
+                Status = 406,
+                Type = ResponseType.IpAddressResolutionFailed,
+                Errors = "Not Acceptable",
+                Data = null
+            };
+            logger.LogError("Невозможно определить ip адрес при удалении аккаунта");
+            return StatusCode(error.Status, error);
+        }
+
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        var response = await service.DeleteAccount(token, request.Password, userIpAddress);
+
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        Response.Cookies.Delete("access_token");
+        Response.Cookies.Delete("refresh_token");
+        return Ok(response);
+    }
 }

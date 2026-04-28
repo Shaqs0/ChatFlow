@@ -108,4 +108,27 @@ public interface IAuthRepository
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
     public Task RevokeAllSessionsAsync(string personId);
+
+    /// <summary>
+    /// Возвращает все сессии пользователя (включая отозванные)
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task<List<Sessions>> GetAllSessionsAsync(string personId);
+
+    /// <summary>
+    /// Полностью удаляет учетную запись пользователя из MySQL
+    /// (Persons + связанные DataPersons и Images по каскаду, а также Sessions)
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task DeleteUserAsync(string personId);
+
+    /// <summary>
+    /// Удаляет Redis-кеш, связанный с пользователем
+    /// (бан-листы токенов/сессий, кэш существования пользователя, кэш публичных ключей)
+    /// </summary>
+    /// <param name="personId">Идентификатор пользователя</param>
+    /// <returns></returns>
+    public Task ClearUserCacheAsync(string personId);
 }

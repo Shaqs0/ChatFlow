@@ -438,6 +438,17 @@ public class ChatRepository: IChatRepository
             return false;
         }
     }
-    
-    
+
+    public async Task<List<ChatDocument>> GetAllChatsByPersonAsync(string personId)
+    {
+        var filter = Builders<ChatDocument>.Filter.ElemMatch(c => c.Persons, p => p.PersonId == personId);
+        return await _chatCollections.Find(filter).ToListAsync();
+    }
+
+    public async Task DeleteInvitesForChatAsync(string chatId)
+    {
+        await _context.Invites
+            .Where(i => i.ChatId == chatId)
+            .ExecuteDeleteAsync();
+    }
 }

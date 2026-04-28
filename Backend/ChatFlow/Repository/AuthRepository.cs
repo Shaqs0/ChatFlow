@@ -135,4 +135,48 @@ public class AuthRepository: IAuthRepository
                 r => r.RevokedAt,
                 r => DateTime.UtcNow));
     }
+
+    public async Task<List<Sessions>> GetAllSessionsAsync(string personId)
+    {
+        return await _context.Sessions
+            .Where(p => p.PersonId == personId)
+            .ToListAsync();
+    }
+
+    public async Task DeleteUserAsync(string personId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            await _context.Sessions
+                .Where(s => s.PersonId == personId)
+                .ExecuteDeleteAsync();
+            
+            await _context.Persons
+                .Where(p => p.PersonId == personId)
+                .ExecuteDeleteAsync();
+
+            await transaction.CommitAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при удалении пользователя ({personId}) из MySQL. Транзакция откатывается.", personId);
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task ClearUserCacheAsync(string personId)
+    {
+        try
+        {
+            await _database.KeyDeleteAsync($"ban:{personId}");
+            await _database.KeyDeleteAsync($"user:exists:{personId}");
+            await _database.KeyDeleteAsync($"public_keys:{personId}");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при очистке Redis-кеша для пользователя ({personId})", personId);
+        }
+    }
 }
