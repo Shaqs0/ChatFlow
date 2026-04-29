@@ -256,24 +256,30 @@ public class ChatRepository : IChatRepository
             }
         };
 
-        chat.Persons.AddRange(personIds.Select(id => new ChatUser
-        {
-            PersonId = id,
-            Role = Roles.User,
-            Permissions = new Permissions()
-        }));
+        var invited = personIds
+            .Distinct()
+            .Where(id => id != ownerPersonId)
+            .Select(id => new ChatUser
+            {
+                PersonId = id,
+                Role = Roles.User,
+                Permissions = new Permissions()
+            })
+            .ToList();
+
+        chat.Persons.AddRange(invited);
 
         await _chatCollections.InsertOneAsync(chat);
 
         // Список чатов для всех приглашённых пользователей мог измениться.
         var keys = new List<string> { CacheKeys.ChatListForUser(ownerPersonId) };
-        keys.AddRange(personIds.Select(CacheKeys.ChatListForUser));
+        keys.AddRange(invited.Select(u => CacheKeys.ChatListForUser(u.PersonId)));
         await _cache.RemoveAsync(keys);
 
         return chat;
     }
 
-    public async Task<ChatDocument> AddPersonToGroupChat(string chatId, string personId)
+    public async Task<(ChatDocument Chat, bool Added)> AddPersonToGroupChat(string chatId, string personId)
     {
         var newUser = new ChatUser
         {
@@ -283,16 +289,34 @@ public class ChatRepository : IChatRepository
             JoinedAt = DateTime.UtcNow
         };
 
+        var notAlreadyMember = Builders<ChatDocument>.Filter.Not(
+            Builders<ChatDocument>.Filter.ElemMatch(x => x.Persons, p => p.PersonId == personId));
+
+        var filter = Builders<ChatDocument>.Filter.And(
+            Builders<ChatDocument>.Filter.Eq(x => x.ChatId, chatId),
+            notAlreadyMember);
+
         var update = Builders<ChatDocument>.Update.Push(x => x.Persons, newUser);
 
         var result = await _chatCollections.FindOneAndUpdateAsync(
-            x => x.ChatId == chatId,
+            filter,
             update,
             new FindOneAndUpdateOptions<ChatDocument> { ReturnDocument = ReturnDocument.After });
 
-        await InvalidateChatAndListsAsync(result, additionalPersonIds: new[] { personId });
+        if (result is not null)
+        {
+            await InvalidateChatAndListsAsync(result, additionalPersonIds: new[] { personId });
+            return (result, true);
+        }
 
-        return result!;
+        var existing = await _chatCollections.Find(x => x.ChatId == chatId).FirstOrDefaultAsync();
+        if (existing is null)
+            throw new InvalidOperationException($"Групповой чат {chatId} не найден.");
+
+        if (existing.Persons.Exists(p => p.PersonId == personId))
+            return (existing, false);
+
+        throw new InvalidOperationException($"Не удалось добавить пользователя {personId} в чат {chatId}.");
     }
 
     public async Task<ChatDocument?> RemovePersonFromGroupChat(string chatId, string personId)

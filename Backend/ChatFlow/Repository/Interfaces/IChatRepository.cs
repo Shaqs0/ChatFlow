@@ -49,12 +49,12 @@ public interface IChatRepository
     public Task<ChatDocument> CreateGroupChatAsync(string title, string ownerPersonId, List<string> personIds, ChatType chatType, GroupTypeChat groupTypeChat);
     
     /// <summary>
-    /// Добавление пользователя в группу
+    /// Добавление пользователя в группу (идемпотентно: повтор для уже состоящего участника не дублирует запись).
     /// </summary>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="personId">Идентификатор добавляемого пользователя</param>
-    /// <returns></returns>
-    public Task<ChatDocument> AddPersonToGroupChat(string chatId, string personId);
+    /// <returns>Чат после операции и флаг: <c>true</c>, если участник был добавлен сейчас.</returns>
+    public Task<(ChatDocument Chat, bool Added)> AddPersonToGroupChat(string chatId, string personId);
 
     /// <summary>
     /// Удаление пользователя из группы

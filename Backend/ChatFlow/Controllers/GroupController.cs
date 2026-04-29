@@ -60,11 +60,13 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
     /// Чтобы добавить нового пользователя, текущий пользователь должен состоять в группе с ролью <c>Owner</c> или <c>Admin</c>.
     /// Перед добавлением backend проверяет <c>GroupInvitesPolicy</c> добавляемого пользователя.
     /// Если target запретил текущему пользователю добавлять себя в группы, ручка вернет <c>403</c>.
+    /// Повторное добавление пользователя, который уже состоит в группе, идемпотентно: возвращается <c>200 OK</c>
+    /// без дублирования участника и без лишних WebSocket/сервисных событий.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <param name="personId">Идентификатор пользователя</param>
     /// <returns></returns>
-    /// <response code="200">Пользователь успешно добавлен. Type: <c>Ok</c>.</response>
+    /// <response code="200">Пользователь добавлен, либо уже был в группе (идемпотентно). Type: <c>Ok</c>. Текст в <c>Message</c> различает новое добавление и повтор.</response>
     /// <response code="403">Некорректный jwt token, группа переполнена, недостаточно прав или target запретил добавление в группы. Type: <c>JwtTokenVerificationFailed</c>, <c>GroupIsCrowded</c>, <c>AccessDenied</c> или <c>PrivacyDenied</c>.</response>
     /// <response code="404">Чат не найден, добавляемый пользователь не найден или текущий пользователь не состоит в группе. Type: <c>ChatNotFound</c>, <c>PersonNotFound</c> или <c>UserNotInChat</c>.</response>
     [Authorize]
@@ -89,11 +91,12 @@ public class GroupController(ILogger<GroupController> logger, IChatService servi
     /// Присоединиться в публичный групповой чат
     /// </summary>
     /// <remarks>
-    /// Чтобы войти в группу, группа должна быть публичной
+    /// Чтобы войти в группу, группа должна быть публичной.
+    /// Повторный запрос, если пользователь уже в группе, возвращает <c>200 OK</c> (идемпотентно), без дублей и без лишних событий.
     /// </remarks>
     /// <param name="chatId">Идентификатор чата</param>
     /// <returns></returns>
-    /// <response code="200">Успешное</response>
+    /// <response code="200">Успешно присоединились или уже были в группе. Type: <c>Ok</c>.</response>
     /// <response code="403">Некорректный jwt токен, группа переполнена, группа приватная</response>
     /// <response code="404">Данный чат не найден</response>
     [Authorize]

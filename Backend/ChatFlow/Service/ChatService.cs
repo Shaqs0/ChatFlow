@@ -204,7 +204,9 @@ public class ChatService: IChatService
         if (groupTypeChat == GroupTypeChat.Pub)
             await _searchRepository.CreateGroupAsync(resultChat);
         
-        await _manager.SendMessageCreateGroupChat(resultChat.ChatId, personIds);
+        await _manager.SendMessageCreateGroupChat(
+            resultChat.ChatId,
+            resultChat.Persons.Select(p => p.PersonId).Distinct().ToList());
         await _serviceMessageService.SendAsync(
             resultChat,
             ServiceMessageKind.GroupCreated,
@@ -680,9 +682,6 @@ public class ChatService: IChatService
         if (chat is null || chat.HiddenForUsers.Contains(dataToken.PersonId))
             return CreateErrorResponse<string, string>("Данный чат не найден", ResponseType.ChatNotFound, 404, "Not Found");
 
-        if (chat.Persons.Count >= 200)
-            return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
-        
         var me = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
         
         if (me is null)
@@ -691,21 +690,44 @@ public class ChatService: IChatService
         if (me.Role != Roles.Owner && me.Role != Roles.Admin)
             return CreateErrorResponse<string, string>("У вас нет прав на добавление новых пользователей", ResponseType.AccessDenied, 403, "Forbidden");
 
+        if (chat.Persons.Any(p => p.PersonId == personId))
+        {
+            return new BaseResponse<string, string>
+            {
+                Message = "Пользователь уже в группе",
+                Type = ResponseType.Ok,
+                Successfully = true,
+                Status = 200,
+                Errors = null,
+                Data = personId
+            };
+        }
+
+        if (chat.Persons.Count >= 200)
+            return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
+
         if (!await _otherPersonDataRepository.CanAddToGroup(dataToken.PersonId, personId))
             return CreateErrorResponse<string, string>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
 
-        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, personId);
-        await _manager.SendMessageNewPersonInChat(chatId, personId, updatedChat.Persons.Select(p => p.PersonId).ToList());
-        await _serviceMessageService.SendAsync(
-            updatedChat,
-            ServiceMessageKind.UserAdded,
-            "Пользователь добавлен в чат",
-            actorPersonId: dataToken.PersonId,
-            targetPersonId: personId);
-        
+        var (updatedChat, added) = await _chatRepository.AddPersonToGroupChat(chatId, personId);
+        if (added)
+        {
+            await _manager.SendMessageNewPersonInChat(chatId, personId, updatedChat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                updatedChat,
+                ServiceMessageKind.UserAdded,
+                "Пользователь добавлен в чат",
+                actorPersonId: dataToken.PersonId,
+                targetPersonId: personId);
+        }
+
         return new BaseResponse<string, string>
         {
-            Message = "Пользователь успешно добавлен", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Message = added ? "Пользователь успешно добавлен" : "Пользователь уже в группе",
+            Type = ResponseType.Ok,
+            Successfully = true,
+            Status = 200,
+            Errors = null,
             Data = personId
         };
     }
@@ -725,23 +747,43 @@ public class ChatService: IChatService
         
         if (group.TypeGroup != GroupTypeChat.Pub)
             return CreateErrorResponse<string, string>("Группа не является публичной", ResponseType.AccessDenied, 403, "Forbidden");
-        
+
+        if (chat.Persons.Any(p => p.PersonId == dataToken.PersonId))
+        {
+            return new BaseResponse<string, string>
+            {
+                Message = "Вы уже в группе",
+                Type = ResponseType.Ok,
+                Successfully = true,
+                Status = 200,
+                Errors = null,
+                Data = dataToken.PersonId
+            };
+        }
+
         if (chat.Persons.Count >= 200)
             return CreateErrorResponse<string, string>("В данной группе больше нет места", ResponseType.GroupIsCrowded, 403, "Forbidden");
-        
-        
-        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
-        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, updatedChat.Persons.Select(p => p.PersonId).ToList());
-        await _serviceMessageService.SendAsync(
-            updatedChat,
-            ServiceMessageKind.UserJoined,
-            "Пользователь присоединился к чату",
-            actorPersonId: dataToken.PersonId,
-            targetPersonId: dataToken.PersonId);
-        
+
+
+        var (updatedChat, added) = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        if (added)
+        {
+            await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, updatedChat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                updatedChat,
+                ServiceMessageKind.UserJoined,
+                "Пользователь присоединился к чату",
+                actorPersonId: dataToken.PersonId,
+                targetPersonId: dataToken.PersonId);
+        }
+
         return new BaseResponse<string, string>
         {
-            Message = "Пользователь успешно добавлен", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+            Message = added ? "Пользователь успешно добавлен" : "Вы уже в группе",
+            Type = ResponseType.Ok,
+            Successfully = true,
+            Status = 200,
+            Errors = null,
             Data = dataToken.PersonId
         };
     }
@@ -1124,15 +1166,18 @@ public class ChatService: IChatService
         if (group.Persons.Count >= 200)
             return CreateErrorResponse<string, string>("Допущено максимальное кол-во пользователей в группе!", ResponseType.AccessDenied, 403, "Forbidden");
         
-        var updatedChat = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
-        await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, updatedChat.Persons.Select(p => p.PersonId).ToList());
-        await _serviceMessageService.SendAsync(
-            updatedChat,
-            ServiceMessageKind.UserJoined,
-            "Пользователь присоединился по ссылке-приглашению",
-            actorPersonId: dataToken.PersonId,
-            targetPersonId: dataToken.PersonId,
-            entityId: inviteCode);
+        var (joinedChat, added) = await _chatRepository.AddPersonToGroupChat(chatId, dataToken.PersonId);
+        if (added)
+        {
+            await _manager.SendMessageNewPersonInChat(chatId, dataToken.PersonId, joinedChat.Persons.Select(p => p.PersonId).ToList());
+            await _serviceMessageService.SendAsync(
+                joinedChat,
+                ServiceMessageKind.UserJoined,
+                "Пользователь присоединился по ссылке-приглашению",
+                actorPersonId: dataToken.PersonId,
+                targetPersonId: dataToken.PersonId,
+                entityId: inviteCode);
+        }
         
         return new BaseResponse<string, string>
         {
