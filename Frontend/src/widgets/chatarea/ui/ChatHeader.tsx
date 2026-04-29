@@ -1,7 +1,8 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ChatInfo } from '@/features/chat/types/chat.types';
 import { usePerson } from '@/entities/person/model/usePerson';
+import { formatPresenceSubtitle, usePresenceQuery } from '@/entities/presence';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
@@ -22,7 +23,7 @@ function getInitials(title: string): string {
 
 export const ChatHeader = memo<ChatHeaderProps>(
 	({ chatInfo, onPersonClick, onOpenGroupSettings }) => {
-		const { t } = useTranslation();
+		const { t, i18n } = useTranslation();
 		const navigate = useNavigate();
 		const handleBackToList = useCallback(() => {
 			navigate({ to: ROUTES.chats, search: {} });
@@ -30,6 +31,11 @@ export const ChatHeader = memo<ChatHeaderProps>(
 
 		const privatePersonId = chatInfo.type === 'private' ? chatInfo.personId : null;
 		const person = usePerson(privatePersonId);
+		const presenceQuery = usePresenceQuery(privatePersonId);
+		const presenceSubtitle = useMemo(
+			() => formatPresenceSubtitle(presenceQuery.data, t, i18n.language),
+			[presenceQuery.data, t, i18n.language],
+		);
 
 		const handlePrivateHeaderClick = useCallback(() => {
 			if (chatInfo.type === 'private') {
@@ -106,7 +112,20 @@ export const ChatHeader = memo<ChatHeaderProps>(
 							{getInitials(displayTitle)}
 						</div>
 					)}
-					<h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{displayTitle}</h2>
+					<div className="min-w-0 flex-1">
+						<h2 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">{displayTitle}</h2>
+						{presenceSubtitle ? (
+							<p
+								className={`truncate text-[13px] ${
+									presenceQuery.data?.isOnline
+										? 'font-medium text-emerald-600 dark:text-emerald-400'
+										: 'text-[#707579] dark:text-slate-400'
+								}`}
+							>
+								{presenceSubtitle}
+							</p>
+						) : null}
+					</div>
 				</div>
 			</div>
 		);

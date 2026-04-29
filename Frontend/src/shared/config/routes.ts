@@ -7,4 +7,5 @@ export const ROUTES = {
 	calls: '/calls',
 	favorites: '/favorites',
 	settings: '/settings',
+	privacy: '/privacy',
 };

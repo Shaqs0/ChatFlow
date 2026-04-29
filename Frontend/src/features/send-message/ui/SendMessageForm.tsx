@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useUnit } from 'effector-react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import type { DirectMessageStatus } from '@/features/privacy';
+import { useDirectMessageStatusQuery } from '@/features/privacy';
 import { CheckIcon, CloseIcon, EditIcon, SendIcon } from '@/shared/ui/icons/ActionIcons';
 import { sendMessage } from '../model/sendMessageFx';
 import { editMessage } from '../../edit-message/model/editMessageFx';
@@ -10,9 +12,31 @@ import { $editingMessage, cancelEditing } from '../../edit-message/model/editing
 type Props = {
 	chatId: string;
 	onUserInteraction?: () => void;
+	/** Личный чат: проверка /privacy/direct-messages/.../status */
+	isPrivateChat?: boolean;
+	peerPersonId?: string | null;
 };
 
-export function SendMessageForm({ chatId, onUserInteraction }: Props) {
+function dmBlockedMessage(status: DirectMessageStatus, t: (k: string) => string): string {
+	const reason = (status.reason ?? '').trim();
+	if (reason === 'BlockedByUser' || status.hasBlockedMe) {
+		return t('chat.dmBlocked.blockedByUser');
+	}
+	if (reason === 'UserBlocked' || status.isBlockedByMe) {
+		return t('chat.dmBlocked.userBlocked');
+	}
+	if (reason === 'PrivacyDenied' || status.directMessagesAllowed === false) {
+		return t('chat.dmBlocked.privacyDenied');
+	}
+	return t('chat.dmBlocked.generic');
+}
+
+export function SendMessageForm({
+	chatId,
+	onUserInteraction,
+	isPrivateChat = false,
+	peerPersonId = null,
+}: Props) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
 
@@ -20,6 +44,10 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
 	const edit = useUnit(editMessage);
 	const editing = useUnit($editingMessage);
 	const cancel = useUnit(cancelEditing);
+
+	const dmStatusQuery = useDirectMessageStatusQuery(
+		isPrivateChat && peerPersonId ? peerPersonId : null,
+	);
 
 	const handleSubmit = (e?: React.FormEvent) => {
 		e?.preventDefault();
@@ -44,6 +72,31 @@ export function SendMessageForm({ chatId, onUserInteraction }: Props) {
 	useEffect(() => {
 		if (editing) setText(editing.text);
 	}, [editing]);
+
+	if (isPrivateChat && peerPersonId) {
+		if (dmStatusQuery.isPending) {
+			return (
+				<div className="flex min-h-[52px] items-center justify-center py-2 text-sm text-slate-500 dark:text-slate-400">
+					{t('chat.dmBlocked.checking')}
+				</div>
+			);
+		}
+		if (dmStatusQuery.isError) {
+			return (
+				<div className="rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-center text-sm text-rose-100">
+					{t('chat.dmBlocked.loadError')}
+				</div>
+			);
+		}
+		const st = dmStatusQuery.data;
+		if (st && !st.canWrite) {
+			return (
+				<div className="rounded-xl border border-slate-600/50 bg-slate-800/60 px-4 py-3 text-center text-sm leading-relaxed text-slate-200 dark:bg-slate-800/80">
+					{dmBlockedMessage(st, t)}
+				</div>
+			);
+		}
+	}
 
 	return (
 		<div className="relative">

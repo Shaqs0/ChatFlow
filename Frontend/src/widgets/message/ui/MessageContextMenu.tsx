@@ -77,7 +77,7 @@ export function MessageContextMenu({
 							<Button
 								onClick={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
+								className="w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<PinIcon className="h-4 w-4" />
@@ -94,7 +94,7 @@ export function MessageContextMenu({
 							<Button
 								onClick={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="justify-between gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
+								className="w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<UnpinIcon className="h-4 w-4" />
@@ -143,16 +143,16 @@ export function MessageContextMenu({
 								<Button
 									onClick={handleEdit}
 									variant="ghost"
-									className="justify-start gap-3 px-4 py-2.5 text-left text-sm text-black dark:text-slate-100"
+									className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
 								>
 									<EditIcon className="h-4 w-4" />
 									<span>{t('messageMenu.edit')}</span>
 								</Button>
-								<div className="h-px bg-white/10" />
+								<div className="h-px bg-gray-100 dark:bg-slate-600" />
 								<Button
 									onClick={handleDelete}
 									variant="ghostDanger"
-									className="justify-start gap-3 px-4 py-2.5 text-left text-sm"
+									className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm"
 								>
 									<TrashIcon className="h-4 w-4" />
 									<span>{t('messageMenu.delete')}</span>

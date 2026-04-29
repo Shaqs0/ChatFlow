@@ -4,6 +4,7 @@ export * from './config/routes';
 export * from './config/constants';
 export * from './crypto/createAndStoreKeys';
 export * from './crypto/webcrypto';
+export * from './presence';
 export * from './lib/ws';
 export * from './lib/useWebSocket';
 export * from './lib/utils';

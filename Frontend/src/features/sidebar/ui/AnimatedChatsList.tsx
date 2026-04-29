@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogCard } from '../../../entities/dialog/DialogCard';
+import { ChatListLastMessageLine } from '@/entities/dialog/ChatListLastMessageLine';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
@@ -42,7 +43,6 @@ const ChatItem = memo(function ChatItem({
 
 	return (
 		<motion.div
-			layout
 			initial={{ opacity: 0, y: 20, scale: 0.95 }}
 			animate={{ opacity: 1, y: 0, scale: 1 }}
 			exit={{ opacity: 0, y: -20, scale: 0.95 }}
@@ -60,7 +60,7 @@ const ChatItem = memo(function ChatItem({
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroup ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
-				className={`group relative flex h-[70px] w-[calc(100%-8px)] items-center overflow-hidden rounded-xl border border-transparent shadow-sm transition-all duration-200 ${
+				className={`group relative flex h-[70px] w-full items-center overflow-hidden rounded-xl border border-transparent shadow-sm transition-all duration-200 ${
 					isActive
 						? 'border-[#3390ec]/30 bg-[#e3f0fc] ring-1 ring-[#3390ec]/25 shadow-md dark:border-sky-500/35 dark:bg-slate-800 dark:ring-sky-500/30'
 						: 'bg-white hover:border-slate-200/80 hover:shadow-md dark:border-slate-700/40 dark:bg-slate-800/50 dark:shadow-slate-900/15 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:shadow-lg'
@@ -70,7 +70,6 @@ const ChatItem = memo(function ChatItem({
 					<div className="flex w-full min-w-0 items-center gap-2.5 px-2.5 py-1.5">
 						{chat.imageUrl ? (
 							<motion.img
-								layout
 								initial={{ scale: 0 }}
 								animate={{ scale: 1 }}
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
@@ -80,7 +79,6 @@ const ChatItem = memo(function ChatItem({
 							/>
 						) : (
 							<motion.div
-								layout
 								initial={{ scale: 0 }}
 								animate={{ scale: 1 }}
 								transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
@@ -90,7 +88,6 @@ const ChatItem = memo(function ChatItem({
 							</motion.div>
 						)}
 						<motion.div
-							layout
 							initial={{ opacity: 0, x: -6 }}
 							animate={{ opacity: 1, x: 0 }}
 							transition={{ delay: index * 0.05 + 0.12, duration: 0.3 }}
@@ -99,19 +96,16 @@ const ChatItem = memo(function ChatItem({
 							<span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
 								{chat.title}
 							</span>
-							<span className="truncate text-xs text-gray-500 dark:text-slate-400">
-								{t('groupChat.listBadge')}
-							</span>
+							<ChatListLastMessageLine chatId={chat.chatId} isGroup />
 						</motion.div>
 					</div>
 				) : (
 					<motion.div
-						layout
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
 					>
-						<DialogCard personId={chat.targetPersonId} />
+						<DialogCard chatId={chat.chatId} personId={chat.targetPersonId} />
 					</motion.div>
 				)}
 			</Link>
@@ -140,7 +134,7 @@ export const AnimatedChatsList = memo(function AnimatedChatsList({
 			transition={{ duration: 0.3 }}
 			className="flex flex-col gap-1.5 px-1"
 		>
-			<AnimatePresence mode="popLayout">
+			<AnimatePresence mode="sync">
 				{isVisible &&
 					chats.map((chat, index) => (
 						<ChatItem

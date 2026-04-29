@@ -7,8 +7,9 @@ import { ChatSkeletonList } from '@/entities';
 import { useChatsList } from '@/entities/chat/model/useChatsList';
 
 export function ChatsList() {
-	const { data: chats = [], isFetching } = useChatsList();
-	const loading = isFetching;
+	const { data: chats = [], isPending } = useChatsList();
+	/** Только первый запрос без данных — без скелетона при фоновом refetch (отправка сообщения и т.д.) */
+	const loading = isPending;
 	const [contextMenu, setContextMenu] = useState<{
 		chatId: string;
 		position: { x: number; y: number };

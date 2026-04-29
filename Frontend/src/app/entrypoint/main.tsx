@@ -15,6 +15,10 @@ import { $auth, clearAuthData } from '@/features/auth/model/auth';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import '@/features/pin-message/model/invalidatePinnedCache';
+import { registerSW } from 'virtual:pwa-register';
+
+registerSW({ immediate: true });
+
 const router = createRouter({
 	routeTree,
 	notFoundMode: 'root',
