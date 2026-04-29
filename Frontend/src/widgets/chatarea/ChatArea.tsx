@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { PinnedMessagesPanel } from '@/features/pin-message/ui/PinnedMessagesPanel';
-import { PersonInfoPanel } from '@/features/view-person-info/ui/PersonInfoPanel';
 import { useChatInfoQuery } from '@/features/chat/model/useChatInfoQuery';
 import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
 import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
@@ -91,9 +90,8 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 				chatId={chatId}
 				onUserInteraction={handleUserInteraction}
 				isGroupChat={chatInfo.type === 'group'}
+				peerPersonId={chatInfo.type === 'private' ? chatInfo.personId : null}
 			/>
-
-			<PersonInfoPanel />
 
 			{chatInfo.type === 'group' && (
 				<GroupSettingsPanel

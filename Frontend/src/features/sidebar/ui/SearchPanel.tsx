@@ -12,6 +12,7 @@ import { useSearchPanelResults, type SearchFilter } from '../model/searchPanel';
 import { SearchFilters } from './search-panel/SearchFilters';
 import { SearchResultsList } from './search-panel/SearchResultsList';
 import { useTranslation } from 'react-i18next';
+import { ChevronLeftIcon } from '@/shared/ui/icons/ActionIcons';
 
 export function SearchPanel() {
 	const { t } = useTranslation();
@@ -48,8 +49,21 @@ export function SearchPanel() {
 					animate={{ y: 0, opacity: 1 }}
 					exit={{ y: -30, opacity: 0 }}
 					transition={{ duration: 0.25 }}
-					className="z-30 flex h-full min-h-0 max-h-full flex-col overflow-hidden bg-[#E9EEF5] shadow-lg dark:bg-slate-900 max-md:fixed max-md:bottom-0 max-md:left-0 max-md:right-0 max-md:top-16 max-md:max-h-none max-md:w-full max-md:rounded-none md:absolute md:inset-0"
+					className="z-30 flex h-full min-h-0 max-h-full flex-col overflow-hidden bg-[#E9EEF5] shadow-lg dark:bg-slate-900 max-md:fixed max-md:inset-0 max-md:z-[55] max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:rounded-none md:absolute md:inset-0"
 				>
+					<div className="flex shrink-0 items-center gap-2 border-b border-slate-200/80 bg-[#E9EEF5] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] dark:border-slate-700/50 dark:bg-slate-900 md:hidden">
+						<button
+							type="button"
+							onClick={closeSearch}
+							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 transition hover:bg-white/80 dark:text-slate-200 dark:hover:bg-slate-800"
+							aria-label={t('chat.backToList')}
+						>
+							<ChevronLeftIcon className="h-6 w-6" />
+						</button>
+						<h2 className="min-w-0 truncate text-base font-semibold text-slate-900 dark:text-slate-100">
+							{t('search.panelTitle')}
+						</h2>
+					</div>
 					<div className="shrink-0 p-3">
 						<input
 							type="text"

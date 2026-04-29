@@ -12,6 +12,7 @@ import {
 } from '@/features/settings';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
+import { MobileBackToChatsHeader } from '@/widgets/sidebar/ui/MobileBackToChatsHeader';
 
 export function ProfilePage() {
 	const { t } = useTranslation();
@@ -126,12 +127,14 @@ export function ProfilePage() {
 
 	return (
 		<div className="flex h-[100dvh] min-h-0 w-full max-w-full flex-col overflow-hidden md:flex-row">
-			<div className="h-[min(42vh,320px)] min-h-0 w-full shrink-0 overflow-hidden border-b border-slate-200/70 dark:border-slate-700/50 md:h-full md:max-h-none md:w-[350px] md:shrink-0 md:border-b-0 md:border-r">
+			<div className="hidden h-full min-h-0 w-full shrink-0 overflow-hidden border-slate-200/70 dark:border-slate-700/50 md:flex md:w-[350px] md:shrink-0 md:border-r">
 				<Sidebar />
 			</div>
 
-			<div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 px-3 py-4 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 sm:px-4 sm:py-6">
-				<div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
+			<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+				<MobileBackToChatsHeader />
+				<div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 px-3 py-4 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 sm:px-4 sm:py-6">
+					<div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
 					<ProfileSection
 						sectionTitle={t('personInfo.title')}
 						isLoading={isLoading}
@@ -157,6 +160,7 @@ export function ProfilePage() {
 						onSetPrimary={handleSetPrimaryImage}
 						onDeleteRequest={(imageId) => setConfirmState({ type: 'deleteImage', imageId })}
 					/>
+					</div>
 				</div>
 			</div>
 

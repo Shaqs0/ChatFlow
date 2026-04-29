@@ -9,9 +9,17 @@ export function normalizeMessage(raw: Message | AnyRecord): Message {
 		(msg.OwnerId as string | undefined) ??
 		(msg.ownerId as string | undefined);
 
-	return {
+	const serviceMessage =
+		(msg.serviceMessage as Message['serviceMessage']) ??
+		(msg.ServiceMessage as Message['serviceMessage']);
+
+	const base: Message = {
 		...(raw as Message),
 		senderId: senderId ?? (raw as Message).senderId,
 	};
+	if (serviceMessage !== undefined && serviceMessage !== null) {
+		base.serviceMessage = serviceMessage;
+	}
+	return base;
 }
 

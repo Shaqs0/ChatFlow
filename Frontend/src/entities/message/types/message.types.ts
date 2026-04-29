@@ -1,3 +1,14 @@
+export type ServiceMessagePayload = {
+	kind: string;
+	actorPersonId?: string;
+	targetPersonId?: string;
+	secondaryTargetPersonId?: string;
+	entityId?: string;
+	oldValue?: string;
+	newValue?: string;
+	metadata?: Record<string, string>;
+};
+
 export interface Message {
 	messageId: string;
 	replyMessageId?: string | null;
@@ -10,6 +21,7 @@ export interface Message {
 	text: string;
 	senderId: string;
 	messageType: 'Send' | 'Receive' | 'Updated';
+	serviceMessage?: ServiceMessagePayload | null;
 	created?: string;
 	updated?: string;
 	signature?: string;

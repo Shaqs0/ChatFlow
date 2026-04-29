@@ -7,4 +7,5 @@ import { chatQueryKeys } from '../api/chatQueryKeys';
  */
 export function chatsRefreshed() {
 	void queryClient.invalidateQueries({ queryKey: chatQueryKeys.list() });
+	void queryClient.invalidateQueries({ queryKey: [...chatQueryKeys.all, 'lastMessage'] });
 }
