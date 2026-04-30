@@ -25,6 +25,7 @@ deploy-job:
     - export Vault__Address=$VAULT_ADDR
     - export Vault__RoleId=$VAULT_ROLE_ID
     - export Vault__SecretId=$VAULT_SECRET_ID
+    - export VITE_API_URL=$VITE_API_URL
       
     - docker compose down
     - docker compose build --no-cache

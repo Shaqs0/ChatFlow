@@ -57,6 +57,10 @@ services:
     build:
       context: ./Frontend
       dockerfile: Dockerfile
+      args:
+          VITE_API_URL: ${VITE_API_URL}
     restart: always
+    environment:
+	VITE_API_URL: ${VITE_API_URL}
     networks:
       - net
