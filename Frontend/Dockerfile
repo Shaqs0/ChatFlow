@@ -9,7 +9,8 @@ COPY package.json pnpm-lock.yaml ./
 RUN apk add --no-cache \
     libc6-compat \
     build-base \
-    curl
+    curl \
+    git
 
 RUN npm install -g @pnpm/exe@9.15.0
 
