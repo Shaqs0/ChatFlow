@@ -3,6 +3,7 @@ import type { Country, Value } from 'react-phone-number-input';
 import { useMemo, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import metadata from 'libphonenumber-js/metadata.full.json';
 import 'react-phone-number-input/style.css';
+import { PhoneCountrySelect } from './PhoneCountrySelect';
 
 type PhoneInputProps = {
 	value?: string;
@@ -50,12 +51,19 @@ export function PhoneInput({
 	onChange,
 	disabled = false,
 	placeholder,
-	error: _error = false,
+	error = false,
 }: PhoneInputProps) {
 	const [country, setCountry] = useState<Country>(defaultCountry);
 	const maxDigits = useMemo(() => getMaxDigitsForCountry(country), [country]);
 	const currentDigitsCount = getDigits(value ?? '').length;
-	const phoneInputClassName = `input_border auth-phone-input ${disabled ? 'auth-phone-input--disabled' : ''}`.trim();
+	const phoneInputClassName = [
+		'input_border',
+		'auth-phone-input',
+		disabled ? 'auth-phone-input--disabled' : '',
+		error ? 'auth-phone-input--error' : '',
+	]
+		.filter(Boolean)
+		.join(' ');
 
 	return (
 		<PhoneInputCore
@@ -82,6 +90,7 @@ export function PhoneInput({
 			placeholder={placeholder}
 			smartCaret={false}
 			className={phoneInputClassName}
+			countrySelectComponent={PhoneCountrySelect}
 			numberInputProps={{
 				className: 'auth-phone-input__number',
 				autoComplete: 'tel',

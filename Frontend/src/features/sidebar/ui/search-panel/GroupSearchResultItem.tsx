@@ -54,7 +54,7 @@ export function GroupSearchResultItem({ group, defaultTitle, onAfterAction }: Pr
 			type="button"
 			disabled={pending}
 			onClick={handleClick}
-			className="w-full rounded-xl border border-transparent bg-white/80 p-3 text-left shadow-sm ring-1 ring-slate-200/80 transition hover:border-brand-primary/30 hover:bg-white hover:ring-brand-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:opacity-70 dark:bg-slate-800/80 dark:ring-slate-600/60 dark:hover:border-brand-primary/40 dark:hover:bg-slate-800 dark:hover:ring-brand-primary/30"
+			className="w-full rounded-xl border border-slate-200/90 bg-white/95 p-3 text-left shadow-sm ring-1 ring-slate-200/70 transition hover:border-brand-primary/35 hover:bg-white hover:shadow-md hover:ring-brand-primary/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary disabled:opacity-70 dark:border-slate-600/55 dark:bg-slate-800/85 dark:ring-slate-600/45 dark:hover:border-brand-primary/40 dark:hover:bg-slate-800 dark:hover:ring-brand-primary/30"
 		>
 			<div className="flex items-start justify-between gap-2">
 				<div className="min-w-0 flex-1">

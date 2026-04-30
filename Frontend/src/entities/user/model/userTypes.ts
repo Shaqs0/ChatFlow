@@ -4,4 +4,5 @@ export type UserCardProps = {
   name: string;
   username: string;
   onClick?: () => void;
+  variant?: 'default' | 'search';
 };

@@ -81,10 +81,10 @@ export function GroupSettingsMemberRow({ member, actorRole, myId, chatId, onChat
 						disabled={busy}
 						value={member.role}
 						onChange={(e) => onRoleChange(e.target.value as GroupMemberRole)}
-						className="rounded-lg border border-[#e4e4e4] bg-[#f7f8fa] px-2 py-1 text-xs text-slate-900 outline-none focus:border-[#3390ec] focus:ring-1 focus:ring-[#3390ec]/30 dark:border-slate-500 dark:bg-slate-900/80 dark:text-slate-100"
+						className="rounded-lg border border-[#e4e4e4] bg-[#f7f8fa] px-2 py-1 text-xs text-slate-900 outline-none focus:border-[#3390ec] focus:ring-1 focus:ring-[#3390ec]/30 dark:border-slate-500 dark:bg-slate-900/80 dark:text-slate-100 dark:[color-scheme:dark]"
 					>
 						{roleOptions.map((r) => (
-							<option key={r} value={r}>
+							<option key={r} value={r} className="bg-[#f7f8fa] text-slate-900 dark:bg-slate-900 dark:text-slate-100">
 								{r}
 							</option>
 						))}

@@ -8,4 +8,3 @@ services:
       - '4173:4173'
     volumes:
       - ./:/app:rw,cached
-    command: [ "sh", "-c", "pnpm build && pnpm preview --host" ]

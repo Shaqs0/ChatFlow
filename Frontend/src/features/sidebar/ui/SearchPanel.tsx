@@ -33,12 +33,10 @@ export function SearchPanel() {
 	const filters: { key: SearchFilter; label: string }[] = [
 		{ key: 'user', label: t('search.people') },
 		{ key: 'group', label: t('search.groups') },
-		{ key: 'channel', label: t('search.channels') },
 	];
 	const countByFilter = {
 		user: results.user.length,
 		group: results.group.length,
-		channel: results.channel.length,
 	};
 
 	return (
@@ -70,7 +68,7 @@ export function SearchPanel() {
 							placeholder={t('search.placeholder')}
 							value={query}
 							onChange={(e) => setQuery(e.target.value)}
-							className="h-[30px] w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2 outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+							className="h-7.5 w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2 outline-none dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
 						/>
 					</div>
 
@@ -83,7 +81,7 @@ export function SearchPanel() {
 					)}
 
 					{hasResults && (
-						<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+						<div className="flex min-h-0 min-w-0 flex-1 py-1 flex-col overflow-hidden">
 							<SearchFilters
 								filters={filters}
 								activeFilter={activeFilter}
@@ -91,13 +89,12 @@ export function SearchPanel() {
 								onSelect={setActiveFilter}
 							/>
 
-							<div className="min-h-0 min-w-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 pb-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+							<div className="min-h-0 min-w-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-3 py-1 pb-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 								<SearchResultsList
 									activeFilter={activeFilter}
 									results={results}
 									onUserSelected={closeSearch}
 									defaultGroupTitle={t('search.defaultGroupTitle')}
-									defaultChannelTitle={t('search.defaultChannelTitle')}
 								/>
 							</div>
 						</div>
