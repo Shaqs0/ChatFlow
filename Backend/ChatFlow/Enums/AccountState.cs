@@ -10,5 +10,5 @@ public enum AccountState
     /// <summary>
     /// Заблокированный
     /// </summary>
-    Blocked,
+    Blocked
 }

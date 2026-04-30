@@ -82,6 +82,7 @@ public class MessageService: IMessageService
         switch (chat.Type)
         {
             case ChatType.Private:
+            case ChatType.Favorites:
             case ChatType.Group:
                 (messages, totalCount) = await _messageRepository.GetMessagesByChatIdAsync(chatId, limit, offset, dataToken.PersonId);
                 if (messages.Count == 0)
@@ -119,7 +120,7 @@ public class MessageService: IMessageService
             return CreateErrorResponse<string, MessageData>("Вы не состоите в этом чате", ResponseType.UserNotInChat, 403, "Forbidden");
 
         MessageData? message = null;
-        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
+        if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
         {
             message = await _messageRepository.GetLastMessageAsync(chatId, dataToken.PersonId);
 
@@ -167,7 +168,7 @@ public class MessageService: IMessageService
             && (message.Keys is null || !message.Keys.ContainsKey(dataToken.DeviceId)))
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
-        if (chat.Type is ChatType.Private or ChatType.Group)
+        if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
             message = DecryptAndVerify(message);
         
         return new BaseResponse<string, MessageData>
@@ -241,7 +242,7 @@ public class MessageService: IMessageService
         if (message.ForwardedFrom is not null)
             return CreateErrorResponse<string, MessageData>("Пересланное сообщение нельзя изменить", ResponseType.DeniedForwardMessageUpdated, 403, "Forbidden");
         
-        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
+        if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
         {
             MessageData? updateMessage = DecryptAndVerify(message);
             
@@ -477,7 +478,7 @@ public class MessageService: IMessageService
                 return CreatePrivacyDeniedResponse<SendMessage>(permission);
         }
 
-        if (chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
+        if (chat.Type is not (ChatType.Private or ChatType.Favorites or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
         {
             var personRole = chat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
             if (personRole is null || personRole.Role == Roles.User)
@@ -496,7 +497,7 @@ public class MessageService: IMessageService
         if (replyMessageId is not null)
             messageData.ReplyMessageId = replyMessageId;
 
-        if (chat.Type == ChatType.Private || chat.Type == ChatType.Group)
+        if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
         {
             if (message.Keys is not null || message.Signature is not null)
                 return CreateErrorResponse<string, SendMessage>("Использование полей 'Signature' и 'Keys' запрещено для данного типа чата.", ResponseType.InvalidMessageFields, 400, "Bad Request");
@@ -520,7 +521,7 @@ public class MessageService: IMessageService
             await _messageRepository.SaveMessageAsync(messageData, cancellationToken);
         }
 
-        if (chat.Type is (ChatType.Private or ChatType.SecretPrivate or ChatType.SecretGroup) && chat.HiddenForUsers.Count != 0)
+        if (chat.Type is (ChatType.Private or ChatType.Favorites or ChatType.SecretPrivate or ChatType.SecretGroup) && chat.HiddenForUsers.Count != 0)
         {
             chat.HiddenForUsers.Clear();
             _ = _chatRepository.UpdateChatDataAsync(chat.ChatId, chat);

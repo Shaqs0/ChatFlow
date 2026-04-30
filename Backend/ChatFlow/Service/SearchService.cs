@@ -44,8 +44,6 @@ public class SearchService: ISearchService
         
         List<User> users = new ();
         List<Group> groups = new ();
-        List<Channel> channels = new ();
-        List<Bot> bots = new ();
         var userPersonIds = searchResult
             .Where(search => search.Type == ChatType.User)
             .Select(search => search.ChatId)
@@ -80,9 +78,7 @@ public class SearchService: ISearchService
         Search searchData = new Search
         {
             User = users.Count == 0? null: users,
-            Group = groups.Count == 0? null: groups,
-            Channel = channels.Count == 0? null: channels,
-            Bot = bots.Count == 0? null: bots,
+            Group = groups.Count == 0? null: groups
         };
 
         SearchResult result = new SearchResult

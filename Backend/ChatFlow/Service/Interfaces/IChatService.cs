@@ -23,6 +23,12 @@ public interface IChatService
     public Task<BaseResponse<string, CreateChat>> CreateSecretPrivateChat(string accessToken, string otherPersonId);
 
     /// <summary>
+    /// Возвращает (и при необходимости создает) личный чат "Избранное" (чат с самим собой).
+    /// Создается лениво при первом открытии из настроек.
+    /// </summary>
+    public Task<BaseResponse<string, CreateChat>> GetOrCreateFavoritesChat(string accessToken);
+
+    /// <summary>
     /// Создает групповой чат
     /// </summary>
     /// <param name="accessToken">Access токен</param>

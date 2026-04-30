@@ -53,6 +53,11 @@ public interface IOtherPersonDataRepository
 
     public Task<bool> CanAddToGroup(string actorPersonId, string targetPersonId);
 
+    /// <summary>
+    /// Один запрос в PersonData: personId первого приглашённого, кто запретил добавление в группы, иначе <c>null</c>.
+    /// </summary>
+    public Task<string?> GetFirstGroupInviteDeniedTargetAsync(string actorPersonId, IReadOnlyCollection<string> targetPersonIds);
+
     public Task<bool> CanViewProfilePhotos(string viewerPersonId, string ownerPersonId);
 
     public Task BlockUser(string ownerPersonId, string targetPersonId);

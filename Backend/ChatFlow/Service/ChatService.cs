@@ -172,6 +172,35 @@ public class ChatService: IChatService
         };
     }
 
+    public async Task<BaseResponse<string, CreateChat>> GetOrCreateFavoritesChat(string accessToken)
+    {
+        var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
+        if (!await _jwtTokenService.ValidateJwtAccessToken(dataToken))
+            return new BaseResponse<string, CreateChat>
+            {
+                Message = "Не удалось проверить корректность jwt токена",
+                Type = ResponseType.JwtTokenVerificationFailed,
+                Errors = "Forbidden",
+                Status = 403,
+                Successfully = false,
+                Data = null
+            };
+
+        var chatId = await _chatRepository.GetFavoritesChatIdAsync(dataToken.PersonId);
+        if (string.IsNullOrWhiteSpace(chatId))
+            chatId = (await _chatRepository.CreateFavoritesChatAsync(dataToken.PersonId)).ChatId;
+
+        return new BaseResponse<string, CreateChat>
+        {
+            Message = "Избранное",
+            Type = ResponseType.Ok,
+            Successfully = true,
+            Status = 200,
+            Errors = null,
+            Data = new CreateChat { ChatId = chatId }
+        };
+    }
+
     public async Task<BaseResponse<string, CreateChat>> CreateGroupChat(string accessToken, string title, List<string> personIds, GroupTypeChat groupTypeChat)
     {
         var dataToken = _jwtTokenService.GetJwtTokenData(accessToken);
@@ -183,30 +212,36 @@ public class ChatService: IChatService
             return new BaseResponse<string, CreateChat>
                 { Message = "Невозможно добавить в чат больше 200 человек", Type = ResponseType.MistakeLotOfPeople, Errors = "Bad Request", Status = 400, Successfully = false, Data = null};
 
-        var existingPersons = await _chatRepository.GetExistingPersonsAsync(personIds);
+        var existingPersonsTask = _chatRepository.GetExistingPersonsAsync(personIds);
+        var deniedInviteTask = _otherPersonDataRepository.GetFirstGroupInviteDeniedTargetAsync(dataToken.PersonId, personIds);
+        await Task.WhenAll(existingPersonsTask, deniedInviteTask);
+
+        var existingPersons = await existingPersonsTask;
         var missingPersons = personIds.Except(existingPersons).ToList();
-        
+
         if (missingPersons.Any())
             return new BaseResponse<string, CreateChat>
                 { Message = "Некоторые пользователи не найдены", Type = ResponseType.MissingPersons, Errors = "NotFound", Status = 404, Successfully = false, Data = null};
 
-        foreach (var personId in personIds.Distinct())
-        {
-            if (!await _otherPersonDataRepository.CanAddToGroup(dataToken.PersonId, personId))
-                return CreateErrorResponse<string, CreateChat>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
-        }
+        var deniedTarget = await deniedInviteTask;
+        if (deniedTarget is not null)
+            return CreateErrorResponse<string, CreateChat>("Пользователь запретил добавлять себя в группы", ResponseType.PrivacyDenied, 403, "Forbidden");
 
         var chatType = groupTypeChat == GroupTypeChat.Pub
             ? ChatType.Group
             : ChatType.SecretGroup;
         var resultChat = await _chatRepository.CreateGroupChatAsync(title, dataToken.PersonId, personIds, chatType, groupTypeChat);
-        
-        if (groupTypeChat == GroupTypeChat.Pub)
-            await _searchRepository.CreateGroupAsync(resultChat);
-        
-        await _manager.SendMessageCreateGroupChat(
-            resultChat.ChatId,
-            resultChat.Persons.Select(p => p.PersonId).Distinct().ToList());
+
+        var recipientIds = resultChat.Persons.Select(p => p.PersonId).Distinct().ToList();
+
+        var indexPublicGroupTask = groupTypeChat == GroupTypeChat.Pub
+            ? _searchRepository.CreateGroupAsync(resultChat)
+            : Task.CompletedTask;
+
+        var notifyWsTask = _manager.SendMessageCreateGroupChat(resultChat.ChatId, recipientIds);
+
+        await Task.WhenAll(indexPublicGroupTask, notifyWsTask);
+
         await _serviceMessageService.SendAsync(
             resultChat,
             ServiceMessageKind.GroupCreated,
@@ -286,7 +321,17 @@ public class ChatService: IChatService
             };
 
         ChatInfo info;
-        if (chat.Type == ChatType.Private || chat.Type == ChatType.SecretPrivate)
+        if (chat.Type == ChatType.Favorites)
+        {
+            info = new ChatInfo
+            {
+                ChatId = chat.ChatId,
+                Title = chat.Title ?? "Избранное",
+                ImageUrl = null,
+                Type = chat.Type
+            };
+        }
+        else if (chat.Type == ChatType.Private || chat.Type == ChatType.SecretPrivate)
         {
             var personId = chat.Persons.FirstOrDefault(p => p.PersonId != dataToken.PersonId);
             
@@ -1668,10 +1713,9 @@ public class ChatService: IChatService
         Chats chatsResult = new Chats { Count = chats.Count };
         
         List<PrivateChat> privateChatsResult = new ();
+        List<FavoritesChat> favoritesChatsResult = new ();
         List<SecretChat> secretChatsResult = new ();
         List<GroupChat> groupChatsResult = new ();
-        List<ChannelChat> channelChatsResult = new ();
-        List<Bots> botChatsResult = new ();
 
         var targetPersonIds = chats
             .Where(chat => chat.Type is ChatType.Private or ChatType.SecretPrivate)
@@ -1699,6 +1743,14 @@ public class ChatService: IChatService
                         });
                     }
                     break;
+                case ChatType.Favorites:
+                    favoritesChatsResult.Add(new FavoritesChat
+                    {
+                        ChatId = chat.ChatId,
+                        Title = chat.Title ?? "Избранное",
+                        ImageUrl = null
+                    });
+                    break;
                 case ChatType.SecretPrivate:
                     var target1 = chat.Persons.FirstOrDefault(p => p.PersonId != personId);
                     if (target1 != null)
@@ -1720,10 +1772,9 @@ public class ChatService: IChatService
         }
         
         if (privateChatsResult.Count is not 0) chatsResult.PrivateChats = privateChatsResult;
+        if (favoritesChatsResult.Count is not 0) chatsResult.FavoritesChats = favoritesChatsResult;
         if (secretChatsResult.Count is not 0) chatsResult.SecretChats = secretChatsResult;
         if (groupChatsResult.Count is not 0) chatsResult.GroupChats = groupChatsResult;
-        if (channelChatsResult.Count is not 0) chatsResult.ChannelChats = channelChatsResult;
-        if (botChatsResult.Count is not 0) chatsResult.BotChats = botChatsResult;
         
         return chatsResult;
     }

@@ -2,7 +2,6 @@ namespace ChatFlow.Enums;
 
 public enum ServiceMessageKind
 {
-    ChatCreated,
     GroupCreated,
     UserAdded,
     UserJoined,

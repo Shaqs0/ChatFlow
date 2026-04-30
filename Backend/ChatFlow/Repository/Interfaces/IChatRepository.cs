@@ -21,6 +21,11 @@ public interface IChatRepository
     /// <param name="otherPersonId">Идентификатор второго пользователя</param>
     /// <returns></returns>
     public Task<string?> GetPrivateChatIdAsync(string personId, string otherPersonId);
+
+    /// <summary>
+    /// Возвращает идентификатор чата "Избранное" (чат пользователя с самим собой).
+    /// </summary>
+    public Task<string?> GetFavoritesChatIdAsync(string personId);
     
     /// <summary>
     /// Создание приватного чата
@@ -29,6 +34,11 @@ public interface IChatRepository
     /// <param name="otherPersonId">Идентификатор второго пользователя</param>
     /// <returns></returns>
     public Task<ChatDocument> CreatePrivateChatAsync(string personId, string otherPersonId);
+
+    /// <summary>
+    /// Создает чат "Избранное" (сам с собой).
+    /// </summary>
+    public Task<ChatDocument> CreateFavoritesChatAsync(string personId);
 
     /// <summary>
     /// Возвращает список существующих пользователей

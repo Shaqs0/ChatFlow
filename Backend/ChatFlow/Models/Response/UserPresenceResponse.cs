@@ -28,5 +28,4 @@ public class UserPresenceResponse
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? LastSeenAt { get; set; }
-
 }

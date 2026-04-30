@@ -214,6 +214,48 @@ public class OtherPersonDataRepository: IOtherPersonDataRepository
             targetData.PrivacySettings.GroupInvitesDenyList);
     }
 
+    public async Task<string?> GetFirstGroupInviteDeniedTargetAsync(string actorPersonId, IReadOnlyCollection<string> targetPersonIds)
+    {
+        var distinct = targetPersonIds
+            .Where(id => !string.IsNullOrWhiteSpace(id) && id != actorPersonId)
+            .Distinct()
+            .ToList();
+
+        if (distinct.Count == 0)
+            return null;
+
+        var filter = Builders<OtherPersonData>.Filter.In(x => x.PersonId, distinct);
+        var existing = await _userCollections.Find(filter).ToListAsync();
+
+        var byId = new Dictionary<string, OtherPersonData>(StringComparer.Ordinal);
+        foreach (var doc in existing)
+            byId[doc.PersonId] = NormalizePersonData(doc);
+
+        foreach (var id in distinct)
+        {
+            if (!byId.TryGetValue(id, out var data))
+            {
+                data = new OtherPersonData
+                {
+                    PersonId = id,
+                    PublicKeys = new Dictionary<string, DeviceKeyData>(),
+                    PrivacySettings = new PrivacySettings(),
+                    BlockedUsers = new HashSet<string>()
+                };
+                NormalizePersonData(data);
+            }
+
+            if (!EvaluatePolicy(
+                    data.PrivacySettings.GroupInvitesPolicy,
+                    actorPersonId,
+                    data.PrivacySettings.GroupInvitesAllowList,
+                    data.PrivacySettings.GroupInvitesDenyList))
+                return id;
+        }
+
+        return null;
+    }
+
     public async Task<bool> CanViewProfilePhotos(string viewerPersonId, string ownerPersonId)
     {
         if (viewerPersonId == ownerPersonId)

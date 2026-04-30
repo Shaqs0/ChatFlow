@@ -31,14 +31,4 @@ public class Search
     /// Найденные группы
     /// </summary>
     public List<Group>? Group { get; set; }
-    
-    /// <summary>
-    /// Найденные каналы
-    /// </summary>
-    public List<Channel>? Channel { get; set; }
-    
-    /// <summary>
-    /// Найденные боты
-    /// </summary>
-    public List<Bot>? Bot { get; set; }
 }

@@ -81,6 +81,28 @@ public class ChatController(ILogger<ChatController> logger, IChatService service
 
         return Ok(response);
     }
+
+    /// <summary>
+    /// Возвращает (или создает) чат "Избранное" для текущего пользователя.
+    /// </summary>
+    /// <response code="200">Чат "Избранное" найден или создан. Type: <c>Ok</c>.</response>
+    /// <response code="403">Невалидный jwt token. Type: <c>JwtTokenVerificationFailed</c>.</response>
+    [Authorize]
+    [ApiVersion("1.0")]
+    [HttpGet("favorites")]
+    [ProducesResponseType(typeof(BaseResponse<string, CreateChat>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<string, string>), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetOrCreateFavoritesChat()
+    {
+        logger.LogInformation("Начало обработки запроса: (избранное)");
+        var token = HttpContext.Request.Cookies["access_token"]!;
+
+        var response = await service.GetOrCreateFavoritesChat(token);
+        if (!response.Successfully)
+            return StatusCode(response.Status, response);
+
+        return Ok(response);
+    }
     
     /// <summary>
     /// Возвращает все чаты пользователя

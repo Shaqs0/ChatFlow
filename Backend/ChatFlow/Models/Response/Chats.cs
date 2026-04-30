@@ -8,18 +8,18 @@ public class Chats
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<PrivateChat>? PrivateChats { get; set; }
+
+    /// <summary>
+    /// Чат "Избранное" (Saved Messages). Обычно один на пользователя.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<FavoritesChat>? FavoritesChats { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SecretChat>? SecretChats { get; set; }
     
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<GroupChat>? GroupChats { get; set; }
-    
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<ChannelChat>? ChannelChats { get; set; }
-    
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<Bots>? BotChats { get; set; }
 }
 
 public class PrivateChat
@@ -54,5 +54,5 @@ public class BaseChat
 }
 
 public class GroupChat : BaseChat { }
-public class ChannelChat : BaseChat { }
-public class Bots : BaseChat { }
+
+public class FavoritesChat : BaseChat { }

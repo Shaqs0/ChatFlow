@@ -80,6 +80,9 @@ public static class CacheKeys
         return $"{Prefix}:chat:private:{lo}:{hi}";
     }
 
+    /// <summary>chatflow:chat:favorites:{personId} — chatId избранного (чат "сам с собой")</summary>
+    public static string FavoritesChat(string personId) => $"{Prefix}:chat:favorites:{personId}";
+
     /// <summary>chatflow:chat:invite:{inviteCode} — chatId по инвайт-коду</summary>
     public static string ChatByInvite(string inviteCode) => $"{Prefix}:chat:invite:{inviteCode}";
 
@@ -177,6 +180,9 @@ public static class CacheTtl
 
     /// <summary>Ассоциация (A, B) → chatId личного чата. 1 час.</summary>
     public static readonly TimeSpan PrivateChatLookup = TimeSpan.FromHours(1);
+
+    /// <summary>Избранное (personId) → chatId. 1 час.</summary>
+    public static readonly TimeSpan FavoritesChatLookup = TimeSpan.FromHours(1);
 
     /// <summary>Invite-код → chatId. 30 минут (с учётом ExpiresInviteCode).</summary>
     public static readonly TimeSpan InviteLookup = TimeSpan.FromMinutes(30);

@@ -92,7 +92,7 @@ public class MediaService : IMediaService
         var signature = string.IsNullOrWhiteSpace(request.Signature) ? null : request.Signature;
         var keysRaw = string.IsNullOrWhiteSpace(request.Keys) ? null : request.Keys;
 
-        if (chat.Type is ChatType.Private or ChatType.Group
+        if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group
             && (keysRaw is not null || signature is not null))
         {
             return CreateErrorResponse<string, SendMessage>(
@@ -189,7 +189,7 @@ public class MediaService : IMediaService
             }
 
             var messageToSave = (MessageData)message.Clone();
-            if (chat.Type is ChatType.Private or ChatType.Group)
+            if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
             {
                 var encrypted = EncryptAndSign(messageToSave.Text);
                 messageToSave.Text = encrypted.EncryptedText;
@@ -200,7 +200,7 @@ public class MediaService : IMediaService
             await _messageRepository.SaveMessageAsync(messageToSave, cancellationToken);
             await _pendingMediaRepository.MarkAttachedAsync(uploadedStorageKeys, message.MessageId, cancellationToken);
 
-            if (chat.Type is (ChatType.Private or ChatType.SecretPrivate or ChatType.SecretGroup) && chat.HiddenForUsers.Count != 0)
+            if (chat.Type is (ChatType.Private or ChatType.Favorites or ChatType.SecretPrivate or ChatType.SecretGroup) && chat.HiddenForUsers.Count != 0)
             {
                 chat.HiddenForUsers.Clear();
                 _ = _chatRepository.UpdateChatDataAsync(chat.ChatId, chat);
@@ -363,7 +363,7 @@ public class MediaService : IMediaService
                 return (CreatePrivacyDeniedResponse<SendMessage>(permission), null, null, null);
         }
 
-        if (auth.Chat.Type is not (ChatType.Private or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
+        if (auth.Chat.Type is not (ChatType.Private or ChatType.Favorites or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
         {
             var personRole = auth.Chat.Persons.FirstOrDefault(p => p.PersonId == auth.PersonId);
             if (personRole is null || personRole.Role == Roles.User)

@@ -81,6 +81,24 @@ public class ChatRepository : IChatRepository
             CacheTtl.PrivateChatLookup);
     }
 
+    public async Task<string?> GetFavoritesChatIdAsync(string personId)
+    {
+        var key = CacheKeys.FavoritesChat(personId);
+        return await _cache.GetOrSetAsync(
+            key,
+            async () =>
+            {
+                var filter = Builders<ChatDocument>.Filter.And(
+                    Builders<ChatDocument>.Filter.Eq(c => c.Type, ChatType.Favorites),
+                    Builders<ChatDocument>.Filter.ElemMatch(c => c.Persons, p => p.PersonId == personId)
+                );
+
+                var chat = await _chatCollections.Find(filter).FirstOrDefaultAsync();
+                return chat?.ChatId;
+            },
+            CacheTtl.FavoritesChatLookup);
+    }
+
     public async Task<List<string>> GetExistingPersonsAsync(List<string> personIds)
     {
         // Не кешируем списочные запросы по произвольному набору id —
@@ -230,6 +248,31 @@ public class ChatRepository : IChatRepository
         await _cache.RemoveAsync(new[]
         {
             CacheKeys.PrivateChatPair(personId, otherPersonId),
+            CacheKeys.ChatListForUser(personId)
+        });
+
+        return chat;
+    }
+
+    public async Task<ChatDocument> CreateFavoritesChatAsync(string personId)
+    {
+        var chat = new PrivateChatDocument
+        {
+            ChatId = Guid.NewGuid().ToString(),
+            Type = ChatType.Favorites,
+            CreatedAt = DateTime.UtcNow,
+            Title = "Избранное",
+            Persons = new List<ChatUser>
+            {
+                new() { PersonId = personId, Role = Roles.Owner }
+            }
+        };
+
+        await _chatCollections.InsertOneAsync(chat);
+
+        await _cache.RemoveAsync(new[]
+        {
+            CacheKeys.FavoritesChat(personId),
             CacheKeys.ChatListForUser(personId)
         });
 
