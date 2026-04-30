@@ -108,7 +108,7 @@ export function PrivacyPage() {
 			<select
 				value={value}
 				onChange={(e) => onChange(e.target.value as PrivacyPolicy)}
-				className="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500/70 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600/60 dark:bg-slate-900/80 dark:text-slate-100 dark:focus:border-sky-500/60"
+				className="rounded-xl border border-slate-200/90 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500/70 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600/60 dark:bg-slate-900/80 dark:text-slate-100 dark:focus:border-sky-500/60 dark:[color-scheme:dark]"
 			>
 				{PRIVACY_POLICIES.map((p) => (
 					<option key={p} value={p} className="bg-white dark:bg-slate-900">

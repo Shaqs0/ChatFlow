@@ -29,9 +29,9 @@ export function MessageList({
 			onScroll={onScroll}
 			className="h-full w-full min-h-0 min-w-0 flex-1 overflow-y-auto"
 		>
-			<div className="flex min-h-full flex-col justify-end gap-2 pb-1">
+			<div className="flex min-h-full flex-col justify-end gap-3 pb-1">
 				{groups.map(({ dateKey, messages: groupMsgs }) => (
-					<div key={dateKey} className="flex flex-col">
+					<div key={dateKey} className="flex flex-col gap-3">
 						<div className="relative my-3 flex items-center justify-center select-none">
 							<div className="absolute h-px w-full bg-gray-300 dark:bg-slate-600" />
 							<span className="relative bg-white px-3 text-xs text-gray-500 dark:bg-slate-800/95 dark:text-slate-400">

@@ -9,7 +9,8 @@ COPY package.json pnpm-lock.yaml ./
 RUN apk add --no-cache \
     libc6-compat \
     build-base \
-    curl
+    curl \
+    git
 
 RUN npm install -g @pnpm/exe@9.15.0
 
@@ -26,4 +27,4 @@ USER react
 EXPOSE 4173
 ENV PORT 4173
 
-CMD ["pnpm", "preview", "--host"]
+CMD ["sh", "-c", "pnpm build && pnpm preview --host"]

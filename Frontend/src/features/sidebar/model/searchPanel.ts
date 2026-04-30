@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchResults, type SearchResults } from '@/features/search/model/search';
 
-export type SearchFilter = 'user' | 'group' | 'channel';
+export type SearchFilter = 'user' | 'group';
 
 const EMPTY_RESULTS: SearchResults = {
 	user: [],
@@ -27,13 +27,12 @@ export function useSearchPanelResults(query: string, currentPersonId?: string) {
 		() => ({
 			user: filteredUsers,
 			group: rawResults.group,
-			channel: rawResults.channel,
+			channel: [],
 		}),
-		[filteredUsers, rawResults.group, rawResults.channel],
+		[filteredUsers, rawResults.group],
 	);
 
-	const hasResults =
-		results.user.length + results.group.length + results.channel.length > 0;
+	const hasResults = results.user.length + results.group.length > 0;
 
 	return {
 		results,
