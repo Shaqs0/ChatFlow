@@ -1,7 +1,8 @@
 import { usePerson } from '../person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
+import { ChatListLastMessageLine } from './ChatListLastMessageLine';
 
-export function DialogCard({ personId }: { personId: string }) {
+export function DialogCard({ chatId, personId }: { chatId: string; personId: string }) {
 	const person = usePerson(personId);
 
 	if (!person) {
@@ -25,11 +26,11 @@ export function DialogCard({ personId }: { personId: string }) {
 				alt={fullName}
 				className="h-10 w-10 shrink-0 rounded-full object-cover"
 			/>
-			<div className="flex min-w-0 flex-1 flex-col">
+			<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
 				<span className="truncate text-sm font-medium text-gray-900 dark:text-slate-100">
 					{fullName}
 				</span>
-				<span className="truncate text-xs text-gray-500 dark:text-slate-400">{'@example'}</span>
+				<ChatListLastMessageLine chatId={chatId} />
 			</div>
 		</div>
 	);

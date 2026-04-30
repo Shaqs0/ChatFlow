@@ -41,6 +41,8 @@ export * from './pin-message/api/pinMessage';
 export * from './pin-message/model/pinMessageFx';
 export * from './pin-message/ui/PinnedMessagesPanel';
 
+export * from './privacy';
+
 export * from './search/model/search';
 
 export * from './send-message/model/sendMessageFx';

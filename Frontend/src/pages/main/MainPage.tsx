@@ -23,14 +23,14 @@ export function MainPage() {
 			<div
 				className={
 					!chatId
-						? 'hidden min-h-0 flex-1 dark:bg-slate-950 max-md:min-w-0 md:flex md:min-w-0'
+						? 'hidden min-h-0 min-w-0 flex-1 flex-col dark:bg-slate-950 md:flex'
 						: 'flex min-h-0 min-w-0 flex-1 flex-col dark:bg-slate-950'
 				}
 			>
 				{chatId ? (
 					<ChatArea />
 				) : (
-					<div className="flex h-full min-h-0 items-center justify-center px-4 text-center text-sm text-gray-500 dark:text-slate-400 sm:text-base">
+					<div className="flex min-h-0 flex-1 items-center justify-center px-4 text-center text-sm text-gray-500 dark:text-slate-400 sm:text-base">
 						{t('chat.selectChat')}
 					</div>
 				)}

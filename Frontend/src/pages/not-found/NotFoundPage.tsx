@@ -35,12 +35,6 @@ export function NotFoundPage() {
 				>
 					<BrandedLogo className="h-7 w-auto max-w-[8rem] sm:h-8 md:h-9" />
 				</Link>
-				<Link
-					to={ROUTES.login}
-					className="text-sm font-medium text-slate-600 underline-offset-4 transition hover:text-brand-primary hover:underline dark:text-slate-300"
-				>
-					{t('notFound.login')}
-				</Link>
 			</header>
 
 			<main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-8 md:px-10">

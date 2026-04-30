@@ -7,12 +7,20 @@ import { MessageItem } from './MessageItem';
 type Props = {
 	messages: Message[];
 	chatId: string;
+	isGroupChat?: boolean;
 	containerRef: RefObject<HTMLDivElement | null>;
 	endRef: RefObject<HTMLDivElement | null>;
 	onScroll: () => void;
 };
 
-export function MessageList({ messages, chatId, containerRef, endRef, onScroll }: Props) {
+export function MessageList({
+	messages,
+	chatId,
+	isGroupChat = false,
+	containerRef,
+	endRef,
+	onScroll,
+}: Props) {
 	const groups = groupMessages(messages);
 
 	return (
@@ -31,9 +39,22 @@ export function MessageList({ messages, chatId, containerRef, endRef, onScroll }
 							</span>
 						</div>
 
-						{groupMsgs.map((msg) => (
-							<MessageItem key={msg.messageId} {...msg} chatId={chatId} />
-						))}
+						{groupMsgs.map((msg, idx) => {
+							const prev = idx > 0 ? groupMsgs[idx - 1] : null;
+							const isFirstFromSender =
+								!msg.serviceMessage &&
+								(!prev || Boolean(prev.serviceMessage) || prev.senderId !== msg.senderId);
+
+							return (
+								<MessageItem
+									key={msg.messageId}
+									{...msg}
+									chatId={chatId}
+									isGroupChat={isGroupChat}
+									isFirstFromSender={isFirstFromSender}
+								/>
+							);
+						})}
 					</div>
 				))}
 

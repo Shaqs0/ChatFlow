@@ -54,6 +54,7 @@
     "globals": "^16.3.0",
     "typescript": "~5.8.3",
     "vite": "^7.0.4",
+    "vite-plugin-pwa": "^1.2.0",
     "vite-plugin-svgr": "^4.3.0"
   }
 }

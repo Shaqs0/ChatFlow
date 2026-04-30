@@ -8,9 +8,11 @@ interface ChatMessagesProps {
 	onUserInteraction: () => void;
 	/** Только для групп: фон как в Telegram, личные чаты без изменений */
 	isGroupChat?: boolean;
+	/** Собеседник в личном чате — для проверки приватности DM */
+	peerPersonId?: string | null;
 }
 
-export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction, isGroupChat }) => {
+export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction, isGroupChat, peerPersonId }) => {
 	const { messages, containerRef, endRef, handleScroll } = useChatMessages(chatId);
 
 	return (
@@ -30,6 +32,7 @@ export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction
 						containerRef={containerRef}
 						endRef={endRef}
 						chatId={chatId}
+						isGroupChat={isGroupChat}
 						onScroll={handleScroll}
 					/>
 				</div>
@@ -42,7 +45,12 @@ export const ChatMessages = memo<ChatMessagesProps>(({ chatId, onUserInteraction
 						: 'border-slate-200/70 bg-white/90 dark:border-slate-600/50 dark:bg-slate-900/90'
 				}`}
 			>
-				<SendMessageForm chatId={chatId} onUserInteraction={onUserInteraction} />
+				<SendMessageForm
+					chatId={chatId}
+					onUserInteraction={onUserInteraction}
+					isPrivateChat={!isGroupChat}
+					peerPersonId={peerPersonId ?? null}
+				/>
 			</div>
 		</>
 	);

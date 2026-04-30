@@ -1,11 +1,22 @@
 import { createEvent, createStore, createEffect, sample } from 'effector';
 import { API_CONFIG } from '@/entities/config/constants';
-import { addMessage, $messages } from '../../entities/message/model/store';
+import {
+	addMessage,
+	$messages,
+	updateMessage,
+	dropMessage,
+	clearChatMessages,
+	rewriteChatId,
+} from '../../entities/message/model/store';
 import { chatsRefreshed } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
 import { $editingMessage } from '../../features/edit-message/model/editing';
 import { findTempMessageByContent, reconcileTempMessageWithServer } from '../../entities/message/model/tempMessageReconciliation';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
+import type { ServiceMessagePayload } from '@/entities/message/types/message.types';
+import { queryClient } from '@/app/providers/QueryClient';
+import { $auth } from '@/features/auth/model/auth';
+import { presenceQueryKeys } from '@/entities/presence';
 
 export const connectWs = createEvent();
 export const disconnectWs = createEvent();
@@ -26,12 +37,21 @@ function wsMessageType(raw: RawWsMessage): string {
 	return typeof t === 'string' ? t : '';
 }
 
+function wsRawData(raw: RawWsMessage): unknown {
+	return raw.data ?? raw.Payload;
+}
+
 function wsPayloadObject(raw: RawWsMessage): Record<string, unknown> {
-	const p = raw.data ?? raw.Payload;
+	const p = wsRawData(raw);
 	if (p !== null && typeof p === 'object' && !Array.isArray(p)) {
 		return p as Record<string, unknown>;
 	}
 	return {};
+}
+
+function wsPayloadString(raw: RawWsMessage): string | undefined {
+	const p = wsRawData(raw);
+	return typeof p === 'string' && p.length > 0 ? p : undefined;
 }
 
 function pickStr(obj: Record<string, unknown>, keys: string[]): string | undefined {
@@ -69,71 +89,146 @@ export const connectWsFx = createEffect(() =>
 				const msgType = wsMessageType(raw);
 
 				switch (msgType) {
-				case 'message': {
-					const payload = wsPayloadObject(raw);
-					const text = pickStr(payload, ['text', 'Text']) ?? '';
-					const senderId =
-						pickStr(payload, ['senderId', 'SenderId', 'ownerId', 'OwnerId']) ?? '';
-					const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
-					if (!serverMessageId) break;
+					case 'message': {
+						const payload = wsPayloadObject(raw);
+						const text = pickStr(payload, ['text', 'Text']) ?? '';
+						const senderId =
+							pickStr(payload, ['senderId', 'SenderId', 'ownerId', 'OwnerId']) ?? '';
+						const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
+						if (!serverMessageId) break;
 
-					const tempMessageId =
-						pickStr(payload, ['tempId', 'TempId']) ||
-						findTempMessageByContent($messages.getState(), text, senderId);
+						const messageTypeRaw =
+							(pickStr(payload, ['messageType', 'MessageType']) ?? '').toLowerCase();
 
-					const { created, updated } = pickCreatedUpdated(payload);
-					const chatId = pickStr(payload, ['chatId', 'ChatId']);
-					if (!chatId) break;
+						const { created, updated } = pickCreatedUpdated(payload);
+						const chatId = pickStr(payload, ['chatId', 'ChatId']);
+						if (!chatId) break;
 
-					if (tempMessageId && tempMessageId !== serverMessageId) {
-						reconcileTempMessageWithServer({
-							tempMessageId,
-							serverMessageId,
-							senderId,
-							text,
-							created,
-							updated,
-							messageType: 'Send',
-							editing: $editingMessage.getState(),
-						});
-					} else if (!tempMessageId) {
-						addMessage({
-							messageId: serverMessageId,
-							chatId,
-							text,
-							created,
-							updated,
-							senderId,
-							messageType: 'Receive',
-							pending: false,
-							error: false,
-						});
-						chatsRefreshed();
-					}
-					break;
-				}
-				case 'new-chat':
-					chatsRefreshed();
-					break;
-				case 'delete-chat':
-				case 'delete-history-chat':
-					chatsRefreshed();
-					break;
-				case 'migration-chat': {
-					const d = wsPayloadObject(raw);
-					const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
-					const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
-					if (oldChatId && newChatId) {
-						const currentChatId = getChatIdFromSearch(router.state.location.search);
-						if (currentChatId === oldChatId) {
-							router.navigate({ to: '/', search: { chatId: newChatId } });
+						if (messageTypeRaw === 'updated') {
+							updateMessage({
+								messageId: serverMessageId,
+								chatId,
+								text,
+								senderId,
+								created,
+								updated,
+								messageType: 'Updated',
+							});
+							chatsRefreshed();
+							break;
 						}
+
+						const tempMessageId =
+							pickStr(payload, ['tempId', 'TempId']) ||
+							findTempMessageByContent($messages.getState(), text, senderId);
+
+						if (tempMessageId && tempMessageId !== serverMessageId) {
+							reconcileTempMessageWithServer({
+								tempMessageId,
+								serverMessageId,
+								senderId,
+								text,
+								created,
+								updated,
+								messageType: 'Send',
+								editing: $editingMessage.getState(),
+							});
+						} else if (!tempMessageId) {
+							const svc =
+								(payload.serviceMessage as ServiceMessagePayload | undefined) ??
+								(payload.ServiceMessage as ServiceMessagePayload | undefined);
+							addMessage({
+								messageId: serverMessageId,
+								chatId,
+								text,
+								created,
+								updated,
+								senderId,
+								messageType: 'Receive',
+								pending: false,
+								error: false,
+								...(svc ? { serviceMessage: svc } : {}),
+							});
+							chatsRefreshed();
+						}
+						break;
 					}
-					chatsRefreshed();
-					break;
-				}
-				default:
-					break;
+					case 'message-delete': {
+						const d = wsPayloadObject(raw);
+						const chatId = pickStr(d, ['chatId', 'ChatId']);
+						const messageId = pickStr(d, ['messageId', 'MessageId']);
+						if (chatId && messageId) {
+							dropMessage({ chatId, messageId });
+						}
+						chatsRefreshed();
+						break;
+					}
+					case 'new-chat':
+					case 'new-group-chat':
+					case 'new-person-in-group':
+					case 'remove-person-in-group':
+					case 'delete-group':
+					case 'update-group':
+						chatsRefreshed();
+						break;
+					case 'delete-chat': {
+						const deletedId = wsPayloadString(raw);
+						if (deletedId) {
+							clearChatMessages({ chatId: deletedId });
+						}
+						chatsRefreshed();
+						break;
+					}
+					case 'delete-history-chat': {
+						const chatIdOnly =
+							wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
+						if (chatIdOnly) {
+							clearChatMessages({ chatId: chatIdOnly });
+						}
+						chatsRefreshed();
+						break;
+					}
+					case 'add-photo-chat':
+					case 'set-main-photo-chat':
+					case 'delete-photo-chat':
+					case 'change-role-chat':
+					case 'transfer-role-chat':
+						chatsRefreshed();
+						break;
+					case 'migration-chat': {
+						const d = wsPayloadObject(raw);
+						const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
+						const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
+						if (oldChatId && newChatId) {
+							rewriteChatId({ oldChatId, newChatId });
+							const currentChatId = getChatIdFromSearch(router.state.location.search);
+							if (currentChatId === oldChatId) {
+								router.navigate({ to: '/', search: { chatId: newChatId } });
+							}
+						}
+						chatsRefreshed();
+						break;
+					}
+					case 'view-message':
+					case 'user-typing':
+						break;
+					case 'user-status-updated': {
+						const d = wsPayloadObject(raw);
+						const pid = pickStr(d, ['personId', 'PersonId']);
+						if (pid) {
+							void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.byPerson(pid) });
+							const me = $auth.getState()?.personId;
+							if (me && me === pid) {
+								void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.me() });
+							}
+						}
+						break;
+					}
+					default:
+						if (msgType) {
+							console.warn('[WS] unknown event type (ignored):', msgType);
+						}
+						break;
 				}
 			} catch (e) {
 				console.error('[WS] parse error', e);

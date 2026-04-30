@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './app/routes/__root'
 import { Route as SettingsRouteImport } from './app/routes/settings'
 import { Route as RegistrationRouteImport } from './app/routes/registration'
 import { Route as ProfileRouteImport } from './app/routes/profile'
+import { Route as PrivacyRouteImport } from './app/routes/privacy'
 import { Route as LoginRouteImport } from './app/routes/login'
 import { Route as GroupCreateRouteImport } from './app/routes/group-create'
 import { Route as IndexRouteImport } from './app/routes/index'
@@ -29,6 +30,11 @@ const RegistrationRoute = RegistrationRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/group-create': typeof GroupCreateRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/group-create'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/registration'
     | '/settings'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/group-create'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/registration'
     | '/settings'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/group-create'
     | '/login'
+    | '/privacy'
     | '/profile'
     | '/registration'
     | '/settings'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GroupCreateRoute: typeof GroupCreateRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   RegistrationRoute: typeof RegistrationRoute
   SettingsRoute: typeof SettingsRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GroupCreateRoute: GroupCreateRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   RegistrationRoute: RegistrationRoute,
   SettingsRoute: SettingsRoute,

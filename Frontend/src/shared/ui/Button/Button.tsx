@@ -17,8 +17,9 @@ const variantClasses: Record<Variant, string> = {
 	primary: 'bg-brand-primary text-white hover:bg-brand-primary-hover',
 	secondary: 'bg-gray-200 text-gray-900 hover:bg-gray-300',
 	danger: 'bg-brand-danger text-white hover:bg-brand-danger-hover',
-	ghost: 'bg-transparent text-gray-700 hover:bg-gray-100',
-	ghostDanger: 'bg-transparent text-red-600 hover:bg-red-50',
+	ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 dark:text-slate-200 dark:hover:bg-slate-700/85',
+	ghostDanger:
+		'bg-transparent text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/55 dark:hover:text-red-300',
 };
 
 const sizeClasses: Record<Size, string> = {
