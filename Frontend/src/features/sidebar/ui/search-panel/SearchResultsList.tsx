@@ -1,4 +1,3 @@
-import { ChannelCard } from '@/entities';
 import type { SearchResults } from '@/features/search/model/search';
 import { UserCardWithOpenChat } from '@/features/openChat/ui/UserCardWithOpenChat';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
@@ -10,7 +9,6 @@ type SearchResultsListProps = {
 	results: SearchResults;
 	onUserSelected: () => void;
 	defaultGroupTitle: string;
-	defaultChannelTitle: string;
 };
 
 export function SearchResultsList({
@@ -18,7 +16,6 @@ export function SearchResultsList({
 	results,
 	onUserSelected,
 	defaultGroupTitle,
-	defaultChannelTitle,
 }: SearchResultsListProps) {
 	switch (activeFilter) {
 		case 'user':
@@ -28,6 +25,7 @@ export function SearchResultsList({
 					onClick={onUserSelected}
 				>
 					<UserCardWithOpenChat
+						variant="search"
 						personId={user.personId}
 						avatar={`https://ui-avatars.com/api/?name=${user.name}+${user.surname}`}
 						name={formatPersonName({ name: user.name, surname: user.surname })}
@@ -43,15 +41,6 @@ export function SearchResultsList({
 					group={group}
 					defaultTitle={defaultGroupTitle}
 					onAfterAction={onUserSelected}
-				/>
-			));
-
-		case 'channel':
-			return results.channel.map((channel) => (
-				<ChannelCard
-					key={channel.channelId}
-					title={channel.title ?? defaultChannelTitle}
-					description={channel.description ?? ''}
 				/>
 			));
 

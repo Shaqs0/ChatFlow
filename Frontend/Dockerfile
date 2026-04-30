@@ -27,4 +27,4 @@ USER react
 EXPOSE 4173
 ENV PORT 4173
 
-CMD ["pnpm", "preview", "--host"]
+CMD ["sh", "-c", "pnpm build && pnpm preview --host"]

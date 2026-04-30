@@ -29,11 +29,12 @@ export function SearchFilters({
 						key={filter.key}
 						disabled={disabled}
 						onClick={() => onSelect(filter.key)}
-						className={`rounded-full px-3 py-1 text-sm font-medium transition
+						type="button"
+						className={`rounded-full px-3 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40
 							${activeFilter === filter.key
-								? 'bg-[var(--color-primary-blue)] text-white'
-								: 'bg-white text-black hover:bg-gray-100 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'}
-							${disabled ? 'cursor-not-allowed bg-gray-200 text-gray-400 dark:bg-slate-800/50 dark:text-slate-600' : ''}
+								? 'bg-brand-primary text-white shadow-sm ring-1 ring-brand-primary/30 dark:ring-brand-primary/40'
+								: 'bg-white/95 text-slate-700 shadow-sm ring-1 ring-slate-200/90 hover:bg-white hover:ring-slate-300/90 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-600/70 dark:hover:bg-slate-800/90 dark:hover:ring-slate-500'}
+							${disabled ? 'cursor-not-allowed bg-slate-200/90 text-slate-400 ring-slate-200 shadow-none dark:bg-slate-800/40 dark:text-slate-600 dark:ring-slate-700' : ''}
 						`}
 					>
 						{filter.label}

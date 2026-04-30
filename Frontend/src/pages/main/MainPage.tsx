@@ -10,12 +10,12 @@ export function MainPage() {
 	const chatId = getChatIdFromSearch(search);
 
 	return (
-		<div className="flex h-[100dvh] min-h-0 w-full max-w-full overflow-hidden bg-white dark:bg-slate-950">
+		<div className="flex h-dvh min-h-0 w-full max-w-full overflow-hidden bg-white dark:bg-slate-950">
 			<div
 				className={
 					chatId
-						? 'hidden h-full min-h-0 w-full min-w-0 border-r border-slate-200/70 dark:border-slate-700/50 max-md:overflow-hidden md:flex md:w-[350px] md:shrink-0'
-						: 'flex h-full min-h-0 w-full min-w-0 border-r border-slate-200/70 dark:border-slate-700/50 max-md:overflow-hidden md:shrink-0 md:w-[350px]'
+						? 'hidden h-full min-h-0 w-full min-w-0 border-r border-slate-200/70 dark:border-slate-700/50 max-md:overflow-hidden md:flex md:w-87.5 md:shrink-0'
+						: 'flex h-full min-h-0 w-full min-w-0 border-r border-slate-200/70 dark:border-slate-700/50 max-md:overflow-hidden md:shrink-0 md:w-87.5'
 				}
 			>
 				<Sidebar />
