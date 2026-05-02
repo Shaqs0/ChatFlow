@@ -21,7 +21,7 @@ export default defineConfig({
 	},
 
 	preview: {
-		host: true,
+		host: false,
 		allowedHosts: ['chatflowonline.ru'],
 	},
 
