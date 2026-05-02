@@ -4,6 +4,9 @@ FROM node:${NODE_VERSION}-alpine
 
 WORKDIR /app
 
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL
+
 COPY package.json pnpm-lock.yaml ./
 
 RUN apk add --no-cache \
