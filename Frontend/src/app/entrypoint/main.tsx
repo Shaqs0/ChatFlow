@@ -1,5 +1,4 @@
 import { attachLogger } from 'effector-logger';
-import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { RootProvider } from '../providers/RootProvider';
@@ -50,12 +49,10 @@ async function initApp() {
 	if (!rootElement.innerHTML) {
 		const root = ReactDOM.createRoot(rootElement);
 		root.render(
-			<StrictMode>
-				<RootProvider>
-					<RouterProvider router={router} />
-					<ThemedToastContainer />
-				</RootProvider>
-			</StrictMode>,
+			<RootProvider>
+				<RouterProvider router={router} />
+				<ThemedToastContainer />
+			</RootProvider>
 		);
 	}
 }
