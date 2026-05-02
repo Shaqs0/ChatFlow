@@ -19,6 +19,12 @@ export default defineConfig({
 			'@types': path.resolve(__dirname, './src/types'),
 		},
 	},
+
+	preview: {
+		host: true,
+		allowedHosts: ['chatflowonline.ru'],
+	},
+
 	plugins: [
 		tanstackRouter({
 			target: 'react',
