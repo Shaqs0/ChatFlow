@@ -8,9 +8,10 @@ import { ROUTES } from '../../../../shared/config/routes';
 import { loginSchema, type LoginFormValues } from '../../model/authSchemas';
 import { AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
 import { applySchemaErrors } from '../../lib/applySchemaErrors';
+import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
 
 export function LoginForm() {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const {
 		control,
 		register,
@@ -98,9 +99,9 @@ export function LoginForm() {
 				</p>
 			)}
 
-			{error instanceof Error && (
-				<p className="text-red-500 text-sm text-center">
-					❌ {error.message}
+			{error && (
+				<p className="text-red-500 text-sm text-center" role="alert">
+					{getAuthErrorMessage(error, t, i18n.language)}
 				</p>
 			)}
 

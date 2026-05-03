@@ -9,9 +9,10 @@ import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
 import { registerSchema, type RegisterFormValues } from '../../model/authSchemas';
 import { AUTH_NAME_MAX_LENGTH, AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
 import { applySchemaErrors } from '../../lib/applySchemaErrors';
+import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
 
 export function RegisterForm() {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const {
 		register,
 		handleSubmit,
@@ -157,8 +158,10 @@ export function RegisterForm() {
 				</p>
 			)}
 
-			{error instanceof Error && (
-				<p className="text-red-500 text-sm text-center">❌ {error.message}</p>
+			{error && (
+				<p className="text-red-500 text-sm text-center" role="alert">
+					{getAuthErrorMessage(error, t, i18n.language)}
+				</p>
 			)}
 			<div className="mt-1 flex justify-between text-sm text-blue-600 dark:text-blue-400">
 				<Link to={ROUTES.login} className="hover:underline">

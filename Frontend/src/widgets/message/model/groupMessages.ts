@@ -1,4 +1,5 @@
 import type { Message } from '@/entities/message/types/message.types';
+import { messengerDateKey } from '@/shared/lib/messengerTime';
 
 export type MessageGroup = {
 	dateKey: string;
@@ -7,7 +8,7 @@ export type MessageGroup = {
 
 export function groupMessages(messages: Message[]): MessageGroup[] {
 	const grouped = messages.reduce<Record<string, Message[]>>((acc, msg) => {
-		const dateKey = new Date(msg.created!).toISOString().split('T')[0];
+		const dateKey = messengerDateKey(msg.created!);
 		if (!acc[dateKey]) acc[dateKey] = [];
 		acc[dateKey].push(msg);
 		return acc;

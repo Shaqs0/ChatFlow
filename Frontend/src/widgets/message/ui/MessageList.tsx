@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Message } from '@/entities/message/types/message.types';
-import { formatDate } from '@/shared/lib/formatDate';
+import { formatMessengerDayDivider } from '@/shared/lib/messengerTime';
 import { groupMessages } from '../model/groupMessages';
 import { MessageItem } from './MessageItem';
 
@@ -21,6 +22,7 @@ export function MessageList({
 	endRef,
 	onScroll,
 }: Props) {
+	const { i18n } = useTranslation();
 	const groups = groupMessages(messages);
 
 	return (
@@ -35,7 +37,7 @@ export function MessageList({
 						<div className="relative my-3 flex items-center justify-center select-none">
 							<div className="absolute h-px w-full bg-gray-300 dark:bg-slate-600" />
 							<span className="relative bg-white px-3 text-xs text-gray-500 dark:bg-slate-800/95 dark:text-slate-400">
-								{formatDate(dateKey)}
+								{formatMessengerDayDivider(dateKey, i18n.language)}
 							</span>
 						</div>
 
