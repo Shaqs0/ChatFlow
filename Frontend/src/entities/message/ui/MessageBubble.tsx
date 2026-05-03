@@ -6,18 +6,19 @@ import { GroupReadMeta } from '@/features/chat-read/ui/GroupReadMeta';
 
 type Props = Pick<Message, 'text' | 'created' | 'updated' | 'pending' | 'error' | 'messageType'> & {
 	isMine: boolean;
+	isGroupChat?: boolean;
 	appearance?: 'default' | 'groupIncoming';
 	stretchToColumn?: boolean;
 	chatId?: string;
 	messageId?: string;
 	attachments?: MessageAttachment[];
-	/** Группа: последнее своё сообщение — галочки TG + глаз с числом */
 	groupReadReceipt?: boolean;
 };
 
 export function MessageBubble({
 	text,
 	isMine,
+	isGroupChat = false,
 	pending,
 	error,
 	created,
@@ -32,9 +33,16 @@ export function MessageBubble({
 }: Props) {
 	const { t } = useTranslation();
 
-	const widthCls = stretchToColumn
-		? 'w-full min-w-0 max-w-none'
-		: 'w-fit min-w-0 max-w-[min(78vw,28rem)] sm:max-w-[75%]';
+	const groupMineMinW =
+		isGroupChat && isMine && !stretchToColumn
+			? 'min-w-[min(4rem,90vw)] sm:min-w-[4.5rem]'
+			: 'min-w-0';
+
+	const layoutCls = stretchToColumn
+		? 'flex w-full min-w-0 max-w-none flex-col'
+		: `inline-block max-w-[min(78vw,28rem)] min-w-0 align-top sm:max-w-[75%] ${groupMineMinW}`;
+
+	const metaRowCls = isGroupChat && isMine ? 'flex-nowrap' : 'flex-wrap';
 
 	const tone = isMine
 		? 'rounded-2xl rounded-br-md bg-blue-500 text-white shadow-sm dark:bg-blue-600 dark:shadow-black/20'
@@ -50,34 +58,36 @@ export function MessageBubble({
 
 	return (
 		<div
-			className={`flex flex-col px-3 py-2 text-[15px] leading-snug transition-all ${widthCls} ${tone} ${pending ? 'italic opacity-70' : ''} ${error ? 'border border-red-500 dark:border-red-400' : ''}`}
+			className={`${layoutCls} px-3 py-2 text-[15px] leading-snug transition-all ${tone} ${pending ? 'italic opacity-70' : ''} ${error ? 'border border-red-500 dark:border-red-400' : ''}`}
 		>
-			{chatId && messageId && attachments && attachments.length > 0 ? (
-				<MessageAttachments chatId={chatId} messageId={messageId} attachments={attachments} isMine={isMine} />
-			) : null}
-			{text ? (
-				<span
-					className={`min-w-0 max-w-full whitespace-pre-wrap break-words ${isMine ? 'self-end text-right' : ''}`}
-				>
-					{text}
-				</span>
-			) : null}
-			<div
-				className={`mt-1.5 inline-flex max-w-full flex-wrap items-center justify-end gap-x-1.5 gap-y-0 self-end ${timeTone}`}
-			>
-				<span className="text-[11px] tabular-nums">
-					{formatTime(created)}
-					{(messageType === 'Updated' || (updated && updated !== created)) && (
-						<span
-							className={`ml-1 text-[10px] italic ${isMine ? 'text-white/70' : 'text-gray-500 dark:text-slate-500'}`}
-						>
-							({t('message.edited')})
-						</span>
-					)}
-				</span>
-				{isMine && groupReadReceipt && chatId && messageId ? (
-					<GroupReadMeta chatId={chatId} messageId={messageId} pending={!!pending} />
+			<div className={stretchToColumn ? 'contents' : 'flex min-w-0 flex-col'}>
+				{chatId && messageId && attachments && attachments.length > 0 ? (
+					<MessageAttachments chatId={chatId} messageId={messageId} attachments={attachments} isMine={isMine} />
 				) : null}
+				{text ? (
+					<span
+						className={`block min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${isMine ? 'text-right' : ''}`}
+					>
+						{text}
+					</span>
+				) : null}
+				<div
+					className={`mt-1.5 flex w-full min-w-0 ${metaRowCls} items-center justify-end gap-x-1.5 gap-y-0 ${timeTone}`}
+				>
+					{isMine && groupReadReceipt && chatId && messageId ? (
+						<GroupReadMeta chatId={chatId} messageId={messageId} pending={!!pending} />
+					) : null}
+					<span className="text-[11px] tabular-nums">
+						{formatTime(created)}
+						{(messageType === 'Updated' || (updated && updated !== created)) && (
+							<span
+								className={`ml-1 text-[10px] italic ${isMine ? 'text-white/70' : 'text-gray-500 dark:text-slate-500'}`}
+							>
+								({t('message.edited')})
+							</span>
+						)}
+					</span>
+				</div>
 			</div>
 		</div>
 	);

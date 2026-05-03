@@ -124,6 +124,7 @@ export function MessageItem({
 		<MessageBubble
 			text={text}
 			isMine={isMine}
+			isGroupChat={isGroupChat}
 			pending={pending}
 			error={error}
 			created={created}
@@ -179,9 +180,9 @@ export function MessageItem({
 					ref={messageRef}
 					role="presentation"
 					onClick={handleClick}
-					className="flex w-full cursor-pointer justify-end"
+					className="flex w-full min-w-0 cursor-pointer justify-end"
 				>
-					<div className="flex w-fit max-w-[min(78vw,28rem)] flex-col items-end sm:max-w-[75%]">
+					<div className="min-w-0 w-full max-w-[min(78vw,28rem)] text-right sm:max-w-[75%]">
 						{bubble}
 					</div>
 				</div>

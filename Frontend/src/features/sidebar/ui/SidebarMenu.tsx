@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUnit } from 'effector-react';
+import { useQuery } from '@tanstack/react-query';
 import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
@@ -10,6 +11,14 @@ import { usePerson } from '@/entities/person/model/usePerson';
 import { $theme, themeToggled } from '@/features/theme/model/theme';
 import { useTranslation } from 'react-i18next';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
+import { getMyProfile } from '@/features/settings/api/settingsApi';
+import { profileQueryKey } from '@/features/settings/model/useSettings';
+
+function formatTagForDisplay(tag: string | undefined): string | null {
+	const t = tag?.trim();
+	if (!t) return null;
+	return t.startsWith('@') ? t : `@${t}`;
+}
 
 export function SidebarMenu() {
 	const { t } = useTranslation();
@@ -22,7 +31,14 @@ export function SidebarMenu() {
 	const userInfo = useUnit($auth);
 	const person = usePerson(userInfo?.personId ?? null);
 	const displayName = formatPersonName(person, userInfo?.personId ?? '');
-	const profileTag = person ? `@${person.name.toLowerCase()}_${person.surname.toLowerCase()}` : null;
+
+	const { data: myProfile } = useQuery({
+		queryKey: profileQueryKey,
+		queryFn: getMyProfile,
+		staleTime: 60_000,
+		enabled: Boolean(userInfo?.personId),
+	});
+	const profileTag = formatTagForDisplay(myProfile?.tag);
 
 	const navItems = [
 		{ to: ROUTES.profile, icon: <ProfileIcon />, label: t('sidebar.menu.profile') },

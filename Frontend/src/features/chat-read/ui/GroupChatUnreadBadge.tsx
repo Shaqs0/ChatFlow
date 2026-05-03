@@ -13,12 +13,10 @@ async function fetchGroupUnreadForBadge(chatId: string): Promise<number> {
 	const n = await fetchChatUnreadCount(chatId);
 	if (n <= 0 || !me) return n;
 	const last = await fetchChatLastMessage(chatId);
-	/** Частый бэкенд-баг: своё последнее сообщение попадает в непрочитанные. */
-	if (last?.senderId === me && n === 1) return 0;
+	if (last?.senderId === me) return 0;
 	return n;
 }
 
-/** Бейдж непрочитанных только для групповых чатов (родитель решает, показывать ли). */
 export function GroupChatUnreadBadge({ chatId }: Props) {
 	const { data } = useQuery({
 		queryKey: chatReadQueryKeys.unread(chatId),

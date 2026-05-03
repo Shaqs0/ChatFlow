@@ -12,11 +12,26 @@ function normKind(kind: string | undefined): string {
 	return kind.trim().toLowerCase().replace(/_/g, '');
 }
 
+function mapBackendServiceKind(norm: string): string {
+	const map: Record<string, string> = {
+		useradded: 'memberjoined',
+		userjoined: 'memberjoined',
+		userleft: 'memberleft',
+		userremoved: 'memberremoved',
+		rolechanged: 'memberpromoted',
+		groupphotoadded: 'groupphotochanged',
+		groupmainphotochanged: 'groupphotochanged',
+		groupphotodeleted: 'groupphotochanged',
+	};
+	return map[norm] ?? norm;
+}
+
 export function ServiceMessageBanner({ message }: Props) {
 	const { t } = useTranslation();
 	const svc = message.serviceMessage;
 	const kindRaw = svc?.kind ?? '';
 	const k = normKind(kindRaw);
+	const branch = mapBackendServiceKind(k);
 
 	const target = usePersonLabel(svc?.targetPersonId);
 	const actor = usePersonLabel(svc?.actorPersonId);
@@ -26,42 +41,46 @@ export function ServiceMessageBanner({ message }: Props) {
 		const titleNew = svc?.newValue?.trim();
 
 		const wait =
-			(k === 'memberremoved' && Boolean(svc?.targetPersonId) && target.isPending) ||
-			(k === 'memberremoved' && Boolean(svc?.actorPersonId) && actor.isPending) ||
-			(k === 'memberjoined' &&
+			(branch === 'memberremoved' && Boolean(svc?.targetPersonId) && target.isPending) ||
+			(branch === 'memberremoved' && Boolean(svc?.actorPersonId) && actor.isPending) ||
+			(branch === 'memberjoined' &&
 				((Boolean(svc?.targetPersonId) && target.isPending) ||
 					(Boolean(svc?.actorPersonId) && actor.isPending))) ||
-			(k === 'memberleft' &&
+			(branch === 'memberleft' &&
 				((Boolean(svc?.targetPersonId) && target.isPending) ||
 					(Boolean(svc?.actorPersonId) && actor.isPending))) ||
-			(k === 'memberpromoted' && Boolean(svc?.targetPersonId) && target.isPending);
+			(branch === 'memberpromoted' && Boolean(svc?.targetPersonId) && target.isPending);
 
 		if (wait) return null;
 
 		const targetName = target.label;
 		const actorName = actor.label;
 
-		if (k === 'memberremoved') {
+		if (branch === 'memberremoved') {
 			if (targetName) {
 				if (actorName && actorName !== targetName) {
 					return t('chat.serviceEvent.MemberRemovedBy', { actor: actorName, target: targetName });
 				}
 				return t('chat.serviceEvent.MemberRemovedNamed', { target: targetName });
 			}
+			return t('chat.serviceEvent.MemberRemoved');
 		}
 
-		if (k === 'memberjoined') {
+		if (branch === 'memberjoined') {
 			const name = targetName || actorName;
 			if (name) return t('chat.serviceEvent.MemberJoinedNamed', { name });
+			return t('chat.serviceEvent.MemberJoined');
 		}
 
-		if (k === 'memberleft') {
+		if (branch === 'memberleft') {
 			const name = actorName || targetName;
 			if (name) return t('chat.serviceEvent.MemberLeftNamed', { name });
+			return t('chat.serviceEvent.MemberLeft');
 		}
 
-		if (k === 'memberpromoted' && targetName) {
-			return t('chat.serviceEvent.MemberPromotedNamed', { target: targetName });
+		if (branch === 'memberpromoted') {
+			if (targetName) return t('chat.serviceEvent.MemberPromotedNamed', { target: targetName });
+			return t('chat.serviceEvent.MemberPromoted');
 		}
 
 		if (k === 'grouptitlechanged' && titleNew) {
@@ -76,7 +95,7 @@ export function ServiceMessageBanner({ message }: Props) {
 			return t('chat.serviceEvent.ChatCreated');
 		}
 
-		if (k === 'groupphotochanged') {
+		if (branch === 'groupphotochanged' || k === 'groupphotochanged') {
 			return t('chat.serviceEvent.GroupPhotoChanged');
 		}
 
@@ -89,7 +108,18 @@ export function ServiceMessageBanner({ message }: Props) {
 		}
 
 		return t('chat.serviceMessagePreview');
-	}, [message.text, svc, k, kindRaw, target.label, target.isPending, actor.label, actor.isPending, t]);
+	}, [
+		message.text,
+		svc,
+		k,
+		branch,
+		kindRaw,
+		target.label,
+		target.isPending,
+		actor.label,
+		actor.isPending,
+		t,
+	]);
 
 	if (display === null) {
 		return (

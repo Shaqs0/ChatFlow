@@ -6,6 +6,8 @@ import {
 	prevMoscowCalendarDayKey,
 } from '@/shared/lib/messengerTime';
 
+const LAST_SEEN_DISPLAY_OFFSET_MS = 3 * 60 * 60 * 1000;
+
 export function formatPresenceSubtitle(
 	presence: PresenceState | undefined,
 	t: TFunction,
@@ -17,8 +19,10 @@ export function formatPresenceSubtitle(
 	const ls = presence.lastSeenAt;
 	if (!ls) return t('presence.lastSeenLongAgo');
 
-	const date = new Date(ls);
-	if (Number.isNaN(date.getTime())) return t('presence.lastSeenLongAgo');
+	const raw = new Date(ls);
+	if (Number.isNaN(raw.getTime())) return t('presence.lastSeenLongAgo');
+
+	const date = new Date(raw.getTime() + LAST_SEEN_DISPLAY_OFFSET_MS);
 
 	const lastKey = moscowCalendarDateKeyFromInstant(date);
 	const todayKey = moscowCalendarDateKeyFromInstant(new Date());
