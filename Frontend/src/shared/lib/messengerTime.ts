@@ -1,6 +1,18 @@
 
 export const MESSENGER_TIMEZONE = 'Europe/Moscow';
 
+/** Календарная дата YYYY-MM-DD в Europe/Moscow для момента времени. */
+export function moscowCalendarDateKeyFromInstant(date: Date): string {
+	return messengerDateKey(date.toISOString());
+}
+
+/** Предыдущий календарный день (Gregorian) для ключа YYYY-MM-DD. */
+export function prevMoscowCalendarDayKey(ymd: string): string {
+	const [y, m, d] = ymd.split('-').map(Number);
+	const prev = new Date(Date.UTC(y, m - 1, d - 1));
+	return `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}-${String(prev.getUTCDate()).padStart(2, '0')}`;
+}
+
 export function messengerDateKey(isoTimestamp: string): string {
 	const date = new Date(isoTimestamp);
 	const parts = new Intl.DateTimeFormat('en-CA', {

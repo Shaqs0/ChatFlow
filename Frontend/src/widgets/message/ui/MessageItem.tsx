@@ -16,6 +16,7 @@ type Props = Message & {
 	chatId: string;
 	isGroupChat?: boolean;
 	isFirstFromSender?: boolean;
+	showReadReceipt?: boolean;
 };
 
 function GroupIncomingAvatar({ personId }: { personId: string }) {
@@ -51,8 +52,10 @@ export function MessageItem({
 	senderId,
 	messageType,
 	serviceMessage,
+	attachments,
 	isGroupChat = false,
 	isFirstFromSender = true,
+	showReadReceipt = false,
 }: Props) {
 	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
@@ -128,6 +131,10 @@ export function MessageItem({
 			messageType={messageType}
 			appearance={isGroupChat && !isMine ? 'groupIncoming' : 'default'}
 			stretchToColumn={stretchGroupBubble}
+			chatId={chatId}
+			messageId={messageId}
+			attachments={attachments}
+			groupReadReceipt={showReadReceipt}
 		/>
 	);
 
@@ -174,7 +181,9 @@ export function MessageItem({
 					onClick={handleClick}
 					className="flex w-full cursor-pointer justify-end"
 				>
-					{bubble}
+					<div className="flex w-fit max-w-[min(78vw,28rem)] flex-col items-end sm:max-w-[75%]">
+						{bubble}
+					</div>
 				</div>
 				{menuPortal}
 			</>

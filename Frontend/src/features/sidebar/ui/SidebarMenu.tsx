@@ -4,7 +4,7 @@ import { $isSidebarOpen, sidebarClosed } from '../model/sidebar';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
-import { CloseIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
+import { CloseIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
 import { $auth } from '@/features/auth/model/auth';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { $theme, themeToggled } from '@/features/theme/model/theme';
@@ -26,6 +26,7 @@ export function SidebarMenu() {
 
 	const navItems = [
 		{ to: ROUTES.profile, icon: <ProfileIcon />, label: t('sidebar.menu.profile') },
+		{ to: ROUTES.favorites, icon: <FavoriteIcon />, label: t('sidebar.menu.favorites') },
 		{ to: ROUTES.group_create, icon: <GroupIcon />, label: t('sidebar.menu.createGroup') },
 		{ to: ROUTES.settings, icon: <SettingsIcon />, label: t('sidebar.menu.settings') },
 	];

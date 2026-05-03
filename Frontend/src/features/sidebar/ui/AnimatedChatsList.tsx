@@ -7,6 +7,7 @@ import { ChatListLastMessageLine } from '@/entities/dialog/ChatListLastMessageLi
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
+import { GroupChatUnreadBadge } from '@/features/chat-read/ui/GroupChatUnreadBadge';
 
 interface AnimatedChatsListProps {
 	chats: ChatListItem[];
@@ -108,8 +109,9 @@ const ChatItem = memo(function ChatItem({
 						<DialogCard chatId={chat.chatId} personId={chat.targetPersonId} />
 					</motion.div>
 				)}
-			</Link>
-		</motion.div>
+				</Link>
+				{isGroup ? <GroupChatUnreadBadge chatId={chat.chatId} /> : null}
+			</motion.div>
 	);
 });
 

@@ -36,6 +36,7 @@ type ReconcileTempMessageParams = {
 	created?: string;
 	updated?: string;
 	messageType?: Message['messageType'];
+	attachments?: Message['attachments'];
 	editing: EditingState;
 };
 
@@ -54,6 +55,7 @@ reconcileTempMessageWithServer.watch(
 		created,
 		updated,
 		messageType,
+		attachments,
 		editing,
 	}) => {
 		const patch: Partial<Message> & { messageId: string } = {
@@ -68,6 +70,7 @@ reconcileTempMessageWithServer.watch(
 		};
 
 		if (senderId) patch.senderId = senderId;
+		if (attachments !== undefined) patch.attachments = attachments;
 
 		updateMessage(patch);
 

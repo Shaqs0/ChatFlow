@@ -3,8 +3,8 @@ import { Button } from '../../../../shared/ui/Button/Button';
 import { useRegister } from '../../model/useRegister';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ROUTES } from '../../../../shared/config/routes';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
 import { registerSchema, type RegisterFormValues } from '../../model/authSchemas';
 import { AUTH_NAME_MAX_LENGTH, AUTH_PASSWORD_MAX_LENGTH } from '../../config/constants';
@@ -31,7 +31,6 @@ export function RegisterForm() {
 		},
 	});
 	const { mutate, isPending, error } = useRegister();
-	const [isSuccess, setIsSuccess] = useState(false);
 	const navigate = useNavigate();
 
 	const onSubmit: SubmitHandler<RegisterFormValues> = ({ ...rest }) => {
@@ -53,8 +52,14 @@ export function RegisterForm() {
 			{
 				onSuccess: () => {
 					reset();
-					setIsSuccess(true);
-					setTimeout(() => navigate({ to: ROUTES.login }), 1500);
+					toast.success(
+						<div className="flex flex-col gap-1 py-0.5 pr-1">
+							<span className="text-[0.9375rem] font-semibold leading-tight">{t('auth.register.toastTitle')}</span>
+							<span className="text-xs font-normal leading-snug opacity-90">{t('auth.register.toastSubtitle')}</span>
+						</div>,
+						{ autoClose: 3500 },
+					);
+					setTimeout(() => navigate({ to: ROUTES.login }), 450);
 				},
 			}
 		);
@@ -151,12 +156,6 @@ export function RegisterForm() {
 					{t('auth.register.submit')}
 				</Button>
 			</div>
-
-			{isSuccess && (
-				<p className="font-semibold text-sm text-center">
-					{t('auth.register.success')}
-				</p>
-			)}
 
 			{error && (
 				<p className="text-red-500 text-sm text-center" role="alert">

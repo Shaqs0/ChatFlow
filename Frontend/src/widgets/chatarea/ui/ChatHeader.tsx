@@ -6,7 +6,7 @@ import { formatPresenceSubtitle, usePresenceQuery } from '@/entities/presence';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
-import { ChevronLeftIcon } from '@/shared/ui/icons/ActionIcons';
+import { ChevronLeftIcon, MoreHorizontalIcon } from '@/shared/ui/icons/ActionIcons';
 
 interface ChatHeaderProps {
 	chatInfo: ChatInfo;
@@ -79,9 +79,11 @@ export const ChatHeader = memo<ChatHeaderProps>(
 							<button
 								type="button"
 								onClick={onOpenGroupSettings}
-								className="shrink-0 rounded-full px-2 py-1.5 text-xs font-medium text-[#3390ec] transition hover:bg-[#3390ec]/10 active:scale-[0.98] sm:px-3 sm:text-[15px]"
+								className="shrink-0 rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-[0.97] dark:text-slate-300 dark:hover:bg-slate-800/90"
+								aria-label={t('groupSettings.manageButton')}
+								title={t('groupSettings.manageButton')}
 							>
-								{t('groupSettings.manageButton')}
+								<MoreHorizontalIcon className="h-6 w-6" aria-hidden />
 							</button>
 						)}
 					</div>

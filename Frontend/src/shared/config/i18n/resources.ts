@@ -110,6 +110,14 @@ export const resources = {
 					privacyDenied: 'Настройки приватности не позволяют отправить сообщение.',
 					generic: 'Сообщения в этот чат сейчас недоступны.',
 				},
+				attachFileAria: 'Прикрепить файлы',
+				mediaDownload: 'Скачать',
+				mediaError: {
+					too_many_files: 'Не более 10 файлов в одном сообщении.',
+					file_too_large: 'Каждый файл не больше 500 МБ.',
+					total_too_large: 'Суммарный размер вложений не больше 2 ГБ.',
+					empty: 'Выберите хотя бы один файл.',
+				},
 			},
 			sidebar: {
 				openMenu: 'Открыть меню',
@@ -121,6 +129,11 @@ export const resources = {
 					favorites: 'Избранное',
 					settings: 'Настройки',
 				},
+			},
+			favorites: {
+				loading: 'Открываем «Избранное»…',
+				error: 'Не удалось открыть избранное. Попробуйте ещё раз.',
+				backToChats: 'К списку чатов',
 			},
 			search: {
 				panelTitle: 'Поиск',
@@ -221,6 +234,8 @@ export const resources = {
 					passwordPlaceholder: 'Пароль',
 					submit: 'Войти',
 					success: 'Успешный вход!',
+					toastTitle: 'Вход выполнен',
+					toastSubtitle: 'Сейчас откроются ваши чаты',
 					noAccount: 'Нет аккаунта?',
 					qrLogin: 'Вход по QR-коду',
 					validation: {
@@ -239,6 +254,8 @@ export const resources = {
 					confirmPasswordPlaceholder: 'Повтор пароля',
 					submit: 'Зарегистрироваться',
 					success: 'Регистрация успешна!',
+					toastTitle: 'Аккаунт создан',
+					toastSubtitle: 'Войдите с тем же номером и паролем',
 					hasAccount: 'Есть аккаунт?',
 					qrLogin: 'Вход по QR-коду',
 					validation: {
@@ -288,6 +305,8 @@ export const resources = {
 			},
 			message: {
 				edited: 'отредактировано',
+				readTicksSent: 'Отправлено',
+				readTicksRead: 'Прочитано',
 			},
 			group: {
 				members_one: '{{count}} участник',
@@ -464,6 +483,14 @@ export const resources = {
 					privacyDenied: 'Privacy settings do not allow sending a message.',
 					generic: 'Messages cannot be sent in this chat right now.',
 				},
+				attachFileAria: 'Attach files',
+				mediaDownload: 'Download',
+				mediaError: {
+					too_many_files: 'You can attach at most 10 files per message.',
+					file_too_large: 'Each file must be 500 MB or smaller.',
+					total_too_large: 'Total attachment size must be 2 GB or less.',
+					empty: 'Select at least one file.',
+				},
 			},
 			sidebar: {
 				openMenu: 'Open menu',
@@ -475,6 +502,11 @@ export const resources = {
 					favorites: 'Favorites',
 					settings: 'Settings',
 				},
+			},
+			favorites: {
+				loading: 'Opening Favorites…',
+				error: 'Could not open favorites. Please try again.',
+				backToChats: 'Back to chats',
 			},
 			search: {
 				panelTitle: 'Search',
@@ -575,6 +607,8 @@ export const resources = {
 					passwordPlaceholder: 'Password',
 					submit: 'Sign in',
 					success: 'Successfully signed in!',
+					toastTitle: "You're signed in",
+					toastSubtitle: 'Opening your chats…',
 					noAccount: 'Dont have an account?',
 					qrLogin: 'QR code login',
 					validation: {
@@ -593,6 +627,8 @@ export const resources = {
 					confirmPasswordPlaceholder: 'Repeat password',
 					submit: 'Create account',
 					success: 'Registration successful!',
+					toastTitle: 'Account created',
+					toastSubtitle: 'Sign in with the same phone and password',
 					hasAccount: 'Already have an account?',
 					qrLogin: 'QR code login',
 					validation: {
@@ -643,6 +679,8 @@ export const resources = {
 			},
 			message: {
 				edited: 'edited',
+				readTicksSent: 'Sent',
+				readTicksRead: 'Read',
 			},
 			group: {
 				members_one: '{{count}} member',

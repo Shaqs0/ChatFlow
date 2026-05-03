@@ -1,18 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useUnit } from 'effector-react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import type { DirectMessageStatus } from '@/features/privacy';
 import { useDirectMessageStatusQuery } from '@/features/privacy';
-import { CheckIcon, CloseIcon, EditIcon, SendIcon } from '@/shared/ui/icons/ActionIcons';
+import { AttachIcon, CheckIcon, CloseIcon, EditIcon, SendIcon } from '@/shared/ui/icons/ActionIcons';
 import { sendMessage } from '../model/sendMessageFx';
+import { sendMediaMessage } from '../model/sendMediaMessageFx';
 import { editMessage } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
+import {
+	CHAT_MEDIA_MAX_FILES,
+	validateMediaFiles,
+} from '../config/mediaLimits';
 
 type Props = {
 	chatId: string;
 	onUserInteraction?: () => void;
-	/** Личный чат: проверка /privacy/direct-messages/.../status */
 	isPrivateChat?: boolean;
 	peerPersonId?: string | null;
 };
@@ -39,8 +44,11 @@ export function SendMessageForm({
 }: Props) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
+	const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	const send = useUnit(sendMessage);
+	const sendMedia = useUnit(sendMediaMessage);
 	const edit = useUnit(editMessage);
 	const editing = useUnit($editingMessage);
 	const cancel = useUnit(cancelEditing);
@@ -49,28 +57,71 @@ export function SendMessageForm({
 		isPrivateChat && peerPersonId ? peerPersonId : null,
 	);
 
+	const clearFiles = () => setAttachedFiles([]);
+
+	const onFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const list = e.target.files;
+		if (!list?.length) return;
+		const incoming = Array.from(list);
+		const merged = [...attachedFiles, ...incoming].slice(0, CHAT_MEDIA_MAX_FILES);
+		const err = validateMediaFiles(merged);
+		if (err) {
+			toast.error(t(`chat.mediaError.${err}`));
+			e.target.value = '';
+			return;
+		}
+		setAttachedFiles(merged);
+		e.target.value = '';
+	};
+
+	const removeFileAt = (idx: number) => {
+		setAttachedFiles((prev) => prev.filter((_, i) => i !== idx));
+	};
+
 	const handleSubmit = (e?: React.FormEvent) => {
 		e?.preventDefault();
-		if (!text.trim()) return;
-
-		onUserInteraction?.();
 
 		if (editing) {
+			if (!text.trim()) return;
+			onUserInteraction?.();
 			edit({
 				chatId: editing.chatId,
 				messageId: editing.messageId,
 				text,
 			});
 			cancel();
-		} else {
-			send({ text, chatId });
+			setText('');
+			return;
 		}
 
+		const hasFiles = attachedFiles.length > 0;
+		const hasText = Boolean(text.trim());
+
+		if (!hasFiles && !hasText) return;
+
+		onUserInteraction?.();
+
+		if (hasFiles) {
+			const err = validateMediaFiles(attachedFiles);
+			if (err) {
+				toast.error(t(`chat.mediaError.${err}`));
+				return;
+			}
+			sendMedia({ chatId, text, files: attachedFiles });
+			setText('');
+			clearFiles();
+			return;
+		}
+
+		send({ text, chatId });
 		setText('');
 	};
 
 	useEffect(() => {
-		if (editing) setText(editing.text);
+		if (editing) {
+			setText(editing.text);
+			clearFiles();
+		}
 	}, [editing]);
 
 	if (isPrivateChat && peerPersonId) {
@@ -98,8 +149,18 @@ export function SendMessageForm({
 		}
 	}
 
+	const canSend = editing ? Boolean(text.trim()) : Boolean(text.trim()) || attachedFiles.length > 0;
+
 	return (
 		<div className="relative">
+			<input
+				ref={fileInputRef}
+				type="file"
+				multiple
+				className="hidden"
+				onChange={onFilePick}
+			/>
+
 			{editing && (
 				<motion.div
 					initial={{ opacity: 0, y: -8 }}
@@ -123,11 +184,43 @@ export function SendMessageForm({
 					</button>
 				</motion.div>
 			)}
+
+			{attachedFiles.length > 0 && !editing && (
+				<ul className="mb-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+					{attachedFiles.map((f, idx) => (
+						<li
+							key={`${f.name}-${f.size}-${idx}`}
+							className="flex max-w-[min(100%,14rem)] items-center gap-1 rounded-full bg-slate-200/90 px-2.5 py-1 text-xs text-slate-800 dark:bg-slate-700/90 dark:text-slate-100"
+						>
+							<span className="min-w-0 flex-1 truncate">{f.name}</span>
+							<button
+								type="button"
+								onClick={() => removeFileAt(idx)}
+								className="shrink-0 rounded-full p-0.5 hover:bg-slate-300/80 dark:hover:bg-slate-600"
+								aria-label={t('common.close')}
+							>
+								<CloseIcon className="h-3.5 w-3.5" />
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+
 			<form
 				onSubmit={handleSubmit}
 				className={`flex items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
 					}`}
 			>
+				{!editing && (
+					<button
+						type="button"
+						onClick={() => fileInputRef.current?.click()}
+						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-gray-50 text-slate-600 transition hover:bg-gray-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+						aria-label={t('chat.attachFileAria')}
+					>
+						<AttachIcon className="h-5 w-5" />
+					</button>
+				)}
 				<div className="relative flex-1">
 					<input
 						type="text"
@@ -151,7 +244,7 @@ export function SendMessageForm({
 						</button>
 						<button
 							type="submit"
-							disabled={!text.trim()}
+							disabled={!canSend}
 							className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
 						>
 							<CheckIcon className="h-5 w-5" />
@@ -160,7 +253,7 @@ export function SendMessageForm({
 				) : (
 					<button
 						type="submit"
-						disabled={!text.trim()}
+						disabled={!canSend}
 						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white transition-colors hover:bg-blue-600 active:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-blue-600 dark:hover:bg-blue-500"
 					>
 						<SendIcon className="h-5 w-5" />

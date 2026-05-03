@@ -4,7 +4,7 @@ import { nanoid } from 'nanoid';
 import { $editingMessage } from '../../edit-message/model/editing';
 import type { Message } from '../../../entities/message/types/message.types';
 import { sendChatMessage } from '@/entities';
-import { chatsRefreshed } from '@/entities/chat/model/store';
+import { chatsRefreshedAfterOwnSend } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
 
@@ -80,6 +80,7 @@ sample({
 		created: message.created,
 		updated: message.updated || message.created,
 		messageType: message.messageType || 'Send',
+		attachments: message.attachments,
 		editing,
 	}),
 	target: reconcileTempMessageWithServer,
@@ -96,7 +97,7 @@ sample({
 	target: updateMessage,
 });
 
-sendMessageFx.done.watch(() => {
-	chatsRefreshed();
+sendMessageFx.done.watch(({ params }) => {
+	chatsRefreshedAfterOwnSend(params.chatId);
 });
 

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { Button } from '../../../../shared/ui/Button/Button';
 import { PhoneInput } from '@/shared/ui/PhoneInput/PhoneInput';
 import { useLoginMutation } from '../../model/useLoginMutation';
@@ -29,7 +30,7 @@ export function LoginForm() {
 
 	const navigate = useNavigate();
 
-	const { mutate, isPending, isSuccess, error } = useLoginMutation();
+	const { mutate, isPending, error } = useLoginMutation();
 
 	const onSubmit: SubmitHandler<LoginFormValues> = (formData) => {
 		clearErrors();
@@ -39,9 +40,18 @@ export function LoginForm() {
 			return;
 		}
 		mutate(formData, {
-			onSuccess: () => reset(),
+			onSuccess: () => {
+				reset();
+				toast.success(
+					<div className="flex flex-col gap-1 py-0.5 pr-1">
+						<span className="text-[0.9375rem] font-semibold leading-tight">{t('auth.login.toastTitle')}</span>
+						<span className="text-xs font-normal leading-snug opacity-90">{t('auth.login.toastSubtitle')}</span>
+					</div>,
+					{ autoClose: 3200 },
+				);
+				void navigate({ to: ROUTES.chats });
+			},
 		});
-		setTimeout(() => navigate({ to: ROUTES.chats }), 1500);
 	};
 
 	return (
@@ -92,12 +102,6 @@ export function LoginForm() {
 					{t('auth.login.submit')}
 				</Button>
 			</div>
-
-			{isSuccess && (
-				<p className="font-semibold text-sm text-center">
-					{t('auth.login.success')}
-				</p>
-			)}
 
 			{error && (
 				<p className="text-red-500 text-sm text-center" role="alert">

@@ -1,5 +1,10 @@
 import type { TFunction } from 'i18next';
 import type { PresenceState } from '../api/presenceApi';
+import {
+	MESSENGER_TIMEZONE,
+	moscowCalendarDateKeyFromInstant,
+	prevMoscowCalendarDayKey,
+} from '@/shared/lib/messengerTime';
 
 export function formatPresenceSubtitle(
 	presence: PresenceState | undefined,
@@ -15,18 +20,27 @@ export function formatPresenceSubtitle(
 	const date = new Date(ls);
 	if (Number.isNaN(date.getTime())) return t('presence.lastSeenLongAgo');
 
-	const now = new Date();
-	const isToday = date.toDateString() === now.toDateString();
-	const yesterday = new Date(now);
-	yesterday.setDate(yesterday.getDate() - 1);
-	const isYesterday = date.toDateString() === yesterday.toDateString();
+	const lastKey = moscowCalendarDateKeyFromInstant(date);
+	const todayKey = moscowCalendarDateKeyFromInstant(new Date());
+	const yesterdayKey = prevMoscowCalendarDayKey(todayKey);
+	const isToday = lastKey === todayKey;
+	const isYesterday = lastKey === yesterdayKey;
 
-	const locale = lang === 'en' ? 'en-US' : 'ru-RU';
-	const timeStr = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+	const loc = lang === 'en' ? 'en-US' : 'ru-RU';
+	const timeStr = new Intl.DateTimeFormat(loc, {
+		timeZone: MESSENGER_TIMEZONE,
+		hour: '2-digit',
+		minute: '2-digit',
+		hour12: false,
+	}).format(date);
 
 	if (isToday) return t('presence.lastSeenToday', { time: timeStr });
 	if (isYesterday) return t('presence.lastSeenYesterday', { time: timeStr });
 
-	const dateStr = date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+	const dateStr = new Intl.DateTimeFormat(loc, {
+		timeZone: MESSENGER_TIMEZONE,
+		day: 'numeric',
+		month: 'short',
+	}).format(date);
 	return t('presence.lastSeenDate', { date: dateStr, time: timeStr });
 }

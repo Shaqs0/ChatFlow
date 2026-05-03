@@ -1,9 +1,12 @@
 import type { RefObject } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useUnit } from 'effector-react';
 import type { Message } from '@/entities/message/types/message.types';
 import { formatMessengerDayDivider } from '@/shared/lib/messengerTime';
 import { groupMessages } from '../model/groupMessages';
 import { MessageItem } from './MessageItem';
+import { $auth } from '@/features/auth/model/auth';
 
 type Props = {
 	messages: Message[];
@@ -23,7 +26,20 @@ export function MessageList({
 	onScroll,
 }: Props) {
 	const { i18n } = useTranslation();
-	const groups = groupMessages(messages);
+	const auth = useUnit($auth);
+	const groups = useMemo(() => groupMessages(messages), [messages]);
+
+	const lastOwnMessageIdForReadReceipt = useMemo(() => {
+		if (!isGroupChat || !auth?.personId) return null;
+		let last: string | null = null;
+		for (const { messages: groupMsgs } of groups) {
+			for (const msg of groupMsgs) {
+				if (msg.serviceMessage || msg.pending) continue;
+				if (msg.senderId === auth.personId) last = msg.messageId;
+			}
+		}
+		return last;
+	}, [groups, isGroupChat, auth?.personId]);
 
 	return (
 		<div
@@ -47,6 +63,12 @@ export function MessageList({
 								!msg.serviceMessage &&
 								(!prev || Boolean(prev.serviceMessage) || prev.senderId !== msg.senderId);
 
+							const showReadReceipt =
+								Boolean(isGroupChat) &&
+								msg.messageId === lastOwnMessageIdForReadReceipt &&
+								!msg.pending &&
+								!msg.serviceMessage;
+
 							return (
 								<MessageItem
 									key={msg.messageId}
@@ -54,6 +76,7 @@ export function MessageList({
 									chatId={chatId}
 									isGroupChat={isGroupChat}
 									isFirstFromSender={isFirstFromSender}
+									showReadReceipt={showReadReceipt}
 								/>
 							);
 						})}

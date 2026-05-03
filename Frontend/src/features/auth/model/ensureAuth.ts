@@ -4,8 +4,6 @@ import { $auth } from './auth';
 import { refreshTokenApi } from '../api/authApi';
 import { hasLoggedOutMark } from './logoutSessionFlag';
 
-let refreshPromise: Promise<AuthData> | null = null;
-
 export async function ensureAuth(): Promise<AuthData> {
 	const currentAuth = $auth.getState();
 	if (currentAuth) return currentAuth;
@@ -14,12 +12,10 @@ export async function ensureAuth(): Promise<AuthData> {
 		throw redirect({ to: '/login' });
 	}
 
-	if (!refreshPromise) {
-		refreshPromise = refreshTokenApi().finally(() => {
-			refreshPromise = null;
-		});
+	try {
+		return await refreshTokenApi();
+	} catch {
+		throw redirect({ to: '/login' });
 	}
-
-	return refreshPromise;
 }
 

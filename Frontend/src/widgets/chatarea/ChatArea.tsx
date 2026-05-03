@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { PinnedMessagesPanel } from '@/features/pin-message/ui/PinnedMessagesPanel';
 import { useChatInfoQuery } from '@/features/chat/model/useChatInfoQuery';
 import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
@@ -7,6 +8,7 @@ import { openPersonInfo } from '@/features/view-person-info/model/view-person-st
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import { useChatsList } from '@/entities/chat/model/useChatsList';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
+import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { GroupSettingsPanel } from '@/features/group-settings';
 import { ChatHeader } from './ui/ChatHeader';
 import { ChatMessages } from './ui/ChatMessages';
@@ -30,6 +32,13 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 
 	const chatInfo = chatInfoResult?.chatInfo ?? null;
 	const groupDetails = chatInfoResult?.groupDetails ?? null;
+
+	const queryClient = useQueryClient();
+
+	useEffect(() => {
+		if (!chatId || chatInfo?.type !== 'group') return;
+		void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
+	}, [chatId, chatInfo?.type, queryClient]);
 
 	const [groupPanelOpen, setGroupPanelOpen] = useState(false);
 

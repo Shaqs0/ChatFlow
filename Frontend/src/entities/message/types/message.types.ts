@@ -9,6 +9,22 @@ export type ServiceMessagePayload = {
 	metadata?: Record<string, string>;
 };
 
+export interface MessageAttachment {
+	attachmentId: string;
+	originalFileName: string;
+	contentType: string;
+	mediaKind?: string;
+	sizeBytes?: number;
+	encryptedSizeBytes?: number;
+	encryption?: string;
+	chunkSizeBytes?: number;
+	noncePrefix?: string;
+	createdAt?: string;
+	width?: number;
+	height?: number;
+	durationMs?: number;
+}
+
 export interface Message {
 	messageId: string;
 	replyMessageId?: string | null;
@@ -26,6 +42,7 @@ export interface Message {
 	updated?: string;
 	signature?: string;
 	keys?: Record<string, string>;
+	attachments?: MessageAttachment[];
 	pending?: boolean;
 	error?: boolean;
 	serverId?: string;

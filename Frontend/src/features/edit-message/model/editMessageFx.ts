@@ -34,6 +34,7 @@ sample({
 		error: false,
 		messageType: 'Updated' as const,
 		updated: message.updated,
+		...(message.attachments !== undefined ? { attachments: message.attachments } : {}),
 	}),
 	target: updateMessage,
 });

@@ -48,7 +48,6 @@ export function getAuthErrorMessage(error: unknown, t: TFunction, lang: string):
 		const payload = readPayload(error.response?.data);
 		const serverMsg = payload.message?.trim() ?? '';
 
-		// Слишком много попыток: на русском оставляем детальный текст с таймером с бэка.
 		if (payload.type === 4 && lang.toLowerCase().startsWith('ru') && serverMsg) {
 			return serverMsg;
 		}

@@ -8,7 +8,6 @@ interface CustomAxiosRequestConfig extends AxiosRequestConfig {
 }
 
 type AuthHandlers = {
-	getAuth: () => unknown;
 	refreshAuth: () => Promise<unknown>;
 	clearAuth: () => void;
 };
@@ -30,19 +29,33 @@ api.interceptors.request.use(config => {
 });
 
 
+function shouldSkip401RefreshRetry(config: CustomAxiosRequestConfig | undefined): boolean {
+	const url = config?.url ?? '';
+	/* Без повтора: обновление токена, вход и регистрация (иначе зацикливание или лишний refresh). */
+	return (
+		url.includes('/token/refresh') ||
+		url.includes('token/refresh') ||
+		url.includes('/auth/authorization') ||
+		url.includes('auth/authorization') ||
+		url.includes('/auth/registration') ||
+		url.includes('auth/registration')
+	);
+}
+
 api.interceptors.response.use(
 	res => res,
 	async (error: AxiosError) => {
 		const originalRequest = error.config as CustomAxiosRequestConfig;
 		const handlers = authHandlers;
 
-		if (error.response?.status === 401 && !originalRequest._retry && handlers) {
+		if (
+			error.response?.status === 401 &&
+			originalRequest &&
+			!originalRequest._retry &&
+			handlers &&
+			!shouldSkip401RefreshRetry(originalRequest)
+		) {
 			originalRequest._retry = true;
-
-			const auth = handlers.getAuth();
-			if (!auth) {
-				throw redirect({ to: '/login' });
-			}
 
 			try {
 				await handlers.refreshAuth();

@@ -1,4 +1,6 @@
 export * from './api/chat';
+export * from './api/chatMedia';
+export * from './api/chatRead';
 export * from './assets/index';
 export * from './config/routes';
 export * from './config/constants';

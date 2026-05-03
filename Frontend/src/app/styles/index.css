@@ -49,23 +49,6 @@ html.dark body {
   outline: none;
 }
 
-.group-chat-tg-wallpaper {
-  position: relative;
-  background: linear-gradient(165deg, #8ba7bc 0%, #7a95a8 48%, #6d8a9e 100%);
-}
-
-.dark .group-chat-tg-wallpaper {
-  background: linear-gradient(165deg, #2d3b44 0%, #243038 48%, #1c252b 100%);
-}
-
-.group-chat-tg-wallpaper::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("../../shared/assets/patterns/group-chat-noise.svg");
-  pointer-events: none;
-}
-
 .input_border::placeholder {
   color: #636975;
 }

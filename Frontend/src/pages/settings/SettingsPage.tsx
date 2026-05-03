@@ -9,13 +9,19 @@ import { LanguageSection, LogoutSection, SessionsSection, getConfirmMeta, type C
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { MobileBackToChatsHeader } from '@/widgets/sidebar/ui/MobileBackToChatsHeader';
+import { MESSENGER_TIMEZONE } from '@/shared/lib/messengerTime';
 
 export function SettingsPage() {
 	const { t, i18n } = useTranslation();
 	const formatDate = useMemo(
 		() => (value: string) => {
 			const date = new Date(value);
-			return date.toLocaleString(i18n.language === 'en' ? 'en-US' : 'ru-RU');
+			const loc = i18n.language === 'en' ? 'en-US' : 'ru-RU';
+			return new Intl.DateTimeFormat(loc, {
+				timeZone: MESSENGER_TIMEZONE,
+				dateStyle: 'short',
+				timeStyle: 'short',
+			}).format(date);
 		},
 		[i18n.language]
 	);
