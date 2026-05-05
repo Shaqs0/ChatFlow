@@ -15,6 +15,25 @@ function pickDisplayName(u: SearchUser) {
 	return formatPersonName({ name: u.name, surname: u.surname }, u.personId);
 }
 
+/** Иконка-замок: см. также ChatHeader. Без отдельного svg-ассета. */
+function LockIcon({ className }: { className?: string }) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden
+		>
+			<rect x="4" y="11" width="16" height="9" rx="2" />
+			<path d="M8 11V8a4 4 0 0 1 8 0v3" />
+		</svg>
+	);
+}
+
 export function CreateGroupForm() {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -110,14 +129,19 @@ export function CreateGroupForm() {
 				<span className="mb-2 block text-xs font-medium text-[#707579] dark:text-slate-400">{t('groupCreate.visibility')}</span>
 				<div className="flex rounded-xl bg-[#e4e4e4] p-0.5 dark:bg-slate-800">
 					<label
-						className={`flex flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2.5 text-center text-sm font-medium transition ${
+						className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] px-3 py-2.5 text-center text-sm font-medium transition ${
 							chatType === 'Pri'
 								? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
 								: 'text-[#707579] dark:text-slate-400'
 						}`}
 					>
 						<input type="radio" value="Pri" className="sr-only" {...register('chatType')} />
-						{t('groupCreate.private')}
+						<LockIcon
+							className={`h-4 w-4 ${
+								chatType === 'Pri' ? 'text-emerald-600 dark:text-emerald-400' : 'text-current'
+							}`}
+						/>
+						<span>{t('groupCreate.private')}</span>
 					</label>
 					<label
 						className={`flex flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 py-2.5 text-center text-sm font-medium transition ${
@@ -130,6 +154,18 @@ export function CreateGroupForm() {
 						{t('groupCreate.public')}
 					</label>
 				</div>
+				<p
+					className={`mt-2 flex items-start gap-1.5 text-xs leading-relaxed ${
+						chatType === 'Pri'
+							? 'text-emerald-700 dark:text-emerald-400'
+							: 'text-[#707579] dark:text-slate-500'
+					}`}
+				>
+					<LockIcon className="mt-[1px] h-3.5 w-3.5 shrink-0" />
+					<span>
+						{chatType === 'Pri' ? t('groupCreate.privateHint') : t('groupCreate.publicHint')}
+					</span>
+				</p>
 			</div>
 
 			<div>

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { useUnit } from 'effector-react';
 import { PinnedMessagesPanel } from '@/features/pin-message/ui/PinnedMessagesPanel';
 import { useChatInfoQuery } from '@/features/chat/model/useChatInfoQuery';
 import { checkEmptyChatRequested } from '@/features/chat/model/emptyChatManager';
@@ -10,6 +11,8 @@ import { useChatsList } from '@/entities/chat/model/useChatsList';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { GroupSettingsPanel } from '@/features/group-settings';
+import { SecretChatLockOverlay } from '@/features/secret-chat-unlock';
+import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
 import { ChatHeader } from './ui/ChatHeader';
 import { ChatMessages } from './ui/ChatMessages';
 import { ChatLoadingState, EmptyChatState } from './ui/ChatStates';
@@ -80,8 +83,12 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 		};
 	}, []);
 
+	const privateKeyUnlocked = useUnit($privateKeyUnlocked);
+
 	if (!chatId) return <EmptyChatState />;
 	if (!chatInfo) return <ChatLoadingState />;
+
+	const showSecretLock = chatInfo.secret && !privateKeyUnlocked;
 
 	return (
 		<div className="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-slate-50 dark:bg-slate-950">
@@ -100,7 +107,10 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 				onUserInteraction={handleUserInteraction}
 				isGroupChat={chatInfo.type === 'group'}
 				peerPersonId={chatInfo.type === 'private' ? chatInfo.personId : null}
+				isSecret={chatInfo.secret}
 			/>
+
+			{showSecretLock && <SecretChatLockOverlay />}
 
 			{chatInfo.type === 'group' && (
 				<GroupSettingsPanel

@@ -626,6 +626,15 @@ public class ChatRepository : IChatRepository
         {
             keys.Add(CacheKeys.Chat(chat.ChatId));
             keys.Add(CacheKeys.ChatPublicKeys(chat.ChatId));
+
+            // Для приватных/секретных чатов на 2 участника сбрасываем lookup-кеш по паре
+            // person↔person — иначе после смены ChatId (конвертация в SecretPrivate)
+            // или удаления чата cache отдаёт устаревший chatId.
+            if (chat.Type is ChatType.Private or ChatType.SecretPrivate
+                && chat.Persons.Count == 2)
+            {
+                keys.Add(CacheKeys.PrivateChatPair(chat.Persons[0].PersonId, chat.Persons[1].PersonId));
+            }
         }
 
         var personIds = (chat?.Persons.Select(p => p.PersonId) ?? Enumerable.Empty<string>());

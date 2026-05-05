@@ -1,17 +1,34 @@
-export type ChatInfo =
-	| {
-			type: 'private';
-			chatId: string;
-			personId: string;
-			title: string;
-			imageUrl: string;
-	  }
-	| {
-			type: 'group';
-			chatId: string;
-			title: string;
-			imageUrl: string;
-	  };
+/**
+ * Тип чата, как его видит фронт.
+ * `secret` — флаг E2E-шифрования (SecretPrivate / SecretGroup на бэке).
+ */
+export type PrivateChatInfo = {
+	type: 'private';
+	secret: boolean;
+	chatId: string;
+	personId: string;
+	title: string;
+	imageUrl: string;
+};
+
+export type GroupChatInfo = {
+	type: 'group';
+	secret: boolean;
+	chatId: string;
+	title: string;
+	imageUrl: string;
+};
+
+export type ChatInfo = PrivateChatInfo | GroupChatInfo;
+
+/** Совпадает с ChatType на бэке (см. Backend/ChatFlow/Enums/ChatType.cs). */
+export type BackendChatType =
+	| 'User'
+	| 'Private'
+	| 'Favorites'
+	| 'SecretPrivate'
+	| 'Group'
+	| 'SecretGroup';
 
 export interface PrivateChatInfoResponse {
 	message: string;
@@ -24,6 +41,9 @@ export interface PrivateChatInfoResponse {
 		personId: string;
 		title: string;
 		imageUrl: string;
+		/** Тип чата от бэкенда. Может прийти как enum-имя или числовой индекс. */
+		Type?: BackendChatType | number;
+		type?: BackendChatType | number;
 	};
 }
 

@@ -1,10 +1,20 @@
 import { api } from '@/shared/api/baseQuery';
 import { getGroup } from '@/entities/group';
 import type { GroupDetails } from '@/entities/group';
-import type { ChatInfo, PrivateChatInfoResponse } from '../types/chat.types';
+import type { BackendChatType, ChatInfo, PrivateChatInfoResponse } from '../types/chat.types';
 import { checkEmptyChatRequested } from '../model/emptyChatManager';
 import { router } from '@/app/providers/router.instance';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
+
+/**
+ * Бэк может прислать тип строкой ('SecretPrivate') или числом (индекс enum).
+ * Возвращаем true только для секретных вариантов; иначе считаем чат обычным.
+ */
+function backendTypeIsSecretPrivate(value: BackendChatType | number | undefined): boolean {
+	if (value === undefined || value === null) return false;
+	if (typeof value === 'string') return value === 'SecretPrivate';
+	return value === 3;
+}
 
 export type LoadChatInfoParams = { chatId: string; isGroup: boolean };
 
@@ -19,7 +29,7 @@ function handleChatNotFound(chatId: string) {
 	}
 }
 
-/** Загрузка шапки чата: приват или группа (с fallback на getGroup). */
+
 export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<FetchChatInfoResult> {
 	const { chatId, isGroup } = params;
 
@@ -29,6 +39,11 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 			return {
 				chatInfo: {
 					type: 'group',
+					/**
+					 * Бэкенд создаёт `ChatType.SecretGroup` для `GroupTypeChat.Pri`.
+					 * Поэтому фронт считает приватную группу секретной (E2E).
+					 */
+					secret: details.typeGroup === 'Pri',
 					chatId: details.chatId,
 					title: details.title,
 					imageUrl: '',
@@ -48,9 +63,11 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 	try {
 		const { data } = await api.get<PrivateChatInfoResponse>(`/chats/${chatId}/info`);
 		const d = data.data;
+		const backendType = d.Type ?? d.type;
 		return {
 			chatInfo: {
 				type: 'private',
+				secret: backendTypeIsSecretPrivate(backendType),
 				chatId: d.chatId,
 				personId: d.personId,
 				title: d.title,
@@ -65,6 +82,7 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 				return {
 					chatInfo: {
 						type: 'group',
+						secret: details.typeGroup === 'Pri',
 						chatId: details.chatId,
 						title: details.title,
 						imageUrl: '',

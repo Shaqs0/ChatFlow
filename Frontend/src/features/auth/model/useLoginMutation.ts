@@ -3,6 +3,7 @@ import { getItem } from '../../../shared/storage/secureStore';
 import { loginUserWithKeys } from '../api/loginApi';
 import { createAndStoreKeys } from '../../../shared/crypto/createAndStoreKeys';
 import { setAuthData } from '../model/auth';
+import { setLastLogin } from '../model/lastLogin';
 import { clearLoggedOutMark } from '../model/logoutSessionFlag';
 import type { ILoginInput, LoginResponse } from '../types/login.types';
 
@@ -29,7 +30,7 @@ export const useLoginMutation = () => {
 			});
 		},
 
-		onSuccess: async (response) => {
+		onSuccess: async (response, variables) => {
 			const { data } = response;
 
 			clearLoggedOutMark();
@@ -37,6 +38,7 @@ export const useLoginMutation = () => {
 				personId: data.personId,
 				deviceId: data.deviceId,
 			});
+			setLastLogin(variables.login);
 		},
 
 		onError: (error) => {

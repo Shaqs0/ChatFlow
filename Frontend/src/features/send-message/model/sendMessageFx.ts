@@ -2,13 +2,19 @@ import { createEffect, createEvent, sample } from 'effector';
 import { addMessage, updateMessage } from '../../../entities/message/model/store';
 import { nanoid } from 'nanoid';
 import { $editingMessage } from '../../edit-message/model/editing';
-import type { Message } from '../../../entities/message/types/message.types';
+import type { Message, SendMessageRequest } from '../../../entities/message/types/message.types';
 import { sendChatMessage } from '@/entities';
 import { chatsRefreshedAfterOwnSend } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
+import { encryptForChat } from '@/entities/crypto/encryptForChat';
 
-export const sendMessage = createEvent<{ text: string; chatId: string }>();
+export type SendMessageInput =
+	| { kind: 'plain'; text: string; chatId: string }
+	| { kind: 'secret-private'; text: string; chatId: string; peerPersonId: string }
+	| { kind: 'secret-group'; text: string; chatId: string };
+
+export const sendMessage = createEvent<SendMessageInput>();
 
 export const tempMessagePrepared = createEvent<{
 	chatId: string;
@@ -17,11 +23,39 @@ export const tempMessagePrepared = createEvent<{
 	tempId: string;
 }>();
 
+type SendMessageFxParams = {
+	chatId: string;
+	/** Plaintext, который пользователь видит в temp-сообщении. */
+	text: string;
+	tempId: string;
+	/** Тип чата. Для секретных — text шифруется перед отправкой. */
+	kind: SendMessageInput['kind'];
+	peerPersonId?: string;
+	myPersonId: string;
+};
+
 export const sendMessageFx = createEffect<
-	{ chatId: string; text: string; tempId: string },
+	SendMessageFxParams,
 	{ chatId: string; tempId: string; message: Message }
->(async ({ chatId, text, tempId }) => {
-	const response = await sendChatMessage(chatId, { text });
+>(async ({ chatId, text, tempId, kind, peerPersonId, myPersonId }) => {
+	let body: SendMessageRequest;
+	if (kind === 'plain') {
+		body = { text };
+	} else if (kind === 'secret-private') {
+		if (!peerPersonId) throw new Error('sendMessageFx: peerPersonId required for secret-private');
+		const enc = await encryptForChat({
+			kind: 'private',
+			peerPersonId,
+			myPersonId,
+			plaintext: text,
+		});
+		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
+	} else {
+		const enc = await encryptForChat({ kind: 'group', chatId, plaintext: text });
+		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
+	}
+
+	const response = await sendChatMessage(chatId, body);
 
 	const message: Message = response?.data?.message || response;
 
@@ -34,18 +68,22 @@ export const sendMessageFx = createEffect<
 });
 
 
-
-
 sample({
 	clock: sendMessage,
 	source: $auth,
-	filter: (auth, { chatId }) => !!chatId && !!auth?.personId,
-	fn: (auth, { text, chatId }) => ({
-		chatId,
-		text,
-		senderId: auth!.personId,
-		tempId: nanoid(),
-	}),
+	filter: (auth, input) => !!input.chatId && !!auth?.personId,
+	fn: (auth, input) => {
+		const tempId = nanoid();
+		return {
+			chatId: input.chatId,
+			text: input.text,
+			senderId: auth!.personId,
+			tempId,
+			kind: input.kind,
+			peerPersonId: input.kind === 'secret-private' ? input.peerPersonId : undefined,
+			myPersonId: auth!.personId,
+		} satisfies SendMessageFxParams & { senderId: string };
+	},
 	target: [tempMessagePrepared, sendMessageFx],
 });
 
@@ -68,21 +106,27 @@ sample({
 sample({
 	clock: sendMessageFx.doneData,
 	source: { editing: $editingMessage, auth: $auth },
-	fn: ({ editing, auth }, { message, tempId }) => ({
-		tempMessageId: tempId,
-		serverMessageId: message.messageId,
-		senderId:
-			auth?.personId ??
-			message.senderId ??
-			(message as any)?.OwnerId ??
-			(message as any)?.ownerId,
-		text: message.text,
-		created: message.created,
-		updated: message.updated || message.created,
-		messageType: message.messageType || 'Send',
-		attachments: message.attachments,
-		editing,
-	}),
+	fn: ({ editing, auth }, { message, tempId }) => {
+		const looksEncrypted =
+			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
+		return {
+			tempMessageId: tempId,
+			serverMessageId: message.messageId,
+			senderId:
+				auth?.personId ??
+				message.senderId ??
+				(message as any)?.OwnerId ??
+				(message as any)?.ownerId,
+			text: message.text,
+			created: message.created,
+			updated: message.updated || message.created,
+			messageType: message.messageType || 'Send',
+			attachments: message.attachments,
+			editing,
+			/** В E2E ответ сервера — ciphertext: оставляем оригинал, который видит пользователь. */
+			keepLocalText: looksEncrypted,
+		};
+	},
 	target: reconcileTempMessageWithServer,
 });
 

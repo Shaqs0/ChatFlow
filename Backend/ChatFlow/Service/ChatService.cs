@@ -84,19 +84,24 @@ public class ChatService: IChatService
         if (chatId is not null)
         {
             ChatDocument? chat = await _chatRepository.GetChat(chatId);
-            if (chat!.HiddenForUsers.Contains(dataToken.PersonId))
+            // Защита от рассинхронизации Redis-кеша PrivateChatPair и Mongo-документа:
+            // если чат уже фактически удалён, идём по ветке создания нового, не падая на null.
+            if (chat is not null)
             {
-                chat.HiddenForUsers.Remove(dataToken.PersonId);
-                await _chatRepository.UpdateChatDataAsync(chatId, chat);
+                if (chat.HiddenForUsers.Contains(dataToken.PersonId))
+                {
+                    chat.HiddenForUsers.Remove(dataToken.PersonId);
+                    await _chatRepository.UpdateChatDataAsync(chatId, chat);
+                }
+
+                return new BaseResponse<string, CreateChat>
+                {
+                    Message = "Личный чат", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
+                    Data = new CreateChat { ChatId = chatId }
+                };
             }
-            
-            return new BaseResponse<string, CreateChat>
-            {
-                Message = "Личный чат", Type = ResponseType.Ok, Successfully = true, Status = 200, Errors = null,
-                Data = new CreateChat { ChatId = chatId }
-            };
         }
-        
+
         ChatDocument chatData = await _chatRepository.CreatePrivateChatAsync(dataToken.PersonId, otherPersonId);
         _ = SendMessageToCreateChatAsync(chatData.Persons, chatData.ChatId);
         MetricsRegistry.ChatCreationCounter.WithLabels("private").Inc();
@@ -120,16 +125,24 @@ public class ChatService: IChatService
                 { Message = "Невозможно создать чат", Type = ResponseType.PersonNotFound, Successfully = false, Status = 404, Errors = "Not Found", Data = null };
 
         string? chatId = await _chatRepository.GetPrivateChatIdAsync(dataToken.PersonId, otherPersonId);
-        
+
         if (chatId is null)
             return new BaseResponse<string, CreateChat>
             {
                 Message = "Сначала нужно создать личный чат", Type = ResponseType.ChatNotFound, Successfully = true, Status = 403, Errors = "Forbidden",
                 Data = null
             };
-        
-        ChatDocument data = (await _chatRepository.GetChat(chatId))!;
-        
+
+        // Защита от рассинхронизации Redis-кеша и Mongo: если документ уже удалён,
+        // считаем что обычного чата нет — клиенту нужно сначала создать его заново.
+        ChatDocument? data = await _chatRepository.GetChat(chatId);
+        if (data is null)
+            return new BaseResponse<string, CreateChat>
+            {
+                Message = "Сначала нужно создать личный чат", Type = ResponseType.ChatNotFound, Successfully = true, Status = 403, Errors = "Forbidden",
+                Data = null
+            };
+
         if (data.HiddenForUsers.Contains(dataToken.PersonId))
             return new BaseResponse<string, CreateChat>
             {

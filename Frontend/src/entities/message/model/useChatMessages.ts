@@ -9,6 +9,9 @@ import {
 } from './store';
 import { fetchMessagesFx } from './fetchMessagesFx';
 import { normalizeMessage } from './normalizeMessage';
+import { decryptMessages } from '@/entities/crypto/decryptMessages';
+import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
+import { $auth } from '@/features/auth/model/auth';
 
 const LIMIT = 30;
 
@@ -24,12 +27,19 @@ interface UseChatMessagesReturn {
 }
 
 export function useChatMessages(chatId?: string): UseChatMessagesReturn {
-	const [messages, loading] = useUnit([$messages, $messagesLoading]);
+	const [messages, loading, privateKeyUnlocked, auth] = useUnit([
+		$messages,
+		$messagesLoading,
+		$privateKeyUnlocked,
+		$auth,
+	]);
 
 	const chatMessages = useMemo(
 		() => (chatId ? messages.filter((m) => m.chatId === chatId) : messages),
 		[messages, chatId],
 	);
+
+	const myDeviceId = auth?.deviceId ?? '';
 
 	const offsetRef = useRef(0);
 	const totalCountRef = useRef<number | null>(null);
@@ -54,35 +64,46 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		return `${chatMessages.length}:${m0.messageId}:${m0.updated ?? m0.created ?? ''}:${m0.pending ? 1 : 0}`;
 	}, [chatMessages]);
 
-	const loadMessages = useCallback(async (newOffset: number, replace = false) => {
-		if (!chatId || loading) return;
+	const loadMessages = useCallback(
+		async (newOffset: number, replace = false) => {
+			if (!chatId || loading) return;
 
-		setMessagesLoading(true);
-		try {
-			const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
+			setMessagesLoading(true);
+			try {
+				const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
 
-			const normalized = res.messages.map((msg) => ({
-				...normalizeMessage(msg),
-				pending: false,
-				error: false,
-			}));
+				const normalized = res.messages.map((msg) => ({
+					...normalizeMessage(msg),
+					pending: false,
+					error: false,
+				}));
 
-			totalCountRef.current = res.pagination.totalCount;
+				/**
+				 * Если приватный ключ разблокирован — пробуем расшифровать E2E-сообщения.
+				 * Иначе оставляем как есть; после ввода пароля сработает refetch ниже.
+				 */
+				const decrypted = privateKeyUnlocked && myDeviceId
+					? await decryptMessages(normalized, myDeviceId)
+					: normalized;
 
-			if (replace) {
-				const currentMessages = $messages.getState();
-				const tempMessages = currentMessages.filter(msg => msg.pending);
-				setMessages([...normalized, ...tempMessages]);
-				nearBottomRef.current = true;
-			} else {
-				prependMessages(normalized);
+				totalCountRef.current = res.pagination.totalCount;
+
+				if (replace) {
+					const currentMessages = $messages.getState();
+					const tempMessages = currentMessages.filter((msg) => msg.pending);
+					setMessages([...decrypted, ...tempMessages]);
+					nearBottomRef.current = true;
+				} else {
+					prependMessages(decrypted);
+				}
+
+				offsetRef.current = newOffset + decrypted.length;
+			} finally {
+				setMessagesLoading(false);
 			}
-
-			offsetRef.current = newOffset + normalized.length;
-		} finally {
-			setMessagesLoading(false);
-		}
-	}, [chatId, loading]);
+		},
+		[chatId, loading, privateKeyUnlocked, myDeviceId],
+	);
 
 	const handleScroll = useCallback(() => {
 		updateNearBottom();
@@ -119,6 +140,18 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		totalCountRef.current = null;
 		loadMessages(0, true);
 	}, [chatId]);
+
+	/**
+	 * После разблокировки приватного ключа подтягиваем сообщения снова,
+	 * чтобы заменить ciphertext/маркер на расшифрованный текст.
+	 */
+	useEffect(() => {
+		if (!chatId) return;
+		if (!privateKeyUnlocked) return;
+		offsetRef.current = 0;
+		totalCountRef.current = null;
+		loadMessages(0, true);
+	}, [privateKeyUnlocked, chatId]);
 
 	return {
 		messages: chatMessages,

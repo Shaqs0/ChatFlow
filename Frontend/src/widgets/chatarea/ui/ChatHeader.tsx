@@ -1,5 +1,6 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { toast } from 'react-toastify';
 import type { ChatInfo } from '@/features/chat/types/chat.types';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPresenceSubtitle, usePresenceQuery } from '@/entities/presence';
@@ -7,6 +8,8 @@ import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
 import { ChevronLeftIcon, MoreHorizontalIcon } from '@/shared/ui/icons/ActionIcons';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
+import { convertToSecretFx } from '@/features/chat/model/convertToSecretFx';
 
 interface ChatHeaderProps {
 	chatInfo: ChatInfo;
@@ -19,6 +22,25 @@ function getInitials(title: string): string {
 	if (parts.length === 0) return '?';
 	if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
 	return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
+}
+
+/** Иконка-замок для индикатора и пункта меню. Вне SVG-ассетов, чтобы не плодить файлы. */
+function LockIcon({ className }: { className?: string }) {
+	return (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={className}
+			aria-hidden
+		>
+			<rect x="4" y="11" width="16" height="9" rx="2" />
+			<path d="M8 11V8a4 4 0 0 1 8 0v3" />
+		</svg>
+	);
 }
 
 export const ChatHeader = memo<ChatHeaderProps>(
@@ -43,8 +65,62 @@ export const ChatHeader = memo<ChatHeaderProps>(
 			}
 		}, [chatInfo, onPersonClick]);
 
+		// --- Конверсия в секретный чат: меню + подтверждение ---------------
+		const [menuOpen, setMenuOpen] = useState(false);
+		const [confirmOpen, setConfirmOpen] = useState(false);
+		const [converting, setConverting] = useState(false);
+		const menuRef = useRef<HTMLDivElement | null>(null);
+
+		useEffect(() => {
+			if (!menuOpen) return;
+			const onDocClick = (e: MouseEvent) => {
+				if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+					setMenuOpen(false);
+				}
+			};
+			const onEsc = (e: KeyboardEvent) => {
+				if (e.key === 'Escape') setMenuOpen(false);
+			};
+			document.addEventListener('mousedown', onDocClick);
+			document.addEventListener('keydown', onEsc);
+			return () => {
+				document.removeEventListener('mousedown', onDocClick);
+				document.removeEventListener('keydown', onEsc);
+			};
+		}, [menuOpen]);
+
+		const handleConvertClick = useCallback(() => {
+			setMenuOpen(false);
+			setConfirmOpen(true);
+		}, []);
+
+		const handleConvertCancel = useCallback(() => {
+			if (converting) return;
+			setConfirmOpen(false);
+		}, [converting]);
+
+		const handleConvertConfirm = useCallback(async () => {
+			if (chatInfo.type !== 'private') return;
+			setConverting(true);
+			try {
+				await convertToSecretFx({
+					chatId: chatInfo.chatId,
+					participantId: chatInfo.personId,
+				});
+				toast.success(t('chat.secret.convertedToast'));
+				setConfirmOpen(false);
+			} catch {
+				toast.error(t('chat.secret.convertFailedToast'));
+			} finally {
+				setConverting(false);
+			}
+		}, [chatInfo, t]);
+
 		if (chatInfo.type === 'group') {
 			const displayTitle = chatInfo.title;
+			const groupSubtitle = chatInfo.secret
+				? t('chat.secret.groupSubtitle')
+				: t('groupChat.headerSubtitle');
 			return (
 				<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/90 p-2 pl-2 shadow-[inset_3px_0_0_0_#3390ec] backdrop-blur-md dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-3.5 sm:pl-3">
 					<div className="flex items-center justify-between gap-1 sm:gap-3">
@@ -69,10 +145,19 @@ export const ChatHeader = memo<ChatHeaderProps>(
 								</div>
 							)}
 							<div className="min-w-0">
-								<h2 className="truncate text-[17px] font-bold leading-tight tracking-tight text-slate-900 dark:text-slate-100">
-									{displayTitle}
+								<h2 className="flex items-center gap-1.5 truncate text-[17px] font-bold leading-tight tracking-tight text-slate-900 dark:text-slate-100">
+									{chatInfo.secret && <LockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+									<span className="truncate">{displayTitle}</span>
 								</h2>
-								<p className="truncate text-[13px] text-[#707579] dark:text-slate-400">{t('groupChat.headerSubtitle')}</p>
+								<p
+									className={`truncate text-[13px] ${
+										chatInfo.secret
+											? 'font-medium text-emerald-600 dark:text-emerald-400'
+											: 'text-[#707579] dark:text-slate-400'
+									}`}
+								>
+									{groupSubtitle}
+								</p>
 							</div>
 						</div>
 						{onOpenGroupSettings && (
@@ -92,44 +177,115 @@ export const ChatHeader = memo<ChatHeaderProps>(
 		}
 
 		const displayTitle = formatPersonName(person, chatInfo.title);
+		const showConvertOption = !chatInfo.secret;
+		const subtitleNode = chatInfo.secret ? (
+			<p className="truncate text-[13px] font-medium text-emerald-600 dark:text-emerald-400">
+				{t('chat.secret.privateSubtitle')}
+			</p>
+		) : presenceSubtitle ? (
+			<p
+				className={`truncate text-[13px] ${
+					presenceQuery.data?.isOnline
+						? 'font-medium text-emerald-600 dark:text-emerald-400'
+						: 'text-[#707579] dark:text-slate-400'
+				}`}
+			>
+				{presenceSubtitle}
+			</p>
+		) : null;
 
 		return (
-			<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-2 backdrop-blur-sm dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-4">
-				<div className="flex cursor-pointer items-center gap-1.5 sm:gap-2" onClick={handlePrivateHeaderClick}>
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							handleBackToList();
-						}}
-						className="shrink-0 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
-						aria-label={t('chat.backToList')}
-					>
-						<ChevronLeftIcon className="h-6 w-6" />
-					</button>
-					{chatInfo.imageUrl ? (
-						<img src={chatInfo.imageUrl} alt={displayTitle} className="h-10 w-10 rounded-full object-cover" />
-					) : (
-						<div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary/10 text-sm font-semibold text-brand-primary">
-							{getInitials(displayTitle)}
+			<>
+				<div className="flex-shrink-0 border-b border-slate-200/70 bg-white/85 p-2 backdrop-blur-sm dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-4">
+					<div className="flex items-center gap-1.5 sm:gap-2">
+						<button
+							type="button"
+							onClick={handleBackToList}
+							className="shrink-0 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
+							aria-label={t('chat.backToList')}
+						>
+							<ChevronLeftIcon className="h-6 w-6" />
+						</button>
+						<div
+							role="button"
+							tabIndex={0}
+							onClick={handlePrivateHeaderClick}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' || e.key === ' ') {
+									e.preventDefault();
+									handlePrivateHeaderClick();
+								}
+							}}
+							className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 sm:gap-2"
+						>
+							{chatInfo.imageUrl ? (
+								<img src={chatInfo.imageUrl} alt={displayTitle} className="h-10 w-10 rounded-full object-cover" />
+							) : (
+								<div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary/10 text-sm font-semibold text-brand-primary">
+									{getInitials(displayTitle)}
+								</div>
+							)}
+							<div className="min-w-0 flex-1">
+								<h2 className="flex items-center gap-1.5 truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
+									{chatInfo.secret && <LockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+									<span className="truncate">{displayTitle}</span>
+								</h2>
+								{subtitleNode}
+							</div>
 						</div>
-					)}
-					<div className="min-w-0 flex-1">
-						<h2 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">{displayTitle}</h2>
-						{presenceSubtitle ? (
-							<p
-								className={`truncate text-[13px] ${
-									presenceQuery.data?.isOnline
-										? 'font-medium text-emerald-600 dark:text-emerald-400'
-										: 'text-[#707579] dark:text-slate-400'
-								}`}
+						<div ref={menuRef} className="relative shrink-0">
+							<button
+								type="button"
+								onClick={(e) => {
+									e.stopPropagation();
+									setMenuOpen((v) => !v);
+								}}
+								className="rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-[0.97] dark:text-slate-300 dark:hover:bg-slate-800/90"
+								aria-label={t('chat.headerMenuLabel')}
+								aria-haspopup="menu"
+								aria-expanded={menuOpen}
+								title={t('chat.headerMenuLabel')}
 							>
-								{presenceSubtitle}
-							</p>
-						) : null}
+								<MoreHorizontalIcon className="h-6 w-6" aria-hidden />
+							</button>
+							{menuOpen && (
+								<div
+									role="menu"
+									className="absolute right-0 top-[calc(100%+4px)] z-30 min-w-[14rem] overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg dark:border-slate-700/60 dark:bg-slate-900"
+								>
+									{showConvertOption ? (
+										<button
+											type="button"
+											role="menuitem"
+											onClick={handleConvertClick}
+											className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-slate-800 transition hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+										>
+											<LockIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+											<span>{t('chat.secret.convertMenuItem')}</span>
+										</button>
+									) : (
+										<div className="px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400">
+											{t('chat.secret.alreadySecretMenuHint')}
+										</div>
+									)}
+								</div>
+							)}
+						</div>
 					</div>
 				</div>
-			</div>
+				<ConfirmDialog
+					isOpen={confirmOpen}
+					title={t('chat.secret.confirmTitle')}
+					description={t('chat.secret.confirmDescription')}
+					confirmLabel={t('chat.secret.confirmAction')}
+					cancelLabel={t('common.cancel')}
+					isLoading={converting}
+					onConfirm={() => {
+						void handleConvertConfirm();
+					}}
+					onCancel={handleConvertCancel}
+				/>
+			</>
 		);
-	}
+	},
 );

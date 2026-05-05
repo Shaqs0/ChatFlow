@@ -2,14 +2,49 @@ import { createEffect, createEvent, sample } from 'effector';
 import { editMessageApi } from '../api/editMessageApi';
 import { updateMessage } from '../../../entities/message/model/store';
 import type { Message } from '../../../entities/message/types/message.types';
+import { encryptForChat } from '@/entities/crypto/encryptForChat';
+import { $auth } from '@/features/auth/model/auth';
 
-export const editMessage = createEvent<{ chatId: string; messageId: string; text: string }>();
+export type EditMessageInput =
+	| { kind: 'plain'; chatId: string; messageId: string; text: string }
+	| {
+		kind: 'secret-private';
+		chatId: string;
+		messageId: string;
+		text: string;
+		peerPersonId: string;
+	}
+	| { kind: 'secret-group'; chatId: string; messageId: string; text: string };
 
-export const editMessageFx = createEffect<
-	{ chatId: string; messageId: string; text: string },
-	Message
->(async (params) => {
-	return await editMessageApi(params);
+export const editMessage = createEvent<EditMessageInput>();
+
+type EditMessageFxParams = EditMessageInput & { myPersonId: string };
+
+export const editMessageFx = createEffect<EditMessageFxParams, Message>(async (params) => {
+	if (params.kind === 'plain') {
+		return await editMessageApi({
+			chatId: params.chatId,
+			messageId: params.messageId,
+			text: params.text,
+		});
+	}
+	const enc =
+		params.kind === 'secret-private'
+			? await encryptForChat({
+				kind: 'private',
+				peerPersonId: params.peerPersonId,
+				myPersonId: params.myPersonId,
+				plaintext: params.text,
+			})
+			: await encryptForChat({ kind: 'group', chatId: params.chatId, plaintext: params.text });
+
+	return await editMessageApi({
+		chatId: params.chatId,
+		messageId: params.messageId,
+		text: enc.text,
+		signature: enc.signature,
+		keys: enc.keys,
+	});
 });
 
 sample({
@@ -27,15 +62,21 @@ sample({
 
 sample({
 	clock: editMessageFx.doneData,
-	fn: (message) => ({
-		messageId: message.messageId,
-		text: message.text,
-		pending: false,
-		error: false,
-		messageType: 'Updated' as const,
-		updated: message.updated,
-		...(message.attachments !== undefined ? { attachments: message.attachments } : {}),
-	}),
+	source: editMessage,
+	fn: (input, message) => {
+		const looksEncrypted =
+			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
+		return {
+			messageId: message.messageId,
+			/** В E2E ответ сервера — ciphertext, в стор кладём оригинал, введённый пользователем. */
+			text: looksEncrypted ? input.text : message.text,
+			pending: false,
+			error: false,
+			messageType: 'Updated' as const,
+			updated: message.updated,
+			...(message.attachments !== undefined ? { attachments: message.attachments } : {}),
+		};
+	},
 	target: updateMessage,
 });
 
@@ -51,5 +92,8 @@ sample({
 
 sample({
 	clock: editMessage,
+	source: $auth,
+	filter: (auth) => !!auth?.personId,
+	fn: (auth, input) => ({ ...input, myPersonId: auth!.personId }) satisfies EditMessageFxParams,
 	target: editMessageFx,
 });

@@ -1,17 +1,28 @@
 import { api } from '@/shared/api/baseQuery';
-import type { ChatListItem } from '../model/chatList.types';
+import type { ChatListItem, PrivateChatListItem } from '../model/chatList.types';
+
+type RawPrivate = { chatId: string; targetPersonId: string };
+type RawGroup = { chatId: string; title?: string; imageUrl?: string };
 
 export async function fetchChatsList(): Promise<ChatListItem[]> {
 	const res = await api.get('/chats');
-	const data = res.data.data as
-		| {
-				privateChats?: ChatListItem[];
-				groupChats?: Array<{ chatId: string; title?: string; imageUrl?: string }>;
-				chats?: ChatListItem[];
-		  }
-		| undefined;
+	type ChatsPayload = {
+		privateChats?: RawPrivate[];
+		secretChats?: RawPrivate[];
+		groupChats?: RawGroup[];
+		chats?: ChatListItem[];
+	};
+	const data = res.data.data as ChatsPayload | undefined;
 
-	const privateChats: ChatListItem[] = data?.privateChats ?? [];
+	const privateChats: PrivateChatListItem[] = (data?.privateChats ?? []).map((c) => ({
+		chatId: c.chatId,
+		targetPersonId: c.targetPersonId,
+	}));
+	const secretChats: PrivateChatListItem[] = (data?.secretChats ?? []).map((c) => ({
+		chatId: c.chatId,
+		targetPersonId: c.targetPersonId,
+		secret: true,
+	}));
 	const rawGroups = data?.groupChats ?? [];
 	const groupChats: ChatListItem[] = rawGroups.map((g) => ({
 		chatId: g.chatId,
@@ -20,9 +31,9 @@ export async function fetchChatsList(): Promise<ChatListItem[]> {
 	}));
 
 	const fallback = data?.chats ?? [];
-	if (fallback.length && !privateChats.length && !groupChats.length) {
+	if (fallback.length && !privateChats.length && !groupChats.length && !secretChats.length) {
 		return Array.isArray(fallback) ? fallback : [];
 	}
 
-	return [...privateChats, ...groupChats];
+	return [...privateChats, ...secretChats, ...groupChats];
 }

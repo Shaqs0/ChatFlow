@@ -75,4 +75,8 @@ export interface FetchMessagesResponse {
 
 export interface SendMessageRequest {
 	text: string;
+	/** Подпись для секретных чатов (E2E). Бэк требует её для SecretPrivate / SecretGroup. */
+	signature?: string;
+	/** Map deviceId → base64(RSA-OAEP-wrap(rawAesKey)). */
+	keys?: Record<string, string>;
 }

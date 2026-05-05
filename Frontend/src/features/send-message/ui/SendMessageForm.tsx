@@ -20,6 +20,8 @@ type Props = {
 	onUserInteraction?: () => void;
 	isPrivateChat?: boolean;
 	peerPersonId?: string | null;
+	/** Секретный E2E-чат — текст шифруется перед отправкой/редактированием. */
+	isSecret?: boolean;
 };
 
 function dmBlockedMessage(status: DirectMessageStatus, t: (k: string) => string): string {
@@ -41,6 +43,7 @@ export function SendMessageForm({
 	onUserInteraction,
 	isPrivateChat = false,
 	peerPersonId = null,
+	isSecret = false,
 }: Props) {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
@@ -84,11 +87,34 @@ export function SendMessageForm({
 		if (editing) {
 			if (!text.trim()) return;
 			onUserInteraction?.();
-			edit({
-				chatId: editing.chatId,
-				messageId: editing.messageId,
-				text,
-			});
+			if (isSecret) {
+				if (isPrivateChat && peerPersonId) {
+					edit({
+						kind: 'secret-private',
+						chatId: editing.chatId,
+						messageId: editing.messageId,
+						text,
+						peerPersonId,
+					});
+				} else if (!isPrivateChat) {
+					edit({
+						kind: 'secret-group',
+						chatId: editing.chatId,
+						messageId: editing.messageId,
+						text,
+					});
+				} else {
+					toast.error(t('chat.secret.sendFailedToast'));
+					return;
+				}
+			} else {
+				edit({
+					kind: 'plain',
+					chatId: editing.chatId,
+					messageId: editing.messageId,
+					text,
+				});
+			}
 			cancel();
 			setText('');
 			return;
@@ -102,6 +128,11 @@ export function SendMessageForm({
 		onUserInteraction?.();
 
 		if (hasFiles) {
+			if (isSecret) {
+				/** Слой 4 закроет шифрование медиа. Пока — блокируем отправку файлов в секрет. */
+				toast.error(t('chat.secret.mediaNotSupportedToast'));
+				return;
+			}
 			const err = validateMediaFiles(attachedFiles);
 			if (err) {
 				toast.error(t(`chat.mediaError.${err}`));
@@ -113,7 +144,18 @@ export function SendMessageForm({
 			return;
 		}
 
-		send({ text, chatId });
+		if (isSecret) {
+			if (isPrivateChat && peerPersonId) {
+				send({ kind: 'secret-private', chatId, text, peerPersonId });
+			} else if (!isPrivateChat) {
+				send({ kind: 'secret-group', chatId, text });
+			} else {
+				toast.error(t('chat.secret.sendFailedToast'));
+				return;
+			}
+		} else {
+			send({ kind: 'plain', chatId, text });
+		}
 		setText('');
 	};
 
@@ -209,7 +251,7 @@ export function SendMessageForm({
 			<form
 				onSubmit={handleSubmit}
 				className={`flex items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
-					}`}
+				}`}
 			>
 				{!editing && (
 					<button
@@ -230,7 +272,7 @@ export function SendMessageForm({
 						className={`w-full rounded-2xl border px-4 py-2.5 text-sm text-slate-900 transition-all focus:ring-2 focus:outline-none dark:text-slate-100 ${editing
 							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50 dark:border-blue-500/40 dark:bg-slate-800/80 dark:focus:border-blue-400'
 							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400 dark:border-slate-600 dark:bg-slate-800/60 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30'
-							}`}
+						}`}
 					/>
 				</div>
 				{editing ? (

@@ -24,7 +24,7 @@ export function EditMessageForm({
 		e.preventDefault();
 		if (!text.trim() || text === initialText) return;
 
-		edit({ chatId, messageId, text });
+		edit({ kind: 'plain', chatId, messageId, text });
 		onCancel();
 	};
 

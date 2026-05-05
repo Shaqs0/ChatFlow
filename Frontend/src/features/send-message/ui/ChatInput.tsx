@@ -30,10 +30,10 @@ export function ChatInput() {
 		if (!text.trim()) return;
 
 		if (editing && chatId) {
-			edit({ chatId, messageId: editing.messageId, text });
+			edit({ kind: 'plain', chatId, messageId: editing.messageId, text });
 			finish();
 		} else if (chatId) {
-			send({ text, chatId });
+			send({ kind: 'plain', text, chatId });
 		}
 		setText('');
 	};

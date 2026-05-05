@@ -44,13 +44,28 @@ export async function createChat(payload: { participantId: string }) {
 	return res.data;
 }
 
+/**
+ * Конвертирует существующий личный чат с participantId в секретный (E2E).
+ * Возвращает новый chatId — бэкенд создаёт новый id, прежнюю историю удаляет.
+ */
+export async function createSecretPrivateChat(payload: { participantId: string }): Promise<{
+	chatId: string;
+}> {
+	const res = await api.post('/chats/secret', payload);
+	const chatId = res?.data?.data?.chatId as string | undefined;
+	if (!chatId) {
+		throw new Error('createSecretPrivateChat: missing chatId in response');
+	}
+	return { chatId };
+}
+
 
 export async function sendChatMessage(chatId: string, body: SendMessageRequest) {
-	const res = await api.post(
-		`/chats/${chatId}/messages`,
-		body,
+	/** Бэк требует strict-shape: text всегда, signature/keys — только в секретных чатах. */
+	const payload: SendMessageRequest = { text: body.text };
+	if (body.signature) payload.signature = body.signature;
+	if (body.keys && Object.keys(body.keys).length > 0) payload.keys = body.keys;
 
-
-	);
+	const res = await api.post(`/chats/${chatId}/messages`, payload);
 	return res.data.data.message;
 }

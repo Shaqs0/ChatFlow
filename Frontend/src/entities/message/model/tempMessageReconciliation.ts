@@ -38,6 +38,11 @@ type ReconcileTempMessageParams = {
 	messageType?: Message['messageType'];
 	attachments?: Message['attachments'];
 	editing: EditingState;
+	/**
+	 * Если true, поле `text` от сервера НЕ записываем в стор:
+	 * для E2E-чатов сервер возвращает ciphertext, а пользователю нужен оригинал.
+	 */
+	keepLocalText?: boolean;
 };
 
 /**
@@ -57,10 +62,10 @@ reconcileTempMessageWithServer.watch(
 		messageType,
 		attachments,
 		editing,
+		keepLocalText,
 	}) => {
 		const patch: Partial<Message> & { messageId: string } = {
 			messageId: tempMessageId,
-			text,
 			created,
 			updated: updated ?? created,
 			messageType: messageType ?? 'Send',
@@ -68,6 +73,9 @@ reconcileTempMessageWithServer.watch(
 			error: false,
 			serverId: serverMessageId,
 		};
+		if (!keepLocalText) {
+			patch.text = text;
+		}
 
 		if (senderId) patch.senderId = senderId;
 		if (attachments !== undefined) patch.attachments = attachments;

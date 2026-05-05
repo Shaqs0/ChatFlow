@@ -17,6 +17,9 @@ import type { ServiceMessagePayload } from '@/entities/message/types/message.typ
 import { queryClient } from '@/app/providers/QueryClient';
 import { $auth } from '@/features/auth/model/auth';
 import { presenceQueryKeys } from '@/entities/presence';
+import { decryptIncomingMessage, looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
+import { getCachedPrivateKey } from '@/entities/crypto/keyVault';
+import i18n from 'i18next';
 
 export const connectWs = createEvent();
 export const disconnectWs = createEvent();
@@ -62,6 +65,56 @@ function pickStr(obj: Record<string, unknown>, keys: string[]): string | undefin
 	return undefined;
 }
 
+function pickStringMap(
+	obj: Record<string, unknown>,
+	keys: string[],
+): Record<string, string> | undefined {
+	for (const k of keys) {
+		const v = obj[k];
+		if (v && typeof v === 'object' && !Array.isArray(v)) {
+			const out: Record<string, string> = {};
+			let hasAny = false;
+			for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) {
+				if (typeof vv === 'string') {
+					out[kk] = vv;
+					hasAny = true;
+				}
+			}
+			if (hasAny) return out;
+		}
+	}
+	return undefined;
+}
+
+/**
+ * Если payload похож на E2E (есть keys и signature) и в keyVault лежит
+ * расшифрованный приватный ключ — расшифровываем `text`.
+ * Иначе возвращаем исходный текст.
+ */
+async function maybeDecryptText(
+	cipherText: string,
+	keys: Record<string, string> | undefined,
+	signature: string | undefined,
+): Promise<{ text: string; encrypted: boolean; failed: boolean }> {
+	if (!looksLikeEncryptedPayload({ text: cipherText, keys, signature })) {
+		return { text: cipherText, encrypted: false, failed: false };
+	}
+	const myDeviceId = $auth.getState()?.deviceId ?? '';
+	const myPrivateKey = getCachedPrivateKey();
+	if (!myDeviceId || !myPrivateKey) {
+		return { text: cipherText, encrypted: true, failed: true };
+	}
+	const plain = await decryptIncomingMessage(
+		{ text: cipherText, keys, signature },
+		myDeviceId,
+		myPrivateKey,
+	);
+	if (plain === null) {
+		return { text: cipherText, encrypted: true, failed: true };
+	}
+	return { text: plain, encrypted: true, failed: false };
+}
+
 function pickCreatedUpdated(payload: Record<string, unknown>): { created: string; updated: string } {
 	const c = payload.created ?? payload.Created;
 	const u = payload.updated ?? payload.Updated ?? c;
@@ -89,20 +142,40 @@ export const connectWsFx = createEffect(() =>
 				const msgType = wsMessageType(raw);
 
 				switch (msgType) {
-					case 'message': {
-						const payload = wsPayloadObject(raw);
-						const text = pickStr(payload, ['text', 'Text']) ?? '';
-						const senderId =
+				case 'message': {
+					const payload = wsPayloadObject(raw);
+					const rawText = pickStr(payload, ['text', 'Text']) ?? '';
+					const wsKeys = pickStringMap(payload, ['keys', 'Keys']);
+					const wsSignature = pickStr(payload, ['signature', 'Signature']);
+					const senderId =
 							pickStr(payload, ['senderId', 'SenderId', 'ownerId', 'OwnerId']) ?? '';
-						const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
-						if (!serverMessageId) break;
+					const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
+					if (!serverMessageId) break;
 
-						const messageTypeRaw =
+					const messageTypeRaw =
 							(pickStr(payload, ['messageType', 'MessageType']) ?? '').toLowerCase();
 
-						const { created, updated } = pickCreatedUpdated(payload);
-						const chatId = pickStr(payload, ['chatId', 'ChatId']);
-						if (!chatId) break;
+					const { created, updated } = pickCreatedUpdated(payload);
+					const chatId = pickStr(payload, ['chatId', 'ChatId']);
+					if (!chatId) break;
+
+					/**
+						 * Расшифровка делается асинхронно — поэтому всю обработку события заворачиваем
+						 * в IIFE. Ошибки логируем, но WS-обработчик не валим.
+						 */
+					(async () => {
+						const dec = await maybeDecryptText(rawText, wsKeys, wsSignature);
+						/**
+							 * Если расшифровка упала — для входящих чужих сообщений показываем
+							 * локализованный маркер; для своих temp-сообщений сработает
+							 * keepLocalText в reconcile (см. ниже), и пользователь видит свой plaintext.
+							 */
+						const me = $auth.getState()?.personId ?? '';
+						const isMine = senderId === me;
+						const text =
+								dec.encrypted && dec.failed && !isMine
+									? i18n.t('chat.secret.cannotDecrypt')
+									: dec.text;
 
 						if (messageTypeRaw === 'updated') {
 							updateMessage({
@@ -113,14 +186,16 @@ export const connectWsFx = createEffect(() =>
 								created,
 								updated,
 								messageType: 'Updated',
+								...(wsKeys ? { keys: wsKeys } : {}),
+								...(wsSignature ? { signature: wsSignature } : {}),
 							});
 							chatsRefreshed();
-							break;
+							return;
 						}
 
 						const tempMessageId =
-							pickStr(payload, ['tempId', 'TempId']) ||
-							findTempMessageByContent($messages.getState(), text, senderId);
+								pickStr(payload, ['tempId', 'TempId']) ||
+								findTempMessageByContent($messages.getState(), text, senderId);
 
 						if (tempMessageId && tempMessageId !== serverMessageId) {
 							reconcileTempMessageWithServer({
@@ -132,11 +207,12 @@ export const connectWsFx = createEffect(() =>
 								updated,
 								messageType: 'Send',
 								editing: $editingMessage.getState(),
+								keepLocalText: dec.encrypted && dec.failed,
 							});
 						} else if (!tempMessageId) {
 							const svc =
-								(payload.serviceMessage as ServiceMessagePayload | undefined) ??
-								(payload.ServiceMessage as ServiceMessagePayload | undefined);
+									(payload.serviceMessage as ServiceMessagePayload | undefined) ??
+									(payload.ServiceMessage as ServiceMessagePayload | undefined);
 							addMessage({
 								messageId: serverMessageId,
 								chatId,
@@ -147,88 +223,91 @@ export const connectWsFx = createEffect(() =>
 								messageType: 'Receive',
 								pending: false,
 								error: false,
+								...(wsKeys ? { keys: wsKeys } : {}),
+								...(wsSignature ? { signature: wsSignature } : {}),
 								...(svc ? { serviceMessage: svc } : {}),
 							});
 							chatsRefreshed();
 						}
-						break;
+					})().catch((err) => console.error('[WS] message decrypt error', err));
+					break;
+				}
+				case 'message-delete': {
+					const d = wsPayloadObject(raw);
+					const chatId = pickStr(d, ['chatId', 'ChatId']);
+					const messageId = pickStr(d, ['messageId', 'MessageId']);
+					if (chatId && messageId) {
+						dropMessage({ chatId, messageId });
 					}
-					case 'message-delete': {
-						const d = wsPayloadObject(raw);
-						const chatId = pickStr(d, ['chatId', 'ChatId']);
-						const messageId = pickStr(d, ['messageId', 'MessageId']);
-						if (chatId && messageId) {
-							dropMessage({ chatId, messageId });
-						}
-						chatsRefreshed();
-						break;
+					chatsRefreshed();
+					break;
+				}
+				case 'new-chat':
+				case 'new-group-chat':
+				case 'new-person-in-group':
+				case 'remove-person-in-group':
+				case 'delete-group':
+				case 'update-group':
+					chatsRefreshed();
+					break;
+				case 'delete-chat': {
+					const deletedId = wsPayloadString(raw);
+					if (deletedId) {
+						clearChatMessages({ chatId: deletedId });
 					}
-					case 'new-chat':
-					case 'new-group-chat':
-					case 'new-person-in-group':
-					case 'remove-person-in-group':
-					case 'delete-group':
-					case 'update-group':
-						chatsRefreshed();
-						break;
-					case 'delete-chat': {
-						const deletedId = wsPayloadString(raw);
-						if (deletedId) {
-							clearChatMessages({ chatId: deletedId });
-						}
-						chatsRefreshed();
-						break;
-					}
-					case 'delete-history-chat': {
-						const chatIdOnly =
+					chatsRefreshed();
+					break;
+				}
+				case 'delete-history-chat': {
+					const chatIdOnly =
 							wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
-						if (chatIdOnly) {
-							clearChatMessages({ chatId: chatIdOnly });
-						}
-						chatsRefreshed();
-						break;
+					if (chatIdOnly) {
+						clearChatMessages({ chatId: chatIdOnly });
 					}
-					case 'add-photo-chat':
-					case 'set-main-photo-chat':
-					case 'delete-photo-chat':
-					case 'change-role-chat':
-					case 'transfer-role-chat':
-						chatsRefreshed();
-						break;
-					case 'migration-chat': {
-						const d = wsPayloadObject(raw);
-						const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
-						const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
-						if (oldChatId && newChatId) {
-							rewriteChatId({ oldChatId, newChatId });
-							const currentChatId = getChatIdFromSearch(router.state.location.search);
-							if (currentChatId === oldChatId) {
-								router.navigate({ to: '/', search: { chatId: newChatId } });
-							}
+					chatsRefreshed();
+					break;
+				}
+				case 'add-photo-chat':
+				case 'set-main-photo-chat':
+				case 'delete-photo-chat':
+				case 'change-role-chat':
+				case 'transfer-role-chat':
+					chatsRefreshed();
+					break;
+				case 'migration-chat': {
+					const d = wsPayloadObject(raw);
+					const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
+					const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
+					if (oldChatId && newChatId) {
+						rewriteChatId({ oldChatId, newChatId });
+						const currentChatId = getChatIdFromSearch(router.state.location.search);
+						if (currentChatId === oldChatId) {
+							router.navigate({ to: '/', search: { chatId: newChatId } });
 						}
-						chatsRefreshed();
-						break;
 					}
-					case 'view-message':
-					case 'user-typing':
-						break;
-					case 'user-status-updated': {
-						const d = wsPayloadObject(raw);
-						const pid = pickStr(d, ['personId', 'PersonId']);
-						if (pid) {
-							void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.byPerson(pid) });
-							const me = $auth.getState()?.personId;
-							if (me && me === pid) {
-								void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.me() });
-							}
+					chatsRefreshed();
+					break;
+				}
+				case 'view-message':
+				case 'user-typing':
+					break;
+				case 'user-status-updated': {
+					const d = wsPayloadObject(raw);
+					const pid = pickStr(d, ['personId', 'PersonId']);
+					if (pid) {
+						void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.byPerson(pid) });
+						const me = $auth.getState()?.personId;
+						if (me && me === pid) {
+							void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.me() });
 						}
-						break;
 					}
-					default:
-						if (msgType) {
-							console.warn('[WS] unknown event type (ignored):', msgType);
-						}
-						break;
+					break;
+				}
+				default:
+					if (msgType) {
+						console.warn('[WS] unknown event type (ignored):', msgType);
+					}
+					break;
 				}
 			} catch (e) {
 				console.error('[WS] parse error', e);

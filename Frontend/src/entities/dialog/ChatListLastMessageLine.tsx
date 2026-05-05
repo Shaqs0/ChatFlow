@@ -7,6 +7,7 @@ import { fetchChatLastMessage } from '@/entities/chat/api/fetchChatLastMessage';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import type { Message } from '@/entities/message/types/message.types';
+import { looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
 
 type ServicePayload = Message & {
 	serviceMessage?: { kind?: string };
@@ -16,6 +17,14 @@ function previewText(msg: Message, t: (key: string, opts?: { defaultValue?: stri
 	const m = msg as ServicePayload;
 	if (m.serviceMessage?.kind) {
 		return t('chat.serviceMessagePreview', { defaultValue: m.serviceMessage.kind });
+	}
+	/**
+	 * В секретных чатах последнее сообщение приходит ciphertext'ом — показывать
+	 * сырое base64 в сайдбаре нельзя. Маркер «🔒 Зашифрованное сообщение» —
+	 * как в Telegram.
+	 */
+	if (looksLikeEncryptedPayload({ text: msg.text ?? '', keys: msg.keys, signature: msg.signature })) {
+		return t('chat.secret.lastMessagePreview');
 	}
 	const raw = (msg.text ?? '').replace(/\s+/g, ' ').trim();
 	if (!raw) return t('chat.emptyMessagePreview');
