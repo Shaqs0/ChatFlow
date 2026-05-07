@@ -4,6 +4,9 @@ networks:
   net:
     external: true
     name: shared-net
+  elastic:
+    external: true
+    name: elastic
     
 volumes:
   nginx_log_volume:
@@ -54,6 +57,7 @@ services:
     restart: always
     networks:
       - net
+      - elastic
         
   frontend:
     build:
