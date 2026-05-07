@@ -333,6 +333,8 @@ public class MessageRepository : IMessageRepository
 
         var filter = Builders<MessageData>.Filter.And(
             Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+            // Никогда не считаем собственные исходящие как "непрочитанные".
+            Builders<MessageData>.Filter.Ne(m => m.SenderId, personId),
             Builders<MessageData>.Filter.Not(
                 Builders<MessageData>.Filter.ElemMatch(
                     m => m.Views,

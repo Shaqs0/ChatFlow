@@ -14,6 +14,8 @@ public class ApplicationContext: DbContext
     public DbSet<Images> Images { get; set; }
     public DbSet<Invite> Invites { get; set; }
     public DbSet<UserPresence> UserPresences { get; set; }
+    public DbSet<AdminUser> AdminUsers { get; set; }
+    public DbSet<AdminAuditLog> AdminAuditLogs { get; set; }
     
     public ApplicationContext(DbContextOptions<ApplicationContext> options) : base(options) { }
 
@@ -57,6 +59,26 @@ public class ApplicationContext: DbContext
         modelBuilder.Entity<Persons>()
             .HasIndex(p => p.PersonId)
             .IsUnique();
+
+        modelBuilder.Entity<AdminUser>()
+            .HasKey(a => a.Id);
+
+        modelBuilder.Entity<AdminUser>()
+            .HasIndex(a => a.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<AdminAuditLog>()
+            .HasKey(a => a.Id);
+
+        modelBuilder.Entity<AdminAuditLog>()
+            .Property(a => a.Id)
+            .ValueGeneratedOnAdd();
+
+        modelBuilder.Entity<AdminAuditLog>()
+            .HasOne(a => a.AdminUser)
+            .WithMany()
+            .HasForeignKey(a => a.AdminUserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

@@ -1,4 +1,5 @@
-﻿using ChatFlow.Models.DB;
+using ChatFlow.Enums;
+using ChatFlow.Models.DB;
 using ChatFlow.Repository.Interfaces;
 using ChatFlow.Scripts;
 using ChatFlow.Service.Interfaces;
@@ -248,6 +249,28 @@ public class AuthRepository : IAuthRepository
             .ExecuteUpdateAsync(s => s
                 .SetProperty(p => p.PasswordHash, newPasswordHash)
                 .SetProperty(p => p.PasswordVersion, p => p.PasswordVersion + 1));
+
+        if (affected == 0)
+            return false;
+
+        var keysToInvalidate = new List<string> { CacheKeys.UserById(personId) };
+        if (current is not null)
+            keysToInvalidate.Add(CacheKeys.UserByPhone(current.NumberPhone));
+
+        await _cache.RemoveAsync(keysToInvalidate);
+        return true;
+    }
+
+    public async Task<bool> SetAccountStateAsync(string personId, AccountState state)
+    {
+        var current = await _cache.GetAsync<Persons>(CacheKeys.UserById(personId))
+                      ?? await _context.Persons
+                          .AsNoTracking()
+                          .FirstOrDefaultAsync(p => p.PersonId == personId);
+
+        int affected = await _context.Persons
+            .Where(p => p.PersonId == personId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.AccountState, state));
 
         if (affected == 0)
             return false;

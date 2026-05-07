@@ -1,4 +1,5 @@
-﻿using ChatFlow.Models.DB;
+﻿using ChatFlow.Enums;
+using ChatFlow.Models.DB;
 using ChatFlow.Models.Other;
 
 namespace ChatFlow.Repository.Interfaces;
@@ -150,6 +151,11 @@ public interface IAuthRepository
     /// <param name="newPasswordHash">Новый хеш пароля</param>
     /// <returns>true — запись была обновлена</returns>
     public Task<bool> UpdatePasswordAsync(string personId, string newPasswordHash);
+
+    /// <summary>
+    /// Устанавливает состояние аккаунта и инвалидирует кеш пользователя.
+    /// </summary>
+    public Task<bool> SetAccountStateAsync(string personId, AccountState state);
 
     /// <summary>
     /// Возвращает первые take записей пользователей (для прогрева кеша на старте).

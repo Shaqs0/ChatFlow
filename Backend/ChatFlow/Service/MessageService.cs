@@ -798,6 +798,14 @@ public class MessageService: IMessageService
             Signature = message.Signature,
             Keys = message.Keys
         };
+
+        // Автор всегда "прочитал" своё исходящее сообщение.
+        // Это важно для unread-счётчиков, иначе пользователь будет видеть собственные сообщения как непрочитанные.
+        messageData.Views.Add(new ReadMessage
+        {
+            PersonId = ownerPersonId,
+            TimeStamp = messageData.Created
+        });
         
         return messageData;
     }

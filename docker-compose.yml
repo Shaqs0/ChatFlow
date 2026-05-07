@@ -2,6 +2,8 @@ version: '3.8'
 
 networks:
   net:
+    external: true
+    name: shared-net
     
 volumes:
   nginx_log_volume:
@@ -52,6 +54,7 @@ services:
     restart: always
     networks:
       - net
+      - elastic
         
   frontend:
     build:

@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatFlow", "ChatFlow\ChatFl
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ChatFlow.Tests", "ChatFlow.Tests\ChatFlow.Tests.csproj", "{1764A38A-4BB3-4695-B746-385F341BB8BB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Admin", "Admin\Admin.csproj", "{DF8E5130-801C-4487-9E7C-73A2CA1792B7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{1764A38A-4BB3-4695-B746-385F341BB8BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{1764A38A-4BB3-4695-B746-385F341BB8BB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{1764A38A-4BB3-4695-B746-385F341BB8BB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DF8E5130-801C-4487-9E7C-73A2CA1792B7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DF8E5130-801C-4487-9E7C-73A2CA1792B7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DF8E5130-801C-4487-9E7C-73A2CA1792B7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DF8E5130-801C-4487-9E7C-73A2CA1792B7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
