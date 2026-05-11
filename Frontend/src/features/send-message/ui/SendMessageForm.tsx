@@ -250,7 +250,7 @@ export function SendMessageForm({
 
 			<form
 				onSubmit={handleSubmit}
-				className={`flex items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
+				className={`flex touch-manipulation items-end gap-2 transition-all ${editing ? 'pt-2 pb-2' : 'py-2 pb-2'
 				}`}
 			>
 				{!editing && (
@@ -269,7 +269,11 @@ export function SendMessageForm({
 						value={text}
 						onChange={(e) => setText(e.target.value)}
 						placeholder={editing ? t('chat.editingMessagePlaceholder') : t('chat.writeMessage')}
-						className={`w-full rounded-2xl border px-4 py-2.5 text-sm text-slate-900 transition-all focus:ring-2 focus:outline-none dark:text-slate-100 ${editing
+						autoComplete="off"
+						autoCorrect="off"
+						spellCheck={false}
+						enterKeyHint="send"
+						className={`w-full rounded-2xl border px-4 py-2.5 text-base leading-snug text-slate-900 transition-all focus:ring-2 focus:outline-none dark:text-slate-100 ${editing
 							? 'border-blue-300 bg-blue-50/50 focus:border-blue-400 focus:ring-blue-300/50 dark:border-blue-500/40 dark:bg-slate-800/80 dark:focus:border-blue-400'
 							: 'border-gray-300 bg-gray-50 focus:border-blue-400 focus:ring-blue-400 dark:border-slate-600 dark:bg-slate-800/60 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30'
 						}`}

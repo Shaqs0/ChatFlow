@@ -1,9 +1,10 @@
-import { useRef, useEffect, type RefObject } from 'react';
+import { useRef, useEffect, type MouseEvent, type RefObject } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/Button/Button';
 import { EditIcon, PinIcon, TrashIcon, UnpinIcon } from '@/shared/ui/icons/ActionIcons';
 import { PinSubmenu } from '@/features/pin-message/ui/PinSubmenu';
+import { useMediaQuery } from '@/shared/lib/useMediaQuery';
 import { useMenuPosition } from '../model/useMenuPosition';
 import { useSubmenu } from '../model/useSubmenu';
 
@@ -34,20 +35,24 @@ export function MessageContextMenu({
 	const menuRef = useRef<HTMLDivElement>(null);
 	const menuPosition = useMenuPosition(anchorPosition, isOpen, menuRef);
 	const { submenu, openSubmenu, scheduleClose, cancelClose, reset } = useSubmenu();
+	const prefersHover = useMediaQuery('(hover: hover)');
+	const hoverHandlers = prefersHover
+		? { onMouseEnter: cancelClose, onMouseLeave: scheduleClose }
+		: {};
 
 	useEffect(() => {
 		if (isOpen) reset();
 	}, [isOpen]);
 
 	useEffect(() => {
-		const handleOutside = (e: MouseEvent) => {
+		const handleOutside = (e: PointerEvent) => {
 			const target = e.target as Node;
 			const isInsideMenu = Boolean(menuRef.current?.contains(target));
 			const isInsideContainer = Boolean(containerRef?.current?.contains(target));
 			if (!isInsideMenu && !isInsideContainer) onClose();
 		};
-		document.addEventListener('mousedown', handleOutside);
-		return () => document.removeEventListener('mousedown', handleOutside);
+		document.addEventListener('pointerdown', handleOutside, true);
+		return () => document.removeEventListener('pointerdown', handleOutside, true);
 	}, [onClose, containerRef]);
 
 	const handleEdit = () => { onEdit(); onClose(); };
@@ -62,22 +67,26 @@ export function MessageContextMenu({
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					exit={{ opacity: 0, y: 8, scale: 0.95 }}
 					transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-					className="pointer-events-auto relative min-w-[200px] rounded-lg border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-sm dark:border-slate-600 dark:bg-slate-800 dark:shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+					className="pointer-events-auto relative min-w-[200px] touch-manipulation rounded-lg border border-slate-200/80 bg-white shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-sm dark:border-slate-600 dark:bg-slate-800 dark:shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
 					data-message-context-menu="true"
 					style={{ position: 'fixed', top: menuPosition.y, left: menuPosition.x, zIndex: 9999 }}
 					onClick={(e) => e.stopPropagation()}
-					onMouseEnter={cancelClose}
-					onMouseLeave={scheduleClose}
+					{...hoverHandlers}
 				>
 					<div className="flex flex-col py-1.5">
 						<div
-							onMouseEnter={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
-							onMouseLeave={scheduleClose}
+							{...(prefersHover
+								? {
+										onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
+											openSubmenu('pin', e.currentTarget, menuRef.current),
+										onMouseLeave: scheduleClose,
+									}
+								: {})}
 						>
 							<Button
 								onClick={(e) => openSubmenu('pin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
+								className="min-h-[44px] w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<PinIcon className="h-4 w-4" />
@@ -88,13 +97,18 @@ export function MessageContextMenu({
 						</div>
 
 						<div
-							onMouseEnter={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
-							onMouseLeave={scheduleClose}
+							{...(prefersHover
+								? {
+										onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
+											openSubmenu('unpin', e.currentTarget, menuRef.current),
+										onMouseLeave: scheduleClose,
+									}
+								: {})}
 						>
 							<Button
 								onClick={(e) => openSubmenu('unpin', e.currentTarget, menuRef.current)}
 								variant="ghost"
-								className="w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
+								className="min-h-[44px] w-full justify-between gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
 							>
 								<span className="flex items-center gap-3">
 									<UnpinIcon className="h-4 w-4" />
@@ -108,7 +122,7 @@ export function MessageContextMenu({
 							<>
 								<div
 									className="absolute z-10"
-									onMouseEnter={cancelClose}
+									{...(prefersHover ? { onMouseEnter: cancelClose } : {})}
 									style={{
 										top: submenu.top,
 										height: 94,
@@ -118,9 +132,10 @@ export function MessageContextMenu({
 									}}
 								/>
 								<div
-									className="absolute z-10 min-w-[176px] rounded-lg border border-gray-100 bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.24)] dark:border-slate-600 dark:bg-slate-800"
-									onMouseEnter={cancelClose}
-									onMouseLeave={scheduleClose}
+									className="absolute z-10 min-w-[176px] touch-manipulation rounded-lg border border-gray-100 bg-white py-1 shadow-[0_8px_24px_rgba(0,0,0,0.24)] dark:border-slate-600 dark:bg-slate-800"
+									{...(prefersHover
+										? { onMouseEnter: cancelClose, onMouseLeave: scheduleClose }
+										: {})}
 									style={{
 										top: submenu.top,
 										left: submenu.side === 'right' ? 'calc(100% + 8px)' : undefined,
@@ -143,7 +158,7 @@ export function MessageContextMenu({
 								<Button
 									onClick={handleEdit}
 									variant="ghost"
-									className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
+									className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
 								>
 									<EditIcon className="h-4 w-4" />
 									<span>{t('messageMenu.edit')}</span>
@@ -152,7 +167,7 @@ export function MessageContextMenu({
 								<Button
 									onClick={handleDelete}
 									variant="ghostDanger"
-									className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm"
+									className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm sm:min-h-0"
 								>
 									<TrashIcon className="h-4 w-4" />
 									<span>{t('messageMenu.delete')}</span>

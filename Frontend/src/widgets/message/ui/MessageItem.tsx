@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUnit } from 'effector-react';
 import { createPortal } from 'react-dom';
 import { $auth } from '@/features/auth/model/auth';
@@ -7,10 +7,16 @@ import { deleteMessageFx } from '@/features/delete-message/model/deleteMessageFx
 import { MessageBubble } from '@/entities/message/ui/MessageBubble';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
+import { useMediaQuery } from '@/shared/lib/useMediaQuery';
 import { MessageContextMenu } from './MessageContextMenu';
 import { ServiceMessageBanner } from './ServiceMessageBanner';
 import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
 import type { Message } from '@/entities/message/types/message.types';
+
+const MENU_W = 200;
+const MENU_MARGIN = 10;
+const LONG_PRESS_MS = 480;
+const LONG_PRESS_MOVE_PX = 14;
 
 type Props = Message & {
 	chatId: string;
@@ -66,22 +72,82 @@ export function MessageItem({
 	const [menuVisible, setMenuVisible] = useState(false);
 	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
 	const messageRef = useRef<HTMLDivElement>(null);
+	const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
 
-	const handleClick = (_e: React.MouseEvent) => {
+	const openMenuOnClick = useMediaQuery('(hover: hover) and (pointer: fine)');
+
+	const clearLongPress = useCallback(() => {
+		if (longPressTimerRef.current !== null) {
+			clearTimeout(longPressTimerRef.current);
+			longPressTimerRef.current = null;
+		}
+		longPressOriginRef.current = null;
+	}, []);
+
+	const openMenuFromBubbleRect = useCallback(() => {
 		if (serviceMessage) return;
 		if (!messageRef.current) return;
 		const rect = messageRef.current.getBoundingClientRect();
-		const menuWidth = 200;
-		const margin = 10;
-		const rawX = isMine ? rect.right - menuWidth : rect.left;
-		const maxX = window.innerWidth - menuWidth - margin;
-		const x = Math.min(Math.max(rawX, margin), Math.max(margin, maxX));
-		setMenuPos({
-			x,
-			y: rect.top - 70,
-		});
+		const rawX = isMine ? rect.right - MENU_W : rect.left;
+		const maxX = window.innerWidth - MENU_W - MENU_MARGIN;
+		const x = Math.min(Math.max(rawX, MENU_MARGIN), Math.max(MENU_MARGIN, maxX));
+		setMenuPos({ x, y: rect.top - 70 });
 		setMenuVisible(true);
-	};
+	}, [isMine, serviceMessage]);
+
+	const openMenuFromClientPoint = useCallback((clientX: number, clientY: number) => {
+		if (serviceMessage) return;
+		const vw = window.innerWidth;
+		let x = clientX - MENU_W / 2;
+		x = Math.min(Math.max(x, MENU_MARGIN), Math.max(MENU_MARGIN, vw - MENU_W - MENU_MARGIN));
+		const y = Math.max(MENU_MARGIN, clientY - 72);
+		setMenuPos({ x, y });
+		setMenuVisible(true);
+	}, [serviceMessage]);
+
+	const handleClick = useCallback(() => {
+		if (!openMenuOnClick) return;
+		openMenuFromBubbleRect();
+	}, [openMenuOnClick, openMenuFromBubbleRect]);
+
+	const handleContextMenu = useCallback(
+		(e: React.MouseEvent) => {
+			if (serviceMessage) return;
+			e.preventDefault();
+			openMenuFromClientPoint(e.clientX, e.clientY);
+		},
+		[openMenuFromClientPoint, serviceMessage],
+	);
+
+	const handlePointerDown = useCallback(
+		(e: React.PointerEvent) => {
+			if (openMenuOnClick || e.pointerType !== 'touch' || serviceMessage) return;
+			clearLongPress();
+			longPressOriginRef.current = { x: e.clientX, y: e.clientY };
+			longPressTimerRef.current = setTimeout(() => {
+				longPressTimerRef.current = null;
+				longPressOriginRef.current = null;
+				openMenuFromClientPoint(e.clientX, e.clientY);
+			}, LONG_PRESS_MS);
+		},
+		[openMenuOnClick, serviceMessage, clearLongPress, openMenuFromClientPoint],
+	);
+
+	const handlePointerMove = useCallback(
+		(e: React.PointerEvent) => {
+			if (!longPressTimerRef.current || !longPressOriginRef.current) return;
+			const o = longPressOriginRef.current;
+			const dx = e.clientX - o.x;
+			const dy = e.clientY - o.y;
+			if (dx * dx + dy * dy > LONG_PRESS_MOVE_PX * LONG_PRESS_MOVE_PX) clearLongPress();
+		},
+		[clearLongPress],
+	);
+
+	const handlePointerEnd = useCallback(() => {
+		clearLongPress();
+	}, [clearLongPress]);
 
 	const handleEdit = () => {
 		if (!chatId) return;
@@ -94,15 +160,18 @@ export function MessageItem({
 	};
 
 	useEffect(() => {
-		const handleOutside = (e: MouseEvent) => {
+		if (!menuVisible) return;
+		const handleOutside = (e: PointerEvent) => {
 			const target = e.target as Node;
 			const menuElement = document.querySelector('[data-message-context-menu="true"]');
 			if (menuElement?.contains(target)) return;
 			if (!messageRef.current?.contains(target)) setMenuVisible(false);
 		};
-		if (menuVisible) document.addEventListener('mousedown', handleOutside);
-		return () => document.removeEventListener('mousedown', handleOutside);
+		document.addEventListener('pointerdown', handleOutside, true);
+		return () => document.removeEventListener('pointerdown', handleOutside, true);
 	}, [menuVisible]);
+
+	useEffect(() => () => clearLongPress(), [clearLongPress]);
 
 	if (serviceMessage) {
 		const serviceMsg: Message = {
@@ -157,6 +226,8 @@ export function MessageItem({
 			)
 		) : null;
 
+	const bubbleWrapClass = openMenuOnClick ? 'cursor-pointer' : 'cursor-default select-none [-webkit-touch-callout:none]';
+
 	if (!isGroupChat) {
 		return (
 			<>
@@ -164,7 +235,12 @@ export function MessageItem({
 					ref={messageRef}
 					role="presentation"
 					onClick={handleClick}
-					className={`flex w-full cursor-pointer ${isMine ? 'justify-end' : 'justify-start'}`}
+					onContextMenu={handleContextMenu}
+					onPointerDown={handlePointerDown}
+					onPointerMove={handlePointerMove}
+					onPointerUp={handlePointerEnd}
+					onPointerCancel={handlePointerEnd}
+					className={`flex w-full touch-manipulation ${bubbleWrapClass} ${isMine ? 'justify-end' : 'justify-start'}`}
 				>
 					{bubble}
 				</div>
@@ -180,7 +256,12 @@ export function MessageItem({
 					ref={messageRef}
 					role="presentation"
 					onClick={handleClick}
-					className="flex w-full min-w-0 cursor-pointer justify-end"
+					onContextMenu={handleContextMenu}
+					onPointerDown={handlePointerDown}
+					onPointerMove={handlePointerMove}
+					onPointerUp={handlePointerEnd}
+					onPointerCancel={handlePointerEnd}
+					className={`flex w-full min-w-0 touch-manipulation justify-end ${bubbleWrapClass}`}
 				>
 					<div className="min-w-0 w-full max-w-[min(78vw,28rem)] text-right sm:max-w-[75%]">
 						{bubble}
@@ -199,7 +280,12 @@ export function MessageItem({
 				ref={messageRef}
 				role="presentation"
 				onClick={handleClick}
-				className="flex w-full max-w-full cursor-pointer gap-3"
+				onContextMenu={handleContextMenu}
+				onPointerDown={handlePointerDown}
+				onPointerMove={handlePointerMove}
+				onPointerUp={handlePointerEnd}
+				onPointerCancel={handlePointerEnd}
+				className={`flex w-full max-w-full touch-manipulation gap-3 ${bubbleWrapClass}`}
 			>
 				<div className="flex w-11 shrink-0 flex-col justify-end pb-0.5 pt-0.5">
 					{isFirstFromSender ? (

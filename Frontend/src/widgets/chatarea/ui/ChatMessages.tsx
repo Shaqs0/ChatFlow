@@ -31,7 +31,7 @@ export const ChatMessages = memo<ChatMessagesProps>(
 					</div>
 				</div>
 
-				<div className="relative flex-shrink-0 border-t border-slate-200/70 bg-white/90 p-2 backdrop-blur-sm dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-4">
+				<div className="relative flex-shrink-0 border-t border-slate-200/70 bg-white/90 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm dark:border-slate-600/50 dark:bg-slate-900/90 sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
 					<SendMessageForm
 						chatId={chatId}
 						onUserInteraction={onUserInteraction}

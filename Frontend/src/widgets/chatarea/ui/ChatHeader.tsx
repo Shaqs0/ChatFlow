@@ -10,6 +10,25 @@ import { ROUTES } from '@/shared/config/routes';
 import { ChevronLeftIcon, MoreHorizontalIcon } from '@/shared/ui/icons/ActionIcons';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { convertToSecretFx } from '@/features/chat/model/convertToSecretFx';
+import { useChatsList } from '@/entities/chat/model/useChatsList';
+import type { ChatListItem } from '@/entities/chat/model/chatList.types';
+import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
+
+function findSecretPrivateChatIdForPerson(
+	chats: ChatListItem[] | undefined,
+	personId: string,
+	excludeChatId: string,
+): string | null {
+	if (!chats?.length) return null;
+	for (const c of chats) {
+		if (isGroupChatListItem(c)) continue;
+		if (c.targetPersonId !== personId) continue;
+		if (!c.secret) continue;
+		if (c.chatId === excludeChatId) continue;
+		return c.chatId;
+	}
+	return null;
+}
 
 interface ChatHeaderProps {
 	chatInfo: ChatInfo;
@@ -93,6 +112,24 @@ export const ChatHeader = memo<ChatHeaderProps>(
 			setMenuOpen(false);
 			setConfirmOpen(true);
 		}, []);
+
+		const { data: chatsList } = useChatsList();
+		const existingSecretChatId = useMemo(
+			() =>
+				chatInfo.type === 'private' && !chatInfo.secret
+					? findSecretPrivateChatIdForPerson(chatsList, chatInfo.personId, chatInfo.chatId)
+					: null,
+			[chatsList, chatInfo],
+		);
+
+		const handleSecretChatMenuAction = useCallback(() => {
+			if (existingSecretChatId) {
+				setMenuOpen(false);
+				navigate({ to: ROUTES.chats, search: { chatId: existingSecretChatId } });
+				return;
+			}
+			handleConvertClick();
+		}, [existingSecretChatId, handleConvertClick, navigate]);
 
 		const handleConvertCancel = useCallback(() => {
 			if (converting) return;
@@ -249,25 +286,38 @@ export const ChatHeader = memo<ChatHeaderProps>(
 								<MoreHorizontalIcon className="h-6 w-6" aria-hidden />
 							</button>
 							{menuOpen && (
-								<div
-									role="menu"
-									className="absolute right-0 top-[calc(100%+4px)] z-30 min-w-[14rem] overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg dark:border-slate-700/60 dark:bg-slate-900"
-								>
-									{showConvertOption ? (
-										<button
-											type="button"
-											role="menuitem"
-											onClick={handleConvertClick}
-											className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-slate-800 transition hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
-										>
-											<LockIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-											<span>{t('chat.secret.convertMenuItem')}</span>
-										</button>
-									) : (
-										<div className="px-3.5 py-2.5 text-sm text-slate-500 dark:text-slate-400">
-											{t('chat.secret.alreadySecretMenuHint')}
-										</div>
-									)}
+								<div className="absolute right-0 top-full z-30 pt-1">
+									<div
+										role="menu"
+										className="min-w-[14rem] overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-lg dark:border-slate-700/60 dark:bg-slate-900"
+									>
+										{showConvertOption ? (
+											<button
+												type="button"
+												role="menuitem"
+												onClick={(e) => {
+													e.stopPropagation();
+													handleSecretChatMenuAction();
+												}}
+												className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none active:bg-slate-200/80 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800 dark:active:bg-slate-800/80"
+											>
+												<LockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+												<span>{t('chat.secret.convertMenuItem')}</span>
+											</button>
+										) : (
+											<button
+												type="button"
+												role="menuitem"
+												onClick={(e) => {
+													e.stopPropagation();
+													setMenuOpen(false);
+												}}
+												className="flex w-full cursor-default items-center rounded-lg px-3 py-2.5 text-left text-sm text-slate-500 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800/40 dark:focus-visible:bg-slate-800/40"
+											>
+												{t('chat.secret.alreadySecretMenuHint')}
+											</button>
+										)}
+									</div>
 								</div>
 							)}
 						</div>

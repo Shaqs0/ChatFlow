@@ -44,20 +44,16 @@ export function ChatsList() {
 	};
 
 	useEffect(() => {
-		const handleClickOutside = (event: MouseEvent) => {
-			if (contextMenu) {
-				const menuElement = document.querySelector('[data-chat-context-menu="true"]');
-				if (menuElement?.contains(event.target as Node)) {
-					return;
-				}
-				closeContextMenu();
-			}
+		if (!contextMenu) return;
+
+		const handlePointerOutside = (event: PointerEvent) => {
+			const menuElement = document.querySelector('[data-chat-context-menu="true"]');
+			if (menuElement?.contains(event.target as Node)) return;
+			closeContextMenu();
 		};
 
-		if (contextMenu) {
-			document.addEventListener('click', handleClickOutside);
-			return () => document.removeEventListener('click', handleClickOutside);
-		}
+		document.addEventListener('pointerdown', handlePointerOutside, true);
+		return () => document.removeEventListener('pointerdown', handlePointerOutside, true);
 	}, [contextMenu]);
 
 	const skeletonCount = chats.length > 0 ? Math.min(chats.length, 8) : 6;

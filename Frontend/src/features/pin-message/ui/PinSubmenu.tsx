@@ -43,14 +43,14 @@ export function PinSubmenu({ chatId, messageId, type, onClose }: Props) {
 			<Button
 				onClick={handleForMe}
 				variant="ghost"
-				className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
+				className="min-h-[44px] w-full touch-manipulation justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
 			>
 				<span>{t('messageMenu.forMe')}</span>
 			</Button>
 			<Button
 				onClick={handleForAll}
 				variant="ghost"
-				className="w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 dark:text-slate-100"
+				className="min-h-[44px] w-full touch-manipulation justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
 			>
 				<span>{t('messageMenu.forAll')}</span>
 			</Button>
