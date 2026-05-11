@@ -29,7 +29,7 @@ export function GroupChatUnreadBadge({ chatId }: Props) {
 
 	return (
 		<span
-			className="pointer-events-none absolute right-2 top-1/2 z-10 min-w-[1.125rem] -translate-y-1/2 rounded-full bg-sky-500 px-1 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow-sm dark:bg-sky-600"
+			className="pointer-events-none absolute right-12 top-1/2 z-10 min-w-[1.125rem] -translate-y-1/2 rounded-full bg-sky-500 px-1 py-0.5 text-center text-[10px] font-bold leading-tight text-white shadow-sm dark:bg-sky-600 md:right-2"
 			aria-label={String(count)}
 		>
 			{count > 99 ? '99+' : count}

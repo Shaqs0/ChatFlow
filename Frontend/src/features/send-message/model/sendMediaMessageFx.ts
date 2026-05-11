@@ -7,6 +7,8 @@ import { postChatMediaMessage } from '@/entities/api/chatMedia';
 import { chatsRefreshedAfterOwnSend } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '@/entities/message/model/tempMessageReconciliation';
+import i18n from 'i18next';
+import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
 
 export const sendMediaMessage = createEvent<{ chatId: string; text: string; files: File[] }>();
 
@@ -93,10 +95,11 @@ sample({
 
 sample({
 	clock: sendMediaMessageFx.fail,
-	fn: ({ params }) => ({
+	fn: ({ params, error }) => ({
 		messageId: params.tempId,
 		pending: false,
 		error: true,
+		errorMessage: getAuthErrorMessage(error, i18n.t.bind(i18n), i18n.language),
 	}),
 	target: updateMessage,
 });

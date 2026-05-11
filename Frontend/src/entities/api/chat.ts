@@ -1,4 +1,9 @@
-import type { FetchMessagesResponse, MessagesResponse, SendMessageRequest } from '../../entities/message/types/message.types';
+import type {
+	FetchMessagesResponse,
+	Message,
+	MessagesResponse,
+	SendMessageRequest,
+} from '../../entities/message/types/message.types';
 import { api } from '../../shared/api/baseQuery';
 import { normalizeMessage } from '../message/model/normalizeMessage';
 
@@ -60,12 +65,23 @@ export async function createSecretPrivateChat(payload: { participantId: string }
 }
 
 
-export async function sendChatMessage(chatId: string, body: SendMessageRequest) {
+export async function sendChatMessage(chatId: string, body: SendMessageRequest): Promise<Message> {
 	/** Бэк требует strict-shape: text всегда, signature/keys — только в секретных чатах. */
 	const payload: SendMessageRequest = { text: body.text };
 	if (body.signature) payload.signature = body.signature;
 	if (body.keys && Object.keys(body.keys).length > 0) payload.keys = body.keys;
 
-	const res = await api.post(`/chats/${chatId}/messages`, payload);
-	return res.data.data.message;
+	const res = await api.post(`/chats/${encodeURIComponent(chatId)}/messages`, payload);
+	const root = res.data as {
+		data?: { message?: unknown; Message?: unknown };
+		message?: unknown;
+	};
+	const raw =
+		root?.data?.message ??
+		(root?.data as { Message?: unknown } | undefined)?.Message ??
+		root?.message;
+	if (!raw || typeof raw !== 'object') {
+		throw new Error('sendChatMessage: ответ API без поля message');
+	}
+	return normalizeMessage(raw as Record<string, unknown>);
 }

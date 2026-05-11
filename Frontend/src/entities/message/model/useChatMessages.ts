@@ -12,6 +12,9 @@ import { normalizeMessage } from './normalizeMessage';
 import { decryptMessages } from '@/entities/crypto/decryptMessages';
 import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
 import { $auth } from '@/features/auth/model/auth';
+import { queryClient } from '@/app/providers/QueryClient';
+import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
+import { postMarkMessageRead } from '@/entities/api/chatRead';
 
 const LIMIT = 30;
 
@@ -46,6 +49,45 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const endRef = useRef<HTMLDivElement | null>(null);
 	const nearBottomRef = useRef(true);
+	const chatMessagesRef = useRef(chatMessages);
+	const authPersonIdRef = useRef(auth?.personId);
+	const readAckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	useEffect(() => {
+		chatMessagesRef.current = chatMessages;
+	}, [chatMessages]);
+
+	useEffect(() => {
+		authPersonIdRef.current = auth?.personId;
+	}, [auth?.personId]);
+
+	const scheduleReadAck = useCallback(() => {
+		if (!chatId) return;
+		if (readAckTimerRef.current) clearTimeout(readAckTimerRef.current);
+		readAckTimerRef.current = setTimeout(() => {
+			readAckTimerRef.current = null;
+			if (!nearBottomRef.current) return;
+			const me = authPersonIdRef.current;
+			if (!me) return;
+			const list = chatMessagesRef.current;
+			const lastIncoming = [...list]
+				.reverse()
+				.find((m) => !m.pending && !m.serviceMessage && m.senderId !== me);
+			if (!lastIncoming) return;
+			void postMarkMessageRead(chatId, lastIncoming.messageId)
+				.then(() => {
+					void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
+				})
+				.catch(() => {});
+		}, 500);
+	}, [chatId]);
+
+	useEffect(
+		() => () => {
+			if (readAckTimerRef.current) clearTimeout(readAckTimerRef.current);
+		},
+		[],
+	);
 
 	const updateNearBottom = useCallback(() => {
 		const el = containerRef.current;
@@ -76,6 +118,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					...normalizeMessage(msg),
 					pending: false,
 					error: false,
+					errorMessage: undefined,
 				}));
 
 				/**
@@ -107,6 +150,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 
 	const handleScroll = useCallback(() => {
 		updateNearBottom();
+		scheduleReadAck();
 		const container = containerRef.current;
 		if (!container || loading) return;
 
@@ -120,13 +164,14 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 				container.scrollTop = newHeight - prevHeight;
 			});
 		}
-	}, [loading, chatMessages.length, loadMessages, updateNearBottom]);
+	}, [loading, chatMessages.length, loadMessages, updateNearBottom, scheduleReadAck]);
 
 	useLayoutEffect(() => {
 		if (!chatId || chatMessages.length === 0) return;
 		if (!nearBottomRef.current) return;
 		endRef.current?.scrollIntoView({ block: 'end', behavior: 'auto' });
-	}, [chatId, chatMessages.length, stickScrollTrigger]);
+		scheduleReadAck();
+	}, [chatId, chatMessages.length, stickScrollTrigger, scheduleReadAck]);
 
 	useEffect(() => {
 		if (!chatId) return;

@@ -247,6 +247,7 @@ export const resources = {
 				delete: 'Удалить',
 			},
 			chatMenu: {
+				openMenu: 'Меню чата',
 				deleteForMe: 'Удалить для себя',
 				deleteForAll: 'Удалить для всех',
 				confirmDeleteForAll: 'Удалить чат для всех участников? Это действие нельзя отменить.',
@@ -336,6 +337,7 @@ export const resources = {
 				edited: 'отредактировано',
 				readTicksSent: 'Отправлено',
 				readTicksRead: 'Прочитано',
+				sendFailed: 'Не удалось отправить сообщение',
 			},
 			group: {
 				members_one: '{{count}} участник',
@@ -651,6 +653,7 @@ export const resources = {
 				delete: 'Delete',
 			},
 			chatMenu: {
+				openMenu: 'Chat menu',
 				deleteForMe: 'Delete for me',
 				deleteForAll: 'Delete for all',
 				confirmDeleteForAll: 'Delete chat for all participants? This action cannot be undone.',
@@ -741,6 +744,7 @@ export const resources = {
 				edited: 'edited',
 				readTicksSent: 'Sent',
 				readTicksRead: 'Read',
+				sendFailed: 'Could not send the message',
 			},
 			group: {
 				members_one: '{{count}} member',

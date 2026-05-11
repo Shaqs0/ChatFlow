@@ -8,6 +8,8 @@ import { chatsRefreshedAfterOwnSend } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
 import { encryptForChat } from '@/entities/crypto/encryptForChat';
+import i18n from 'i18next';
+import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
 
 export type SendMessageInput =
 	| { kind: 'plain'; text: string; chatId: string }
@@ -55,12 +57,10 @@ export const sendMessageFx = createEffect<
 		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
 	}
 
-	const response = await sendChatMessage(chatId, body);
+	const message = await sendChatMessage(chatId, body);
 
-	const message: Message = response?.data?.message || response;
-
-	if (!message || !message.messageId) {
-		console.warn('⚠️ sendMessageFx: unexpected API response', response);
+	if (!message?.messageId) {
+		console.warn('⚠️ sendMessageFx: unexpected API response', message);
 		throw new Error('Message not returned from API');
 	}
 
@@ -133,10 +133,11 @@ sample({
 
 sample({
 	clock: sendMessageFx.fail,
-	fn: ({ params }) => ({
+	fn: ({ params, error }) => ({
 		messageId: params.tempId,
 		pending: false,
 		error: true,
+		errorMessage: getAuthErrorMessage(error, i18n.t.bind(i18n), i18n.language),
 	}),
 	target: updateMessage,
 });

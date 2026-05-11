@@ -92,7 +92,7 @@ export function SecretChatLockOverlay() {
 						autoFocus
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
-						className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-100 dark:focus:border-emerald-400 dark:focus:bg-slate-800"
+						className="touch-input-16 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-[16px] text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-600 dark:bg-slate-800/70 dark:text-slate-100 dark:focus:border-emerald-400 dark:focus:bg-slate-800"
 						disabled={submitting}
 					/>
 				</label>

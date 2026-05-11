@@ -39,6 +39,11 @@ html.dark body {
   color: #f1f5f9;
 }
 
+/* iOS Safari: авто-зум при фокусе, если font-size поля < 16px (в т.ч. из-за font-size:100% в preflight) */
+input.touch-input-16 {
+  font-size: 16px !important;
+}
+
 
 .input_border {
   border: none;

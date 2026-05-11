@@ -4,7 +4,7 @@ import type { Message, MessageAttachment } from '../types/message.types';
 import { MessageAttachments } from './MessageAttachments';
 import { GroupReadMeta } from '@/features/chat-read/ui/GroupReadMeta';
 
-type Props = Pick<Message, 'text' | 'created' | 'updated' | 'pending' | 'error' | 'messageType'> & {
+type Props = Pick<Message, 'text' | 'created' | 'updated' | 'pending' | 'error' | 'errorMessage' | 'messageType'> & {
 	isMine: boolean;
 	isGroupChat?: boolean;
 	appearance?: 'default' | 'groupIncoming';
@@ -21,6 +21,7 @@ export function MessageBubble({
 	isGroupChat = false,
 	pending,
 	error,
+	errorMessage,
 	created,
 	updated,
 	messageType,
@@ -56,9 +57,13 @@ export function MessageBubble({
 			? 'text-slate-500 dark:text-slate-300/90'
 			: 'text-gray-600 dark:text-slate-400';
 
+	const failureText = error
+		? (errorMessage?.trim() || t('message.sendFailed'))
+		: '';
+
 	return (
 		<div
-			className={`${layoutCls} px-3 py-2 text-[15px] leading-snug transition-all ${tone} ${pending ? 'italic opacity-70' : ''} ${error ? 'border border-red-500 dark:border-red-400' : ''}`}
+			className={`${layoutCls} px-3 py-2 text-[15px] leading-snug transition-all ${tone} ${pending ? 'italic opacity-70' : ''}`}
 		>
 			<div className={stretchToColumn ? 'contents' : 'flex min-w-0 flex-col'}>
 				{chatId && messageId && attachments && attachments.length > 0 ? (
@@ -70,6 +75,14 @@ export function MessageBubble({
 					>
 						{text}
 					</span>
+				) : null}
+				{error && failureText ? (
+					<p
+						className={`mt-2 max-w-full text-[13px] font-medium leading-snug text-red-600 dark:text-red-400 ${isMine ? 'text-right' : ''}`}
+						role="alert"
+					>
+						{failureText}
+					</p>
 				) : null}
 				<div
 					className={`mt-1.5 flex w-full min-w-0 ${metaRowCls} items-center justify-end gap-x-1.5 gap-y-0 ${timeTone}`}

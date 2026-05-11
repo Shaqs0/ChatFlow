@@ -45,6 +45,8 @@ export interface Message {
 	attachments?: MessageAttachment[];
 	pending?: boolean;
 	error?: boolean;
+	/** Текст ошибки при неудачной отправке/редактировании (показывается вместо красной рамки). */
+	errorMessage?: string;
 	serverId?: string;
 }
 

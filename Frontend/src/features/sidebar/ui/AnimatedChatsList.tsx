@@ -8,10 +8,12 @@ import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 import { GroupChatUnreadBadge } from '@/features/chat-read/ui/GroupChatUnreadBadge';
+import { MoreHorizontalIcon } from '@/shared/ui/icons/ActionIcons';
 
 interface AnimatedChatsListProps {
 	chats: ChatListItem[];
 	onContextMenu: (e: React.MouseEvent<HTMLDivElement | HTMLAnchorElement>, chatId: string) => void;
+	onOpenRowMenu: (chatId: string, anchor: DOMRect) => void;
 }
 
 function isGroupChat(chat: ChatListItem): chat is Extract<ChatListItem, { title: string }> {
@@ -22,10 +24,12 @@ const ChatItem = memo(function ChatItem({
 	chat,
 	index,
 	onContextMenu,
+	onOpenRowMenu,
 }: {
 	chat: ChatListItem;
 	index: number;
 	onContextMenu: AnimatedChatsListProps['onContextMenu'];
+	onOpenRowMenu: AnimatedChatsListProps['onOpenRowMenu'];
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -61,7 +65,7 @@ const ChatItem = memo(function ChatItem({
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroup ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
-				className={`group relative flex h-[70px] w-full items-center overflow-hidden rounded-xl border border-transparent shadow-sm transition-all duration-200 ${
+				className={`group relative flex h-[70px] w-full items-center overflow-hidden rounded-xl border border-transparent pr-12 shadow-sm transition-all duration-200 md:pr-0 ${
 					isActive
 						? 'border-[#3390ec]/30 bg-[#e3f0fc] ring-1 ring-[#3390ec]/25 shadow-md dark:border-sky-500/35 dark:bg-slate-800 dark:ring-sky-500/30'
 						: 'bg-white hover:border-slate-200/80 hover:shadow-md dark:border-slate-700/40 dark:bg-slate-800/50 dark:shadow-slate-900/15 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:shadow-lg'
@@ -110,6 +114,18 @@ const ChatItem = memo(function ChatItem({
 					</motion.div>
 				)}
 				</Link>
+				<button
+					type="button"
+					aria-label={t('chatMenu.openMenu')}
+					className="absolute right-1 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-slate-500 active:bg-slate-200/90 dark:text-slate-400 dark:active:bg-slate-700 md:hidden"
+					onClick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						onOpenRowMenu(chat.chatId, e.currentTarget.getBoundingClientRect());
+					}}
+				>
+					<MoreHorizontalIcon className="h-5 w-5" aria-hidden />
+				</button>
 				{isGroup ? <GroupChatUnreadBadge chatId={chat.chatId} /> : null}
 			</motion.div>
 	);
@@ -119,6 +135,7 @@ const ChatItem = memo(function ChatItem({
 export const AnimatedChatsList = memo(function AnimatedChatsList({
 	chats,
 	onContextMenu,
+	onOpenRowMenu,
 }: AnimatedChatsListProps) {
 	const [isVisible, setIsVisible] = useState(false);
 
@@ -144,6 +161,7 @@ export const AnimatedChatsList = memo(function AnimatedChatsList({
 							chat={chat}
 							index={index}
 							onContextMenu={onContextMenu}
+							onOpenRowMenu={onOpenRowMenu}
 						/>
 					))}
 			</AnimatePresence>

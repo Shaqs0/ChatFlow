@@ -55,6 +55,7 @@ export function MessageItem({
 	updated,
 	pending,
 	error,
+	errorMessage,
 	senderId,
 	messageType,
 	serviceMessage,
@@ -196,6 +197,7 @@ export function MessageItem({
 			isGroupChat={isGroupChat}
 			pending={pending}
 			error={error}
+			errorMessage={errorMessage}
 			created={created}
 			updated={updated}
 			messageType={messageType}

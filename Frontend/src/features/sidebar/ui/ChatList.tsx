@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChatContextMenu } from '../../chat/ui/ChatContextMenu';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AnimatedChatsList } from './AnimatedChatsList';
@@ -38,6 +38,20 @@ export function ChatsList() {
 			position: { x: e.clientX, y: e.clientY },
 		});
 	};
+
+	const openChatMenuFromAnchor = useCallback((chatId: string, rect: DOMRect) => {
+		const menuW = 200;
+		const menuH = 240;
+		const margin = 8;
+		let x = rect.right - menuW;
+		x = Math.min(Math.max(x, margin), window.innerWidth - menuW - margin);
+		let y = rect.bottom + 6;
+		if (y + menuH > window.innerHeight - margin) {
+			y = rect.top - menuH - 6;
+		}
+		y = Math.min(Math.max(y, margin), window.innerHeight - menuH - margin);
+		setContextMenu({ chatId, position: { x, y } });
+	}, []);
 
 	const closeContextMenu = () => {
 		setContextMenu(null);
@@ -92,6 +106,7 @@ export function ChatsList() {
 						<AnimatedChatsList
 							chats={chats}
 							onContextMenu={handleContextMenu}
+							onOpenRowMenu={openChatMenuFromAnchor}
 						/>
 					</motion.div>
 				)}

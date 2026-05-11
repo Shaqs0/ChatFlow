@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { api } from '@/shared/api/baseQuery';
 
 type ApiResponse<T> = {
@@ -53,9 +54,36 @@ export async function unblockPerson(personId: string): Promise<void> {
 	await api.delete<ApiResponse<string>>(`/privacy/block/${encodeURIComponent(personId)}`);
 }
 
+/** Если ручка статуса ЛС на бэке отсутствует (404), не блокируем ввод — сервер всё равно проверит при отправке. */
+const DM_STATUS_WHEN_ENDPOINT_MISSING: DirectMessageStatus = {
+	canWrite: true,
+	isBlockedByMe: false,
+	hasBlockedMe: false,
+	directMessagesAllowed: true,
+	reason: null,
+};
+
+function normalizeDirectMessageStatus(raw: unknown): DirectMessageStatus {
+	const r = raw as Record<string, unknown>;
+	return {
+		canWrite: Boolean(r.canWrite ?? r.CanWrite),
+		isBlockedByMe: Boolean(r.isBlockedByMe ?? r.IsBlockedByMe),
+		hasBlockedMe: Boolean(r.hasBlockedMe ?? r.HasBlockedMe),
+		directMessagesAllowed: Boolean(r.directMessagesAllowed ?? r.DirectMessagesAllowed),
+		reason: (r.reason ?? r.Reason) as string | null | undefined,
+	};
+}
+
 export async function fetchDirectMessageStatus(personId: string): Promise<DirectMessageStatus> {
-	const { data } = await api.get<ApiResponse<DirectMessageStatus>>(
-		`/privacy/direct-messages/${encodeURIComponent(personId)}/status`,
-	);
-	return data.data;
+	try {
+		const { data } = await api.get<ApiResponse<Record<string, unknown>>>(
+			`/privacy/direct-messages/${encodeURIComponent(personId)}/status`,
+		);
+		return normalizeDirectMessageStatus(data.data);
+	} catch (e) {
+		if (axios.isAxiosError(e) && e.response?.status === 404) {
+			return DM_STATUS_WHEN_ENDPOINT_MISSING;
+		}
+		throw e;
+	}
 }

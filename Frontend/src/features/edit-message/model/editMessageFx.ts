@@ -4,6 +4,8 @@ import { updateMessage } from '../../../entities/message/model/store';
 import type { Message } from '../../../entities/message/types/message.types';
 import { encryptForChat } from '@/entities/crypto/encryptForChat';
 import { $auth } from '@/features/auth/model/auth';
+import i18n from 'i18next';
+import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
 
 export type EditMessageInput =
 	| { kind: 'plain'; chatId: string; messageId: string; text: string }
@@ -56,6 +58,7 @@ sample({
 		updated: new Date().toISOString(),
 		pending: true,
 		error: false,
+		errorMessage: undefined,
 	}),
 	target: updateMessage,
 });
@@ -72,6 +75,7 @@ sample({
 			text: looksEncrypted ? input.text : message.text,
 			pending: false,
 			error: false,
+			errorMessage: undefined,
 			messageType: 'Updated' as const,
 			updated: message.updated,
 			...(message.attachments !== undefined ? { attachments: message.attachments } : {}),
@@ -82,10 +86,11 @@ sample({
 
 sample({
 	clock: editMessageFx.fail,
-	fn: ({ params }) => ({
+	fn: ({ params, error }) => ({
 		messageId: params.messageId,
 		pending: false,
 		error: true,
+		errorMessage: getAuthErrorMessage(error, i18n.t.bind(i18n), i18n.language),
 	}),
 	target: updateMessage,
 });

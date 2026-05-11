@@ -71,6 +71,7 @@ reconcileTempMessageWithServer.watch(
 			messageType: messageType ?? 'Send',
 			pending: false,
 			error: false,
+			errorMessage: undefined,
 			serverId: serverMessageId,
 		};
 		if (!keepLocalText) {
