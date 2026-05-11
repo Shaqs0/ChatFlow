@@ -13,4 +13,5 @@ export { PhotosSection } from './ui/sections/PhotosSection';
 export { SessionsSection } from './ui/sections/SessionsSection';
 export { LogoutSection } from './ui/sections/LogoutSection';
 export { LanguageSection } from './ui/sections/LanguageSection';
+export { AccountSection } from './ui/sections/AccountSection';
 

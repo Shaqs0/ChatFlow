@@ -5,30 +5,24 @@ import { canEditGroupMeta } from '../../model/permissions';
 
 type Props = {
 	myRole: GroupMemberRole | null;
-	isPublicGroup: boolean;
 	editTitle: string;
 	setEditTitle: (v: string) => void;
 	editDescription: string;
 	setEditDescription: (v: string) => void;
 	editReadOld: boolean;
 	setEditReadOld: (v: boolean) => void;
-	editType: 'Pri' | 'Pub';
-	setEditType: (v: 'Pri' | 'Pub') => void;
 	saveBusy: boolean;
 	onSave: () => void;
 };
 
 export function GroupSettingsMetaSection({
 	myRole,
-	isPublicGroup,
 	editTitle,
 	setEditTitle,
 	editDescription,
 	setEditDescription,
 	editReadOld,
 	setEditReadOld,
-	editType,
-	setEditType,
 	saveBusy,
 	onSave,
 }: Props) {
@@ -61,19 +55,6 @@ export function GroupSettingsMetaSection({
 				<input type="checkbox" checked={editReadOld} onChange={(e) => setEditReadOld(e.target.checked)} />
 				{t('groupSettings.readOldMessages')}
 			</label>
-			{!isPublicGroup && (
-				<label className="mb-2 flex items-center gap-2 text-sm text-slate-800 dark:text-slate-200">
-					<input
-						type="checkbox"
-						checked={editType === 'Pub'}
-						onChange={(e) => setEditType(e.target.checked ? 'Pub' : 'Pri')}
-					/>
-					{t('groupSettings.makePublic')}
-				</label>
-			)}
-			{isPublicGroup && (
-				<p className="mb-2 text-xs text-amber-700 dark:text-amber-400/90">{t('groupSettings.publicLocked')}</p>
-			)}
 			<Button type="button" size="sm" onClick={onSave} disabled={saveBusy}>
 				{saveBusy ? t('common.loading') : t('common.save')}
 			</Button>

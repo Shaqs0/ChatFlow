@@ -44,10 +44,7 @@ export function useGroupSettingsPanel({ chatId, details, isOpen, onClose, onChat
 	const [editTitle, setEditTitle] = useState('');
 	const [editDescription, setEditDescription] = useState('');
 	const [editReadOld, setEditReadOld] = useState(true);
-	const [editType, setEditType] = useState<'Pri' | 'Pub'>('Pri');
 	const [saveBusy, setSaveBusy] = useState(false);
-
-	const isPublicGroup = details?.typeGroup === 'Pub';
 
 	const refresh = useCallback(async () => {
 		await onChatInfoRefresh();
@@ -72,7 +69,6 @@ export function useGroupSettingsPanel({ chatId, details, isOpen, onClose, onChat
 		setEditTitle(details.title);
 		setEditDescription(details.description ?? '');
 		setEditReadOld(details.iCanReadIsOldMessage ?? true);
-		setEditType(details.typeGroup ?? 'Pri');
 		const r = findMember(details.personIds, myId)?.role;
 		if (r === 'Owner' || r === 'Admin') {
 			void getGroupInvites(chatId).then(setInvitePreview).catch(() => setInvitePreview(null));
@@ -88,9 +84,6 @@ export function useGroupSettingsPanel({ chatId, details, isOpen, onClose, onChat
 				description: editDescription.trim(),
 				iCanReadIsOldMessage: editReadOld,
 			};
-			if (!isPublicGroup && editType === 'Pub') {
-				payload.typeGroup = 'Pub';
-			}
 			await updateGroup(chatId, payload);
 			toast.success(t('groupSettings.saved'));
 			await refresh();
@@ -197,7 +190,6 @@ export function useGroupSettingsPanel({ chatId, details, isOpen, onClose, onChat
 		myRole,
 		memberIds,
 		iAmMember,
-		isPublicGroup,
 		memberSearch,
 		setMemberSearch,
 		searchData,
@@ -216,8 +208,6 @@ export function useGroupSettingsPanel({ chatId, details, isOpen, onClose, onChat
 		setEditDescription,
 		editReadOld,
 		setEditReadOld,
-		editType,
-		setEditType,
 		saveBusy,
 		refresh,
 		loadInvite,

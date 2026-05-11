@@ -4,17 +4,19 @@ import { nanoid } from 'nanoid';
 import { $editingMessage } from '../../edit-message/model/editing';
 import type { Message, SendMessageRequest } from '../../../entities/message/types/message.types';
 import { sendChatMessage } from '@/entities';
+import { sendReplyChatMessage } from '@/entities/api/chatMessagesExtended';
 import { chatsRefreshedAfterOwnSend } from '@/entities/chat/model/store';
 import { $auth } from '@/features/auth/model/auth';
 import { reconcileTempMessageWithServer } from '../../../entities/message/model/tempMessageReconciliation';
 import { encryptForChat } from '@/entities/crypto/encryptForChat';
 import i18n from 'i18next';
 import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
+import { clearReplyDraft } from './replyDraft';
 
 export type SendMessageInput =
-	| { kind: 'plain'; text: string; chatId: string }
-	| { kind: 'secret-private'; text: string; chatId: string; peerPersonId: string }
-	| { kind: 'secret-group'; text: string; chatId: string };
+	| { kind: 'plain'; text: string; chatId: string; replyToMessageId?: string }
+	| { kind: 'secret-private'; text: string; chatId: string; peerPersonId: string; replyToMessageId?: string }
+	| { kind: 'secret-group'; text: string; chatId: string; replyToMessageId?: string };
 
 export const sendMessage = createEvent<SendMessageInput>();
 
@@ -34,12 +36,13 @@ type SendMessageFxParams = {
 	kind: SendMessageInput['kind'];
 	peerPersonId?: string;
 	myPersonId: string;
+	replyToMessageId?: string;
 };
 
 export const sendMessageFx = createEffect<
 	SendMessageFxParams,
 	{ chatId: string; tempId: string; message: Message }
->(async ({ chatId, text, tempId, kind, peerPersonId, myPersonId }) => {
+>(async ({ chatId, text, tempId, kind, peerPersonId, myPersonId, replyToMessageId }) => {
 	let body: SendMessageRequest;
 	if (kind === 'plain') {
 		body = { text };
@@ -57,7 +60,9 @@ export const sendMessageFx = createEffect<
 		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
 	}
 
-	const message = await sendChatMessage(chatId, body);
+	const message = replyToMessageId
+		? await sendReplyChatMessage(chatId, replyToMessageId, body)
+		: await sendChatMessage(chatId, body);
 
 	if (!message?.messageId) {
 		console.warn('⚠️ sendMessageFx: unexpected API response', message);
@@ -82,6 +87,7 @@ sample({
 			kind: input.kind,
 			peerPersonId: input.kind === 'secret-private' ? input.peerPersonId : undefined,
 			myPersonId: auth!.personId,
+			replyToMessageId: input.replyToMessageId,
 		} satisfies SendMessageFxParams & { senderId: string };
 	},
 	target: [tempMessagePrepared, sendMessageFx],
@@ -144,5 +150,11 @@ sample({
 
 sendMessageFx.done.watch(({ params }) => {
 	chatsRefreshedAfterOwnSend(params.chatId);
+});
+
+sample({
+	clock: sendMessageFx.done,
+	filter: ({ params }) => Boolean(params.replyToMessageId),
+	target: clearReplyDraft,
 });
 

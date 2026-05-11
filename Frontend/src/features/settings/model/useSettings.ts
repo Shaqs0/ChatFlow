@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { $auth } from '@/features/auth/model/auth';
+import { ROUTES } from '@/shared/config/routes';
+import { logoutUser } from '@/features/auth/model/logoutUser';
+import { patchAccountPassword, patchAccountPhone, deleteAccount } from '@/features/account/api/accountApi';
 import type { Profile } from '@/features/auth/types/profile.types';
 import type { PersonSummary } from '@/entities/person/types/person.types';
 import { personQueryKeys } from '@/entities/person/api/personQueryKeys';
@@ -62,6 +66,7 @@ export function useSessionsData() {
 
 export function useSettingsMutations() {
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 
 	const invalidateMyPersonProfileQueries = async () => {
 		const me = $auth.getState()?.personId;
@@ -138,6 +143,23 @@ export function useSettingsMutations() {
 		onSuccess: invalidateSessions,
 	});
 
+	const updatePhoneMutation = useMutation({
+		mutationFn: (phoneNumber: string) => patchAccountPhone(phoneNumber),
+	});
+
+	const updatePasswordMutation = useMutation({
+		mutationFn: (payload: { oldPassword: string; newPassword: string }) =>
+			patchAccountPassword(payload.oldPassword, payload.newPassword),
+	});
+
+	const deleteAccountMutation = useMutation({
+		mutationFn: (password: string) => deleteAccount(password),
+		onSuccess: async () => {
+			await logoutUser();
+			navigate({ to: ROUTES.login });
+		},
+	});
+
 	return {
 		updateProfileMutation,
 		uploadAvatarMutation,
@@ -145,5 +167,8 @@ export function useSettingsMutations() {
 		deleteImageMutation,
 		deleteOtherSessionsMutation,
 		deleteSessionMutation,
+		updatePhoneMutation,
+		updatePasswordMutation,
+		deleteAccountMutation,
 	};
 }

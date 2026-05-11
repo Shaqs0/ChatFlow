@@ -8,4 +8,5 @@ export const ROUTES = {
 	favorites: '/favorites',
 	settings: '/settings',
 	privacy: '/privacy',
+	joinInvite: '/join/$inviteCode',
 };

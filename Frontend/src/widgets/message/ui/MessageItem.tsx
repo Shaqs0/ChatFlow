@@ -11,6 +11,8 @@ import { useMediaQuery } from '@/shared/lib/useMediaQuery';
 import { MessageContextMenu } from './MessageContextMenu';
 import { ServiceMessageBanner } from './ServiceMessageBanner';
 import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
+import { setReplyDraft } from '@/features/send-message/model/replyDraft';
+import { openForwardDraft } from '@/features/forward-message/model/forwardDraft';
 import type { Message } from '@/entities/message/types/message.types';
 
 const MENU_W = 200;
@@ -21,6 +23,7 @@ const LONG_PRESS_MOVE_PX = 14;
 type Props = Message & {
 	chatId: string;
 	isGroupChat?: boolean;
+	isSecretChat?: boolean;
 	isFirstFromSender?: boolean;
 	showReadReceipt?: boolean;
 };
@@ -61,6 +64,7 @@ export function MessageItem({
 	serviceMessage,
 	attachments,
 	isGroupChat = false,
+	isSecretChat = false,
 	isFirstFromSender = true,
 	showReadReceipt = false,
 }: Props) {
@@ -160,6 +164,17 @@ export function MessageItem({
 		delFx({ chatId, messageId });
 	};
 
+	const handleReply = () => {
+		if (!chatId) return;
+		const preview = text.length > 120 ? `${text.slice(0, 120)}…` : text;
+		setReplyDraft({ chatId, messageId, senderId, textPreview: preview });
+	};
+
+	const handleForward = () => {
+		if (!chatId) return;
+		openForwardDraft({ fromChatId: chatId, messageId });
+	};
+
 	useEffect(() => {
 		if (!menuVisible) return;
 		const handleOutside = (e: PointerEvent) => {
@@ -218,6 +233,9 @@ export function MessageItem({
 					messageId={messageId}
 					onEdit={handleEdit}
 					onDelete={handleDelete}
+					onReply={handleReply}
+					onForward={handleForward}
+					showForward={!isSecretChat && !pending}
 					onClose={() => setMenuVisible(false)}
 					isOpen
 					isMine={isMine}

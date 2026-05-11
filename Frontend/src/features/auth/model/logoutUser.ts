@@ -1,4 +1,5 @@
 import { api } from '@/shared/api/baseQuery';
+import { postAccountExit } from '@/features/account/api/accountApi';
 import { $auth, clearAuthData, clearSession } from './auth';
 import { clearLastLogin } from './lastLogin';
 import { disconnectWs } from '@/entities/lib/ws';
@@ -12,11 +13,16 @@ export async function logoutUser(): Promise<void> {
 	const auth = $auth.getState();
 	const sessionId = auth?.deviceId;
 
-	if (sessionId) {
-		try {
-			await api.delete(`/sessions/${sessionId}`);
-		} catch {
-			// всё равно выходим локально
+	try {
+		await postAccountExit();
+	} catch {
+		// fallback: снимаем текущую сессию по id
+		if (sessionId) {
+			try {
+				await api.delete(`/sessions/${sessionId}`);
+			} catch {
+				// игнорируем
+			}
 		}
 	}
 

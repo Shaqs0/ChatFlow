@@ -12,6 +12,8 @@ type Props = {
 	messages: Message[];
 	chatId: string;
 	isGroupChat?: boolean;
+	/** Секретный E2E-чат — пересылка через меню отключена (ограничение бэка). */
+	isSecretChat?: boolean;
 	containerRef: RefObject<HTMLDivElement | null>;
 	endRef: RefObject<HTMLDivElement | null>;
 	onScroll: () => void;
@@ -21,6 +23,7 @@ export function MessageList({
 	messages,
 	chatId,
 	isGroupChat = false,
+	isSecretChat = false,
 	containerRef,
 	endRef,
 	onScroll,
@@ -75,6 +78,7 @@ export function MessageList({
 									{...msg}
 									chatId={chatId}
 									isGroupChat={isGroupChat}
+									isSecretChat={isSecretChat}
 									isFirstFromSender={isFirstFromSender}
 									showReadReceipt={showReadReceipt}
 								/>

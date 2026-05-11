@@ -8,6 +8,7 @@ import { useDirectMessageStatusQuery } from '@/features/privacy';
 import { AttachIcon, CheckIcon, CloseIcon, EditIcon, SendIcon } from '@/shared/ui/icons/ActionIcons';
 import { sendMessage } from '../model/sendMessageFx';
 import { sendMediaMessage } from '../model/sendMediaMessageFx';
+import { $replyDraft, clearReplyDraft } from '../model/replyDraft';
 import { editMessage } from '../../edit-message/model/editMessageFx';
 import { $editingMessage, cancelEditing } from '../../edit-message/model/editing';
 import {
@@ -52,6 +53,7 @@ export function SendMessageForm({
 
 	const send = useUnit(sendMessage);
 	const sendMedia = useUnit(sendMediaMessage);
+	const replyDraft = useUnit($replyDraft);
 	const edit = useUnit(editMessage);
 	const editing = useUnit($editingMessage);
 	const cancel = useUnit(cancelEditing);
@@ -128,6 +130,7 @@ export function SendMessageForm({
 		onUserInteraction?.();
 
 		if (hasFiles) {
+			clearReplyDraft();
 			if (isSecret) {
 				/** Слой 4 закроет шифрование медиа. Пока — блокируем отправку файлов в секрет. */
 				toast.error(t('chat.secret.mediaNotSupportedToast'));
@@ -144,17 +147,20 @@ export function SendMessageForm({
 			return;
 		}
 
+		const replyToMessageId =
+			replyDraft && replyDraft.chatId === chatId ? replyDraft.messageId : undefined;
+
 		if (isSecret) {
 			if (isPrivateChat && peerPersonId) {
-				send({ kind: 'secret-private', chatId, text, peerPersonId });
+				send({ kind: 'secret-private', chatId, text, peerPersonId, replyToMessageId });
 			} else if (!isPrivateChat) {
-				send({ kind: 'secret-group', chatId, text });
+				send({ kind: 'secret-group', chatId, text, replyToMessageId });
 			} else {
 				toast.error(t('chat.secret.sendFailedToast'));
 				return;
 			}
 		} else {
-			send({ kind: 'plain', chatId, text });
+			send({ kind: 'plain', chatId, text, replyToMessageId });
 		}
 		setText('');
 	};
@@ -165,6 +171,11 @@ export function SendMessageForm({
 			clearFiles();
 		}
 	}, [editing]);
+
+	useEffect(() => {
+		const d = $replyDraft.getState();
+		if (d && d.chatId !== chatId) clearReplyDraft();
+	}, [chatId]);
 
 	if (isPrivateChat && peerPersonId) {
 		if (dmStatusQuery.isPending) {
@@ -193,6 +204,8 @@ export function SendMessageForm({
 
 	const canSend = editing ? Boolean(text.trim()) : Boolean(text.trim()) || attachedFiles.length > 0;
 
+	const activeReply = replyDraft && replyDraft.chatId === chatId ? replyDraft : null;
+
 	return (
 		<div className="relative">
 			<input
@@ -202,6 +215,23 @@ export function SendMessageForm({
 				className="hidden"
 				onChange={onFilePick}
 			/>
+
+			{activeReply && !editing && (
+				<div className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/90 px-3 py-2 text-sm dark:border-sky-500/30 dark:bg-sky-950/40">
+					<div className="min-w-0">
+						<div className="text-xs font-medium text-sky-800 dark:text-sky-200">{t('chat.replyingTo')}</div>
+						<div className="truncate text-slate-700 dark:text-slate-200">{activeReply.textPreview}</div>
+					</div>
+					<button
+						type="button"
+						onClick={() => clearReplyDraft()}
+						className="shrink-0 rounded-full p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900/60"
+						aria-label={t('common.close')}
+					>
+						<CloseIcon className="h-4 w-4" />
+					</button>
+				</div>
+			)}
 
 			{editing && (
 				<motion.div

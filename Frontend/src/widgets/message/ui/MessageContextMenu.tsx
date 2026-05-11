@@ -13,6 +13,9 @@ type Props = {
 	messageId: string;
 	onEdit: () => void;
 	onDelete: () => void;
+	onReply?: () => void;
+	onForward?: () => void;
+	showForward?: boolean;
 	onClose: () => void;
 	isOpen: boolean;
 	isMine: boolean;
@@ -25,6 +28,9 @@ export function MessageContextMenu({
 	messageId,
 	onEdit,
 	onDelete,
+	onReply,
+	onForward,
+	showForward = false,
 	onClose,
 	isOpen,
 	isMine,
@@ -57,6 +63,14 @@ export function MessageContextMenu({
 
 	const handleEdit = () => { onEdit(); onClose(); };
 	const handleDelete = () => { onDelete(); onClose(); };
+	const handleReply = () => {
+		onReply?.();
+		onClose();
+	};
+	const handleForward = () => {
+		onForward?.();
+		onClose();
+	};
 
 	return (
 		<AnimatePresence>
@@ -74,6 +88,27 @@ export function MessageContextMenu({
 					{...hoverHandlers}
 				>
 					<div className="flex flex-col py-1.5">
+						{onReply && (
+							<Button
+								onClick={handleReply}
+								variant="ghost"
+								className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
+							>
+								<span>{t('messageMenu.reply')}</span>
+							</Button>
+						)}
+						{showForward && onForward && (
+							<Button
+								onClick={handleForward}
+								variant="ghost"
+								className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
+							>
+								<span>{t('messageMenu.forward')}</span>
+							</Button>
+						)}
+						{(onReply || (showForward && onForward)) && (
+							<div className="my-1 h-px bg-gray-100 dark:bg-slate-600" />
+						)}
 						<div
 							{...(prefersHover
 								? {

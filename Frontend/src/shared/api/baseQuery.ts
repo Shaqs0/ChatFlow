@@ -48,7 +48,9 @@ function shouldSkip401RefreshRetry(config: CustomAxiosRequestConfig | undefined)
 		url.includes('/auth/authorization') ||
 		url.includes('auth/authorization') ||
 		url.includes('/auth/registration') ||
-		url.includes('auth/registration')
+		url.includes('auth/registration') ||
+		url.includes('/account/exit') ||
+		url.includes('account/exit')
 	);
 }
 

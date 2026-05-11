@@ -109,11 +109,10 @@ export function LoginForm() {
 				</p>
 			)}
 
-			<div className="mt-1 flex justify-between text-sm text-blue-600 dark:text-blue-400">
+			<div className="mt-1 flex justify-center text-sm text-blue-600 dark:text-blue-400">
 				<Link to={ROUTES.register} className="hover:underline">
 					{t('auth.login.noAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">{t('auth.login.qrLogin')}</span>
 			</div>
 		</form>
 	);

@@ -11,6 +11,7 @@ import { useChatsList } from '@/entities/chat/model/useChatsList';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { GroupSettingsPanel } from '@/features/group-settings';
+import { ForwardChatModal } from '@/features/forward-message/ui/ForwardChatModal';
 import { SecretChatLockOverlay } from '@/features/secret-chat-unlock';
 import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
 import { ChatHeader } from './ui/ChatHeader';
@@ -121,6 +122,8 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 					onChatInfoRefresh={refetchChatInfo}
 				/>
 			)}
+
+			<ForwardChatModal />
 		</div>
 	);
 });

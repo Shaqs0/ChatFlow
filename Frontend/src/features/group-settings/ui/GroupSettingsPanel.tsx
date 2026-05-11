@@ -7,6 +7,8 @@ import { GroupSettingsInviteSection } from './sections/GroupSettingsInviteSectio
 import { GroupSettingsAddMemberSection } from './sections/GroupSettingsAddMemberSection';
 import { GroupSettingsMembersSection } from './sections/GroupSettingsMembersSection';
 import { GroupSettingsOwnerActionsSection } from './sections/GroupSettingsOwnerActionsSection';
+import { GroupSettingsPhotosSection } from './sections/GroupSettingsPhotosSection';
+import { canEditGroupMeta } from '../model/permissions';
 
 export function GroupSettingsPanel({ chatId, details, isOpen, onClose, onChatInfoRefresh }: GroupSettingsPanelProps) {
 	const { t } = useTranslation();
@@ -54,17 +56,16 @@ export function GroupSettingsPanel({ chatId, details, isOpen, onClose, onChatInf
 
 							{details && (
 								<div className="flex flex-col gap-4">
+									<GroupSettingsPhotosSection chatId={chatId} canManage={canEditGroupMeta(s.myRole)} />
+
 									<GroupSettingsMetaSection
 										myRole={s.myRole}
-										isPublicGroup={s.isPublicGroup}
 										editTitle={s.editTitle}
 										setEditTitle={s.setEditTitle}
 										editDescription={s.editDescription}
 										setEditDescription={s.setEditDescription}
 										editReadOld={s.editReadOld}
 										setEditReadOld={s.setEditReadOld}
-										editType={s.editType}
-										setEditType={s.setEditType}
 										saveBusy={s.saveBusy}
 										onSave={s.onSaveMeta}
 									/>

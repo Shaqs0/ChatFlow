@@ -162,11 +162,10 @@ export function RegisterForm() {
 					{getAuthErrorMessage(error, t, i18n.language)}
 				</p>
 			)}
-			<div className="mt-1 flex justify-between text-sm text-blue-600 dark:text-blue-400">
+			<div className="mt-1 flex justify-center text-sm text-blue-600 dark:text-blue-400">
 				<Link to={ROUTES.login} className="hover:underline">
 					{t('auth.register.hasAccount')}
 				</Link>
-				<span className="cursor-pointer hover:underline">{t('auth.register.qrLogin')}</span>
 			</div>
 		</form>
 

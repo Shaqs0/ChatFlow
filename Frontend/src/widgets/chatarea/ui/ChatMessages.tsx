@@ -26,6 +26,7 @@ export const ChatMessages = memo<ChatMessagesProps>(
 							endRef={endRef}
 							chatId={chatId}
 							isGroupChat={isGroupChat}
+							isSecretChat={!!isSecret}
 							onScroll={handleScroll}
 						/>
 					</div>
