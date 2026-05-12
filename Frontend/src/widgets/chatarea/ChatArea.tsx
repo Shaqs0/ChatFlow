@@ -17,14 +17,26 @@ import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
 import { ChatHeader } from './ui/ChatHeader';
 import { ChatMessages } from './ui/ChatMessages';
 import { ChatLoadingState, EmptyChatState } from './ui/ChatStates';
+import { useChatMessages } from '@/entities/message/model/useChatMessages';
+import { useChatMessageSearch } from './model/useChatMessageSearch';
 
 interface ChatAreaProps {
 	chatId?: string;
 }
 
 export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
-	const search = useRouterState({ select: (state) => state.location.search });
-	const chatId = propChatId || getChatIdFromSearch(search);
+	const routeSearch = useRouterState({ select: (state) => state.location.search });
+	const chatId = propChatId || getChatIdFromSearch(routeSearch);
+
+	const hm = useChatMessages(chatId);
+	const messageSearch = useChatMessageSearch({
+		chatId,
+		messages: hm.messages,
+		scrollToMessageId: hm.scrollToMessageId,
+		loadOlderChunk: hm.loadOlderChunk,
+		paginationTotal: hm.paginationTotal,
+		loadingMessages: hm.loading,
+	});
 
 	const { data: chats = [] } = useChatsList();
 	const isGroup = useMemo(() => {
@@ -99,12 +111,18 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 				onOpenGroupSettings={
 					chatInfo.type === 'group' ? () => setGroupPanelOpen(true) : undefined
 				}
+				messageSearch={messageSearch}
 			/>
 
 			<PinnedMessagesPanel chatId={chatId} />
 
 			<ChatMessages
 				chatId={chatId}
+				messages={hm.messages}
+				highlightedMessageId={messageSearch.highlightedMessageId}
+				containerRef={hm.containerRef}
+				endRef={hm.endRef}
+				handleScroll={hm.handleScroll}
 				onUserInteraction={handleUserInteraction}
 				isGroupChat={chatInfo.type === 'group'}
 				peerPersonId={chatInfo.type === 'private' ? chatInfo.personId : null}

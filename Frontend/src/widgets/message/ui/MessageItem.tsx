@@ -5,6 +5,7 @@ import { $auth } from '@/features/auth/model/auth';
 import { startEditing } from '@/features/edit-message/model/editing';
 import { deleteMessageFx } from '@/features/delete-message/model/deleteMessageFx';
 import { MessageBubble } from '@/entities/message/ui/MessageBubble';
+import { MESSAGE_BUBBLE_WIDTH_CLASSNAME } from '@/entities/message/ui/messageBubbleSizing';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useMediaQuery } from '@/shared/lib/useMediaQuery';
@@ -26,6 +27,8 @@ type Props = Message & {
 	isSecretChat?: boolean;
 	isFirstFromSender?: boolean;
 	showReadReceipt?: boolean;
+	/** Подсветка при поиске по чату (Telegram‑style). */
+	highlightInSearch?: boolean;
 };
 
 function GroupIncomingAvatar({ personId }: { personId: string }) {
@@ -67,6 +70,7 @@ export function MessageItem({
 	isSecretChat = false,
 	isFirstFromSender = true,
 	showReadReceipt = false,
+	highlightInSearch = false,
 }: Props) {
 	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
@@ -222,6 +226,7 @@ export function MessageItem({
 			messageId={messageId}
 			attachments={attachments}
 			groupReadReceipt={showReadReceipt}
+			highlightSearchMatch={highlightInSearch}
 		/>
 	);
 
@@ -247,22 +252,31 @@ export function MessageItem({
 		) : null;
 
 	const bubbleWrapClass = openMenuOnClick ? 'cursor-pointer' : 'cursor-default select-none [-webkit-touch-callout:none]';
+	const bubbleInteractiveClass = `${bubbleWrapClass} touch-manipulation`.trim();
+
+	/** Хитбокс совпадает по ширине с пузырьком (`messageBubbleSizing`). */
+	const bubbleHitboxClass =
+		`flex flex-col ${MESSAGE_BUBBLE_WIDTH_CLASSNAME} ${bubbleInteractiveClass}`.trim();
 
 	if (!isGroupChat) {
 		return (
 			<>
-				<div
-					ref={messageRef}
-					role="presentation"
-					onClick={handleClick}
-					onContextMenu={handleContextMenu}
-					onPointerDown={handlePointerDown}
-					onPointerMove={handlePointerMove}
-					onPointerUp={handlePointerEnd}
-					onPointerCancel={handlePointerEnd}
-					className={`flex w-full touch-manipulation ${bubbleWrapClass} ${isMine ? 'justify-end' : 'justify-start'}`}
-				>
-					{bubble}
+				<div className={`flex min-h-0 w-full min-w-0 ${isMine ? 'justify-end' : 'justify-start'}`}>
+					<div
+						ref={messageRef}
+						data-message-root="1"
+						data-message-id={messageId}
+						role="presentation"
+						onClick={handleClick}
+						onContextMenu={handleContextMenu}
+						onPointerDown={handlePointerDown}
+						onPointerMove={handlePointerMove}
+						onPointerUp={handlePointerEnd}
+						onPointerCancel={handlePointerEnd}
+						className={bubbleHitboxClass}
+					>
+						{bubble}
+					</div>
 				</div>
 				{menuPortal}
 			</>
@@ -272,18 +286,20 @@ export function MessageItem({
 	if (isMine) {
 		return (
 			<>
-				<div
-					ref={messageRef}
-					role="presentation"
-					onClick={handleClick}
-					onContextMenu={handleContextMenu}
-					onPointerDown={handlePointerDown}
-					onPointerMove={handlePointerMove}
-					onPointerUp={handlePointerEnd}
-					onPointerCancel={handlePointerEnd}
-					className={`flex w-full min-w-0 touch-manipulation justify-end ${bubbleWrapClass}`}
-				>
-					<div className="min-w-0 w-full max-w-[min(78vw,28rem)] text-right sm:max-w-[75%]">
+				<div className="flex min-h-0 min-w-0 w-full justify-end">
+					<div
+						ref={messageRef}
+						data-message-root="1"
+						data-message-id={messageId}
+						role="presentation"
+						onClick={handleClick}
+						onContextMenu={handleContextMenu}
+						onPointerDown={handlePointerDown}
+						onPointerMove={handlePointerMove}
+						onPointerUp={handlePointerEnd}
+						onPointerCancel={handlePointerEnd}
+						className={`${bubbleHitboxClass} items-end text-right`}
+					>
 						{bubble}
 					</div>
 				</div>
@@ -296,35 +312,39 @@ export function MessageItem({
 
 	return (
 		<>
-			<div
-				ref={messageRef}
-				role="presentation"
-				onClick={handleClick}
-				onContextMenu={handleContextMenu}
-				onPointerDown={handlePointerDown}
-				onPointerMove={handlePointerMove}
-				onPointerUp={handlePointerEnd}
-				onPointerCancel={handlePointerEnd}
-				className={`flex w-full max-w-full touch-manipulation gap-3 ${bubbleWrapClass}`}
-			>
-				<div className="flex w-11 shrink-0 flex-col justify-end pb-0.5 pt-0.5">
+			<div className="flex w-full max-w-full gap-3 pointer-events-none">
+				<div className="pointer-events-auto flex w-11 shrink-0 flex-col justify-end pb-0.5 pt-0.5">
 					{isFirstFromSender ? (
 						<GroupIncomingAvatar personId={senderId} />
 					) : (
 						<span className="block min-h-[2px] w-11" aria-hidden />
 					)}
 				</div>
-				<div className="flex min-w-0 flex-1 flex-col items-stretch gap-1">
-					{isFirstFromSender ? (
-						<div className="inline-flex max-w-[min(78vw,28rem)] min-w-0 flex-col gap-1 self-start sm:max-w-[75%]">
-							<span className="break-words pl-0.5 text-[15px] font-semibold leading-tight tracking-tight text-[#2b9ce6] dark:text-sky-400">
-								{fullName}
-							</span>
-							{bubble}
-						</div>
-					) : (
-						<div className="flex justify-start">{bubble}</div>
-					)}
+				<div className="pointer-events-none flex min-h-0 min-w-0 flex-1 flex-col items-stretch gap-1">
+					<div
+						ref={messageRef}
+						data-message-root="1"
+						data-message-id={messageId}
+						role="presentation"
+						onClick={handleClick}
+						onContextMenu={handleContextMenu}
+						onPointerDown={handlePointerDown}
+						onPointerMove={handlePointerMove}
+						onPointerUp={handlePointerEnd}
+						onPointerCancel={handlePointerEnd}
+						className={`pointer-events-auto flex flex-col ${MESSAGE_BUBBLE_WIDTH_CLASSNAME} gap-1 self-start ${bubbleInteractiveClass}`}
+					>
+						{isFirstFromSender ? (
+							<>
+								<span className="break-words pl-0.5 text-[15px] font-semibold leading-tight tracking-tight text-[#2b9ce6] dark:text-sky-400">
+									{fullName}
+								</span>
+								{bubble}
+							</>
+						) : (
+							bubble
+						)}
+					</div>
 				</div>
 			</div>
 			{menuPortal}

@@ -21,7 +21,7 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 	return (
 		<>
 			<div
-				className="flex cursor-pointer items-center gap-3 border-b border-gray-200/50 bg-white px-4 py-2.5 transition-colors hover:bg-gray-50 dark:border-slate-600/50 dark:bg-slate-900/80 dark:hover:bg-slate-800/80"
+				className="flex cursor-pointer items-center gap-3 border-b border-gray-200/50 bg-white px-4 py-2.5 transition-colors hover:bg-gray-50 dark:border-slate-600/50 dark:bg-slate-950 dark:hover:bg-slate-900/65"
 				onClick={() => setOpen(true)}
 			>
 				<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-500/10 dark:bg-blue-500/20">

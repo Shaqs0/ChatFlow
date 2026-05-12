@@ -17,6 +17,7 @@ type Props = {
 	containerRef: RefObject<HTMLDivElement | null>;
 	endRef: RefObject<HTMLDivElement | null>;
 	onScroll: () => void;
+	highlightedMessageId: string | null;
 };
 
 export function MessageList({
@@ -27,6 +28,7 @@ export function MessageList({
 	containerRef,
 	endRef,
 	onScroll,
+	highlightedMessageId,
 }: Props) {
 	const { i18n } = useTranslation();
 	const auth = useUnit($auth);
@@ -81,6 +83,7 @@ export function MessageList({
 									isSecretChat={isSecretChat}
 									isFirstFromSender={isFirstFromSender}
 									showReadReceipt={showReadReceipt}
+									highlightInSearch={highlightedMessageId === msg.messageId}
 								/>
 							);
 						})}

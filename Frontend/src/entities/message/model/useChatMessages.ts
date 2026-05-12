@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { useUnit } from 'effector-react';
 import {
 	$messages,
@@ -23,10 +24,13 @@ const NEAR_BOTTOM_PX = 160;
 interface UseChatMessagesReturn {
   messages: ReturnType<typeof $messages.getState>;
   loading: boolean;
-  containerRef: React.RefObject<HTMLDivElement | null>;
-  endRef: React.RefObject<HTMLDivElement | null>;
+  containerRef: RefObject<HTMLDivElement | null>;
+  endRef: RefObject<HTMLDivElement | null>;
   handleScroll: () => void;
   scrollToBottom: () => void;
+  paginationTotal: number | null;
+  scrollToMessageId: (messageId: string) => void;
+  loadOlderChunk: () => Promise<boolean>;
 }
 
 export function useChatMessages(chatId?: string): UseChatMessagesReturn {
@@ -46,6 +50,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 
 	const offsetRef = useRef(0);
 	const totalCountRef = useRef<number | null>(null);
+	const [paginationTotal, setPaginationTotal] = useState<number | null>(null);
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const endRef = useRef<HTMLDivElement | null>(null);
 	const nearBottomRef = useRef(true);
@@ -130,6 +135,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					: normalized;
 
 				totalCountRef.current = res.pagination.totalCount;
+				setPaginationTotal(res.pagination.totalCount);
 
 				if (replace) {
 					const currentMessages = $messages.getState();
@@ -183,6 +189,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		setMessages(tempMessages);
 		offsetRef.current = 0;
 		totalCountRef.current = null;
+		setPaginationTotal(null);
 		loadMessages(0, true);
 	}, [chatId]);
 
@@ -195,8 +202,43 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		if (!privateKeyUnlocked) return;
 		offsetRef.current = 0;
 		totalCountRef.current = null;
+		setPaginationTotal(null);
 		loadMessages(0, true);
 	}, [privateKeyUnlocked, chatId]);
+
+	const scrollToMessageId = useCallback((messageId: string) => {
+		const root = containerRef.current;
+		if (!root) return;
+		try {
+			const el = root.querySelector(
+				`[data-message-root="1"][data-message-id="${CSS.escape(messageId)}"]`,
+			);
+			el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		} catch {
+			const el = root.querySelector(`[data-message-root="1"][data-message-id="${messageId}"]`);
+			el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		}
+	}, []);
+
+	const loadOlderChunk = useCallback(async (): Promise<boolean> => {
+		const container = containerRef.current;
+		if (!chatId || loading) return false;
+		const total = totalCountRef.current;
+		if (total !== null && chatMessages.filter((m) => !m.pending).length >= total) return false;
+
+		if (container) {
+			const prevHeight = container.scrollHeight;
+			const prevTop = container.scrollTop;
+			await loadMessages(offsetRef.current, false);
+			requestAnimationFrame(() => {
+				const newHeight = container.scrollHeight;
+				container.scrollTop = newHeight - prevHeight + prevTop;
+			});
+		} else {
+			await loadMessages(offsetRef.current, false);
+		}
+		return true;
+	}, [chatId, loading, chatMessages, loadMessages]);
 
 	return {
 		messages: chatMessages,
@@ -205,5 +247,8 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		endRef,
 		handleScroll,
 		scrollToBottom,
+		paginationTotal,
+		scrollToMessageId,
+		loadOlderChunk,
 	};
 }

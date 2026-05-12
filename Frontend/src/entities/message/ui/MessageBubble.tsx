@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '@/shared/lib/formatTime';
+import { MESSAGE_BUBBLE_WIDTH_CLASSNAME } from './messageBubbleSizing';
 import type { Message, MessageAttachment } from '../types/message.types';
 import { MessageAttachments } from './MessageAttachments';
 import { GroupReadMeta } from '@/features/chat-read/ui/GroupReadMeta';
@@ -13,6 +14,8 @@ type Props = Pick<Message, 'text' | 'created' | 'updated' | 'pending' | 'error' 
 	messageId?: string;
 	attachments?: MessageAttachment[];
 	groupReadReceipt?: boolean;
+	/** Активное совпадение поиска по чату — лёгкий акцент у нижней кромки пузырька. */
+	highlightSearchMatch?: boolean;
 };
 
 export function MessageBubble({
@@ -31,17 +34,13 @@ export function MessageBubble({
 	messageId,
 	attachments,
 	groupReadReceipt = false,
+	highlightSearchMatch = false,
 }: Props) {
 	const { t } = useTranslation();
 
-	const groupMineMinW =
-		isGroupChat && isMine && !stretchToColumn
-			? 'min-w-[min(4rem,90vw)] sm:min-w-[4.5rem]'
-			: 'min-w-0';
-
 	const layoutCls = stretchToColumn
 		? 'flex w-full min-w-0 max-w-none flex-col'
-		: `inline-block max-w-[min(78vw,28rem)] min-w-0 align-top sm:max-w-[75%] ${groupMineMinW}`;
+		: `block align-top ${MESSAGE_BUBBLE_WIDTH_CLASSNAME}`;
 
 	const metaRowCls = isGroupChat && isMine ? 'flex-nowrap' : 'flex-wrap';
 
@@ -65,13 +64,13 @@ export function MessageBubble({
 		<div
 			className={`${layoutCls} px-3 py-2 text-[15px] leading-snug transition-all ${tone} ${pending ? 'italic opacity-70' : ''}`}
 		>
-			<div className={stretchToColumn ? 'contents' : 'flex min-w-0 flex-col'}>
+			<div className={stretchToColumn ? 'contents' : 'flex w-full min-h-0 flex-col'}>
 				{chatId && messageId && attachments && attachments.length > 0 ? (
 					<MessageAttachments chatId={chatId} messageId={messageId} attachments={attachments} isMine={isMine} />
 				) : null}
 				{text ? (
 					<span
-						className={`block min-w-0 max-w-full whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${isMine ? 'text-right' : ''}`}
+						className={`block w-full whitespace-pre-wrap break-words ${isMine ? 'text-right' : ''}`}
 					>
 						{text}
 					</span>
@@ -101,6 +100,11 @@ export function MessageBubble({
 						)}
 					</span>
 				</div>
+				{highlightSearchMatch ?
+					<div className="pointer-events-none mx-0 mt-2 w-full shrink-0 px-0.5" aria-hidden>
+						<div className="h-0.5 w-full rounded-full bg-linear-to-r from-transparent via-white/90 to-transparent" />
+					</div>
+				:	null}
 			</div>
 		</div>
 	);
