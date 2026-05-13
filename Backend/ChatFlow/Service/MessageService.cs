@@ -374,6 +374,9 @@ public class MessageService: IMessageService
         List<PersonReadMessage> readMessages = new List<PersonReadMessage>();
         foreach (var personRead in message.Views)
         {
+            if (personRead.PersonId == message.SenderId)
+                continue;
+
             var result = await _profileRepository.GetSummaryPersonDataAsync(personRead.PersonId);
             
             if (result is null)
@@ -424,7 +427,7 @@ public class MessageService: IMessageService
             Type = ResponseType.Ok,
             Status = 200,
             Successfully = true,
-            Data = new CountReadMessage{ Count = message.Views.Count }
+            Data = new CountReadMessage{ Count = message.Views.Count(v => v.PersonId != message.SenderId) }
         };
     }
 

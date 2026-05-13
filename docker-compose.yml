@@ -23,11 +23,14 @@ services:
     volumes:
       - /etc/letsencrypt/options-ssl-nginx.conf:/etc/ssl/options-ssl-nginx.conf:ro
       - /etc/letsencrypt/ssl-dhparams.pem:/etc/ssl/ssl-dhparams.pem:ro
+      # Все TLS-сертификаты с хоста (chatflowonline.ru, api.*, admin.api.chatflowonline.ru и др.)
+      # live/ — symlink'и, archive/ — реальные файлы; оба каталога нужны для корректной работы.
       - /etc/letsencrypt/live:/etc/letsencrypt/live:ro
       - /etc/letsencrypt/archive:/etc/letsencrypt/archive:ro
       - nginx_log_volume:/var/log/nginx/
     depends_on:
       - chat-flow
+      - admin
     networks:
       - net
     healthcheck:
@@ -58,6 +61,18 @@ services:
     networks:
       - net
       - elastic
+
+  admin:
+    environment:
+      Vault__Address: ${VAULT_ADDR}
+      Vault__RoleId: ${VAULT_ROLE_ID}
+      Vault__SecretId: ${VAULT_SECRET_ID}
+      ADMIN_SUPER_EMAIL: ${ADMIN_SUPER_EMAIL}
+      ADMIN_SUPER_PASSWORD_HASH: ${ADMIN_SUPER_PASSWORD_HASH}
+    image: chatflow-admin:latest
+    restart: always
+    networks:
+      - net
         
   frontend:
     build:

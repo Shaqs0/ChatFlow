@@ -8,7 +8,7 @@ import { PhoneCountrySelect } from './PhoneCountrySelect';
 type PhoneInputProps = {
 	value?: string;
 	defaultCountry?: Country;
-	onChange: (value?: string) => void;
+	onChange: (value: string) => void;
 	disabled?: boolean;
 	placeholder?: string;
 	error?: boolean;
@@ -76,7 +76,7 @@ export function PhoneInput({
 			}}
 			onChange={(next) => {
 				if (!next) {
-					onChange(next);
+					onChange('');
 					return;
 				}
 

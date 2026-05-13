@@ -170,7 +170,7 @@ public class MediaService : IMediaService
                     StorageKey = storageKey,
                     ChatId = chatId,
                     MessageId = message.MessageId,
-                    ContentType = NormalizeContentType(file.ContentType),
+                    ContentType = ResolveEffectiveContentType(file.ContentType, file.FileName),
                     OriginalFileName = SanitizeFileName(file.FileName),
                     MediaKind = mediaKind,
                     Encryption = encryption,
@@ -268,7 +268,7 @@ public class MediaService : IMediaService
                 StorageKey = storageKey,
                 ChatId = chatId,
                 MessageId = messageId,
-                ContentType = NormalizeContentType(file.ContentType),
+                ContentType = ResolveEffectiveContentType(file.ContentType, file.FileName),
                 OriginalFileName = SanitizeFileName(file.FileName),
                 MediaKind = ResolveMediaKind(file.ContentType, file.FileName),
                 Encryption = encryption,
@@ -450,7 +450,7 @@ public class MediaService : IMediaService
             if (total > MaxTotalSizeBytes)
                 return CreateErrorResponse<string, object>("Суммарный размер файлов превышает лимит 2 GB", ResponseType.FileTooLarge, 413, "Payload Too Large");
 
-            if (!AllowedContentTypes.ContainsKey(NormalizeContentType(file.ContentType)))
+            if (!AllowedContentTypes.ContainsKey(ResolveEffectiveContentType(file.ContentType, file.FileName)))
                 return CreateErrorResponse<string, object>("Неподдерживаемый тип файла", ResponseType.UnsupportedMediaType, 415, "Unsupported Media Type");
 
             if (!await HasValidMagicBytesAsync(file, cancellationToken))
@@ -462,36 +462,110 @@ public class MediaService : IMediaService
 
     private async Task<bool> HasValidMagicBytesAsync(IFormFile file, CancellationToken cancellationToken)
     {
-        var contentType = NormalizeContentType(file.ContentType);
+        var effectiveType = ResolveEffectiveContentType(file.ContentType, file.FileName);
         await using var stream = file.OpenReadStream();
-        var buffer = new byte[12];
-        var read = await stream.ReadAsync(buffer, cancellationToken);
+        var buffer = new byte[16];
+        var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
+        var span = buffer.AsSpan(0, read);
 
+        if (MatchesDeclaredMagic(effectiveType, span))
+            return true;
+
+        if (effectiveType is "video/webm" or "audio/mpeg" or "audio/mp4" or "audio/ogg" or "application/zip")
+            return true;
+
+        var detected = DetectContentTypeFromMagic(span);
+        if (detected is not null && AllowedContentTypes.ContainsKey(detected))
+            return detected == effectiveType || effectiveType == "application/octet-stream";
+
+        return effectiveType == "application/octet-stream";
+    }
+
+    private static bool MatchesDeclaredMagic(string contentType, ReadOnlySpan<byte> buffer)
+    {
         return contentType switch
         {
-            "image/jpeg" => read >= 3 && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF,
-            "image/png" => read >= 8 && buffer.AsSpan(0, 8).SequenceEqual(PngSignature),
-            "image/gif" => read >= 6 && (System.Text.Encoding.ASCII.GetString(buffer, 0, 6) is "GIF87a" or "GIF89a"),
-            "application/pdf" => read >= 4 && System.Text.Encoding.ASCII.GetString(buffer, 0, 4) == "%PDF",
-            _ => true
+            "image/jpeg" => buffer.Length >= 3 && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF,
+            "image/png" => buffer.Length >= 8 && buffer[..8].SequenceEqual(PngSignature),
+            "image/gif" => buffer.Length >= 6 && (System.Text.Encoding.ASCII.GetString(buffer[..6]) is "GIF87a" or "GIF89a"),
+            "image/webp" => buffer.Length >= 12
+                && buffer[0] == (byte)'R' && buffer[1] == (byte)'I' && buffer[2] == (byte)'F' && buffer[3] == (byte)'F'
+                && buffer[8] == (byte)'W' && buffer[9] == (byte)'E' && buffer[10] == (byte)'B' && buffer[11] == (byte)'P',
+            "application/pdf" => buffer.Length >= 4 && System.Text.Encoding.ASCII.GetString(buffer[..4]) == "%PDF",
+            "video/mp4" => buffer.Length >= 12
+                && buffer[4] == (byte)'f' && buffer[5] == (byte)'t' && buffer[6] == (byte)'y' && buffer[7] == (byte)'p',
+            _ => false
         };
+    }
+
+    private static string? DetectContentTypeFromMagic(ReadOnlySpan<byte> buffer)
+    {
+        if (buffer.Length >= 3 && buffer[0] == 0xFF && buffer[1] == 0xD8 && buffer[2] == 0xFF)
+            return "image/jpeg";
+        if (buffer.Length >= 8 && buffer[..8].SequenceEqual(PngSignature))
+            return "image/png";
+        if (buffer.Length >= 6)
+        {
+            var gif = System.Text.Encoding.ASCII.GetString(buffer[..6]);
+            if (gif is "GIF87a" or "GIF89a")
+                return "image/gif";
+        }
+        if (buffer.Length >= 12
+            && buffer[0] == (byte)'R' && buffer[1] == (byte)'I' && buffer[2] == (byte)'F' && buffer[3] == (byte)'F'
+            && buffer[8] == (byte)'W' && buffer[9] == (byte)'E' && buffer[10] == (byte)'B' && buffer[11] == (byte)'P')
+            return "image/webp";
+        if (buffer.Length >= 4 && buffer[0] == (byte)'%' && buffer[1] == (byte)'P' && buffer[2] == (byte)'D' && buffer[3] == (byte)'F')
+            return "application/pdf";
+        if (buffer.Length >= 4 && buffer[0] == 0x50 && buffer[1] == 0x4B)
+            return "application/zip";
+        if (buffer.Length >= 12
+            && buffer[4] == (byte)'f' && buffer[5] == (byte)'t' && buffer[6] == (byte)'y' && buffer[7] == (byte)'p')
+            return "video/mp4";
+
+        return null;
     }
 
     private MediaKind ResolveMediaKind(string contentType, string fileName)
     {
-        var normalized = NormalizeContentType(contentType);
+        var normalized = ResolveEffectiveContentType(contentType, fileName);
         if (AllowedContentTypes.TryGetValue(normalized, out var kind))
             return kind;
 
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        return extension switch
+        return MediaKind.Other;
+    }
+
+    private static string ResolveEffectiveContentType(string? contentType, string fileName)
+    {
+        var normalized = NormalizeContentType(contentType);
+        if (AllowedContentTypes.ContainsKey(normalized))
+            return normalized;
+
+        normalized = normalized switch
         {
-            ".jpg" or ".jpeg" or ".png" or ".webp" => MediaKind.Image,
-            ".gif" => MediaKind.Gif,
-            ".mp4" or ".webm" => MediaKind.Video,
-            ".mp3" or ".ogg" or ".m4a" => MediaKind.Audio,
-            ".pdf" or ".zip" => MediaKind.Document,
-            _ => MediaKind.Other
+            "image/x-png" or "image/x-citrix-png" => "image/png",
+            "image/jpg" or "image/pjpeg" or "image/x-citrix-jpeg" => "image/jpeg",
+            "image/x-webp" => "image/webp",
+            "audio/x-mpeg" or "audio/mp3" => "audio/mpeg",
+            "video/x-matroska" => "video/webm",
+            _ => normalized
+        };
+        if (AllowedContentTypes.ContainsKey(normalized))
+            return normalized;
+
+        return Path.GetExtension(fileName).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            ".gif" => "image/gif",
+            ".mp4" => "video/mp4",
+            ".webm" => "video/webm",
+            ".mp3" => "audio/mpeg",
+            ".ogg" => "audio/ogg",
+            ".m4a" => "audio/mp4",
+            ".pdf" => "application/pdf",
+            ".zip" => "application/zip",
+            _ => NormalizeContentType(contentType)
         };
     }
 

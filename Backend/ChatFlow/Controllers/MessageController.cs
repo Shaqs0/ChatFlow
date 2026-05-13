@@ -250,7 +250,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     [HttpPost("{chatId}/messages/media")]
     [ApiVersion("1.0")]
     [RequestSizeLimit(2_200_000_000)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 2_200_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 2_200_000_000, ValueLengthLimit = int.MaxValue, MultipartHeadersLengthLimit = int.MaxValue)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, SendMessage>), StatusCodes.Status400BadRequest)]
@@ -277,6 +277,17 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
         catch (OperationCanceledException)
         {
             return StatusCode(StatusCodes.Status499ClientClosedRequest, "Client closed request");
+        }
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new BaseResponse<string, SendMessage>
+            {
+                Message = "Размер запроса превышает допустимый лимит",
+                Type = ResponseType.FileTooLarge,
+                Status = 413,
+                Successfully = false,
+                Errors = "Payload Too Large"
+            });
         }
         catch (InvalidDataException ex)
         {
@@ -355,7 +366,7 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
     [ApiVersion("1.0")]
     [HttpPut("{chatId}/messages/{messageId}/media/{attachmentId}")]
     [RequestSizeLimit(550_000_000)]
-    [RequestFormLimits(MultipartBodyLengthLimit = 550_000_000)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 550_000_000, ValueLengthLimit = int.MaxValue, MultipartHeadersLengthLimit = int.MaxValue)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<string, MessageAttachment>), StatusCodes.Status400BadRequest)]
@@ -628,6 +639,8 @@ public class MessagesController(ILogger<MessagesController> logger, IMessageServ
 
         request.Files.AddRange(form.Files.GetFiles("files"));
         request.Files.AddRange(form.Files.GetFiles("files[]"));
+        request.Files.AddRange(form.Files.GetFiles("file"));
+        request.Files.AddRange(form.Files.GetFiles("file[]"));
 
         if (request.Files.Count == 0)
             request.Files.AddRange(form.Files);

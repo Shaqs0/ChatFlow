@@ -5,12 +5,14 @@ using Admin.Configuration;
 using Admin.Middleware;
 using Admin.Services;
 using ChatFlow;
+using ChatFlow.Configuration;
 using ChatFlow.Enums;
 using ChatFlow.Repository;
 using ChatFlow.Repository.Interfaces;
 using ChatFlow.Service;
 using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -20,10 +22,21 @@ using ServerVersion = Microsoft.EntityFrameworkCore.ServerVersion;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration
-    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
+if (!builder.Environment.IsDevelopment())
+    await builder.Configuration.AddVaultSecrets();
+else
+{
+    builder.Configuration
+        .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+        .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables();
+    Console.WriteLine("Использование локальных конфигураций");
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
 
 builder.Services.Configure<AdminJwtOptions>(builder.Configuration.GetSection(AdminJwtOptions.SectionName));
 var adminJwt = builder.Configuration.GetSection(AdminJwtOptions.SectionName).Get<AdminJwtOptions>()
@@ -127,6 +140,8 @@ builder.Services.AddScoped<AdminSupportReadService>();
 builder.Services.AddScoped<AdminChatReadService>();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 await SuperAdminBootstrapper.RunAsync(app);
 

@@ -64,7 +64,6 @@ export async function uploadMyAvatar(file: File, top = 0, left = 0): Promise<voi
 
 	await api.post('/users/me/avatar', formData, {
 		params: { top, left },
-		headers: { 'Content-Type': 'multipart/form-data' },
 	});
 }
 

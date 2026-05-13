@@ -11,7 +11,16 @@ build-chatflow-service-job:
   tags:
     - chatFlow
   script:
-    - docker build -t chatflow-service -f Backend/ChatFlow/Dockerfile Backend/ChatFlow
+    - docker build -t chatflow-service:latest -f Backend/ChatFlow/Dockerfile Backend/ChatFlow
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "development/dev"'
+
+build-chatflow-admin-job:
+  stage: build
+  tags:
+    - chatFlow
+  script:
+    - docker build -t chatflow-admin:latest -f Backend/Admin/Dockerfile Backend
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "development/dev"'
 
@@ -21,11 +30,16 @@ deploy-job:
   stage: deploy
   tags:
     - chatFlow
+  needs:
+    - build-chatflow-service-job
+    - build-chatflow-admin-job
   script:
     - export Vault__Address=$VAULT_ADDR
     - export Vault__RoleId=$VAULT_ROLE_ID
     - export Vault__SecretId=$VAULT_SECRET_ID
     - export VITE_API_URL=$VITE_API_URL
+    - export ADMIN_SUPER_EMAIL=$ADMIN_SUPER_EMAIL
+    - export ADMIN_SUPER_PASSWORD_HASH=$ADMIN_SUPER_PASSWORD_HASH
       
     - docker compose down
     - docker compose build --no-cache

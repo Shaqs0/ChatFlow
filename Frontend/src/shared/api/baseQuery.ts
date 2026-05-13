@@ -1,4 +1,4 @@
-import axios, { AxiosError, AxiosHeaders } from 'axios';
+import axios, { AxiosError} from 'axios';
 import { redirect, isRedirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
 import { BASE_URL } from '../config/env';
@@ -24,16 +24,13 @@ export const api = axios.create({
 	withCredentials: true,
 });
 
-api.interceptors.request.use((config) => {
-	/**
-	 * У инстанса задан Content-Type: application/json.
-	 * В transformRequest axios при этом превращает FormData в JSON — ломается POST multipart (медиа в чат).
-	 * Сбрасываем тип, чтобы браузер выставил multipart с boundary.
-	 */
-	if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
-		const headers = AxiosHeaders.from(config.headers);
-		headers.setContentType(undefined);
-		config.headers = headers;
+api.interceptors.request.use(config => {
+	if (config.data instanceof FormData && config.headers) {
+		if (typeof config.headers.delete === 'function') {
+			config.headers.delete('Content-Type');
+		} else {
+			delete (config.headers as Record<string, unknown>)['Content-Type'];
+		}
 	}
 	return config;
 });
