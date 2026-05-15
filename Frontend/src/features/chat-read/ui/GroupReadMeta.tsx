@@ -19,7 +19,7 @@ export function GroupReadMeta({ chatId, messageId, pending }: Props) {
 	const [panelOpen, setPanelOpen] = useState(false);
 	const wrapRef = useRef<HTMLSpanElement>(null);
 
-	const { data: count = 0, isError } = useQuery({
+	const { data: count = 0 } = useQuery({
 		queryKey: chatReadQueryKeys.readCount(chatId, messageId),
 		queryFn: () => fetchMessageReadCount(chatId, messageId),
 		staleTime: 10_000,
@@ -41,8 +41,6 @@ export function GroupReadMeta({ chatId, messageId, pending }: Props) {
 		document.addEventListener('mousedown', onPointerDown);
 		return () => document.removeEventListener('mousedown', onPointerDown);
 	}, [panelOpen]);
-
-	if (isError) return null;
 
 	const ticks = (
 		<span

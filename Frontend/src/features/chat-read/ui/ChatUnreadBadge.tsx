@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { fetchChatUnreadCount } from '@/entities/api/chatRead';
 import { fetchChatLastMessage } from '@/entities/chat/api/fetchChatLastMessage';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { $auth } from '@/features/auth/model/auth';
+import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 
 type Props = {
 	chatId: string;
@@ -19,6 +21,9 @@ async function fetchUnreadForSidebar(chatId: string): Promise<number> {
 }
 
 export function ChatUnreadBadge({ chatId }: Props) {
+	const search = useRouterState({ select: (s) => s.location.search });
+	const activeChatId = getChatIdFromSearch(search);
+
 	const { data } = useQuery({
 		queryKey: chatReadQueryKeys.unread(chatId),
 		queryFn: () => fetchUnreadForSidebar(chatId),
@@ -26,6 +31,7 @@ export function ChatUnreadBadge({ chatId }: Props) {
 	});
 
 	const count = data ?? 0;
+	if (activeChatId === chatId) return null;
 	if (count <= 0) return null;
 
 	return (

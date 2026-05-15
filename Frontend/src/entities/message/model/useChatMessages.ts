@@ -92,22 +92,22 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		if (readAckTimerRef.current) clearTimeout(readAckTimerRef.current);
 		readAckTimerRef.current = setTimeout(() => {
 			readAckTimerRef.current = null;
-			if (!nearBottomRef.current) return;
+			const list = chatMessagesRef.current;
+			if (!nearBottomRef.current || list.length === 0) return;
 			const me = authPersonIdRef.current;
 			if (!me) return;
-			const list = chatMessagesRef.current;
-			const lastIncoming = [...list]
-				.reverse()
-				.find((m) => !m.pending && !m.serviceMessage && m.senderId !== me);
-			if (!lastIncoming) return;
-			void postMarkMessageRead(chatId, lastIncoming.messageId)
+			/** В сторе сообщения от новых к старым — первое входящее = последнее по времени от собеседника. */
+			const cursor = list.find((m) => !m.pending && !m.serviceMessage && m.senderId !== me);
+			if (!cursor) return;
+			void postMarkMessageRead(chatId, cursor.messageId)
 				.then(() => {
+					queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
 					void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
 					void queryClient.invalidateQueries({
-						queryKey: chatReadQueryKeys.readCount(chatId, lastIncoming.messageId),
+						queryKey: chatReadQueryKeys.readCount(chatId, cursor.messageId),
 					});
 					void queryClient.invalidateQueries({
-						queryKey: chatReadQueryKeys.readList(chatId, lastIncoming.messageId),
+						queryKey: chatReadQueryKeys.readList(chatId, cursor.messageId),
 					});
 				})
 				.catch(() => {});
@@ -202,8 +202,18 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		if (!chatId || chatMessages.length === 0) return;
 		if (!nearBottomRef.current) return;
 		endRef.current?.scrollIntoView({ block: 'end', behavior: 'auto' });
+		updateNearBottom();
 		scheduleReadAck();
-	}, [chatId, chatMessages.length, stickScrollTrigger, scheduleReadAck]);
+	}, [chatId, chatMessages.length, stickScrollTrigger, scheduleReadAck, updateNearBottom]);
+
+	useEffect(() => {
+		if (!chatId || loading || chatMessages.length === 0) return;
+		const frame = requestAnimationFrame(() => {
+			updateNearBottom();
+			scheduleReadAck();
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [chatId, loading, chatMessages.length, scheduleReadAck, updateNearBottom]);
 
 	useEffect(() => {
 		if (!chatId) return;
