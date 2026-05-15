@@ -34,8 +34,9 @@ export function MessageList({
 	const auth = useUnit($auth);
 	const groups = useMemo(() => groupMessages(messages), [messages]);
 
+	/** Последнее своё сообщение в ленте — галочки прочитано (личка и группы). */
 	const lastOwnMessageIdForReadReceipt = useMemo(() => {
-		if (!isGroupChat || !auth?.personId) return null;
+		if (!auth?.personId) return null;
 		let last: string | null = null;
 		for (const { messages: groupMsgs } of groups) {
 			for (const msg of groupMsgs) {
@@ -44,7 +45,7 @@ export function MessageList({
 			}
 		}
 		return last;
-	}, [groups, isGroupChat, auth?.personId]);
+	}, [groups, auth?.personId]);
 
 	return (
 		<div
@@ -69,7 +70,6 @@ export function MessageList({
 								(!prev || Boolean(prev.serviceMessage) || prev.senderId !== msg.senderId);
 
 							const showReadReceipt =
-								Boolean(isGroupChat) &&
 								msg.messageId === lastOwnMessageIdForReadReceipt &&
 								!msg.pending &&
 								!msg.serviceMessage;

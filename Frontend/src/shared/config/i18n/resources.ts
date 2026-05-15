@@ -386,6 +386,9 @@ export const resources = {
 				edited: 'отредактировано',
 				readTicksSent: 'Отправлено',
 				readTicksRead: 'Прочитано',
+				readRecipientsTitle: 'Прочитали',
+				readRecipientsEmpty: 'Список недоступен',
+				readRecipientsHint: 'Кто прочитал сообщение',
 				sendFailed: 'Не удалось отправить сообщение',
 			},
 			group: {
@@ -844,6 +847,9 @@ export const resources = {
 				edited: 'edited',
 				readTicksSent: 'Sent',
 				readTicksRead: 'Read',
+				readRecipientsTitle: 'Read by',
+				readRecipientsEmpty: 'List unavailable',
+				readRecipientsHint: 'Who read this message',
 				sendFailed: 'Could not send the message',
 			},
 			group: {

@@ -4,6 +4,7 @@ import { useUnit } from 'effector-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { useChatsList } from '@/entities/chat/model/useChatsList';
+import { useChatsSortedByLastActivity } from '@/features/sidebar/model/useChatsSortedByLastActivity';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { usePerson } from '@/entities/person/model/usePerson';
@@ -48,18 +49,19 @@ export function ForwardChatModal() {
 	const { t } = useTranslation();
 	const draft = useUnit($forwardDraft);
 	const { data: chats = [] } = useChatsList();
+	const sortedChats = useChatsSortedByLastActivity(chats);
 	const [targetId, setTargetId] = useState<string | null>(null);
 	const [comment, setComment] = useState('');
 	const pending = useUnit(forwardMessageFx.pending);
 
 	const targets = useMemo(() => {
 		if (!draft) return [];
-		return chats.filter((c) => {
+		return sortedChats.filter((c) => {
 			if (c.chatId === draft.fromChatId) return false;
 			if (c.secret) return false;
 			return true;
 		});
-	}, [chats, draft]);
+	}, [sortedChats, draft]);
 
 	if (!draft) return null;
 

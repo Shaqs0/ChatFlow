@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '@/shared/lib/formatTime';
+import { messageShowsEditedLabel } from '@/shared/lib/messageEdited';
 import { MESSAGE_BUBBLE_WIDTH_CLASSNAME } from './messageBubbleSizing';
 import type { Message, MessageAttachment } from '../types/message.types';
 import { MessageAttachments } from './MessageAttachments';
@@ -91,7 +92,7 @@ export function MessageBubble({
 					) : null}
 					<span className="text-[11px] tabular-nums">
 						{formatTime(created)}
-						{(messageType === 'Updated' || (updated && updated !== created)) && (
+						{messageShowsEditedLabel({ messageType, created, updated }) && (
 							<span
 								className={`ml-1 text-[10px] italic ${isMine ? 'text-white/70' : 'text-gray-500 dark:text-slate-500'}`}
 							>

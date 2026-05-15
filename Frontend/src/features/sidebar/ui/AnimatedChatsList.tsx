@@ -7,7 +7,7 @@ import { ChatListLastMessageLine } from '@/entities/dialog/ChatListLastMessageLi
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 import { isGroupChatListItem } from '@/entities/chat/model/chatList.types';
-import { GroupChatUnreadBadge } from '@/features/chat-read/ui/GroupChatUnreadBadge';
+import { ChatUnreadBadge } from '@/features/chat-read/ui/ChatUnreadBadge';
 import { MoreHorizontalIcon } from '@/shared/ui/icons/ActionIcons';
 
 interface AnimatedChatsListProps {
@@ -126,7 +126,7 @@ const ChatItem = memo(function ChatItem({
 				>
 					<MoreHorizontalIcon className="h-5 w-5" aria-hidden />
 				</button>
-				{isGroup ? <GroupChatUnreadBadge chatId={chat.chatId} /> : null}
+				<ChatUnreadBadge chatId={chat.chatId} />
 			</motion.div>
 	);
 });

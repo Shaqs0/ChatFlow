@@ -193,6 +193,10 @@ export const connectWsFx = createEffect(() =>
 							return;
 						}
 
+						const svc =
+							(payload.serviceMessage as ServiceMessagePayload | undefined) ??
+							(payload.ServiceMessage as ServiceMessagePayload | undefined);
+
 						const tempMessageId =
 								pickStr(payload, ['tempId', 'TempId']) ||
 								findTempMessageByContent($messages.getState(), text, senderId);
@@ -209,10 +213,24 @@ export const connectWsFx = createEffect(() =>
 								editing: $editingMessage.getState(),
 								keepLocalText: dec.encrypted && dec.failed,
 							});
+							chatsRefreshed();
+						} else if (tempMessageId && tempMessageId === serverMessageId) {
+							updateMessage({
+								messageId: serverMessageId,
+								chatId,
+								...(dec.encrypted && dec.failed ? {} : { text }),
+								senderId,
+								created,
+								updated,
+								pending: false,
+								error: false,
+								messageType: 'Send',
+								...(wsKeys ? { keys: wsKeys } : {}),
+								...(wsSignature ? { signature: wsSignature } : {}),
+								...(svc ? { serviceMessage: svc } : {}),
+							});
+							chatsRefreshed();
 						} else if (!tempMessageId) {
-							const svc =
-									(payload.serviceMessage as ServiceMessagePayload | undefined) ??
-									(payload.ServiceMessage as ServiceMessagePayload | undefined);
 							addMessage({
 								messageId: serverMessageId,
 								chatId,

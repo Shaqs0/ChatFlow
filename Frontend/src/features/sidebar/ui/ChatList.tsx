@@ -5,9 +5,11 @@ import { AnimatedChatsList } from './AnimatedChatsList';
 import { EmptyChatsState } from './EmptyChatsState';
 import { ChatSkeletonList } from '@/entities';
 import { useChatsList } from '@/entities/chat/model/useChatsList';
+import { useChatsSortedByLastActivity } from '../model/useChatsSortedByLastActivity';
 
 export function ChatsList() {
 	const { data: chats = [], isPending } = useChatsList();
+	const sortedChats = useChatsSortedByLastActivity(chats);
 	/** Только первый запрос без данных — без скелетона при фоновом refetch (отправка сообщения и т.д.) */
 	const loading = isPending;
 	const [contextMenu, setContextMenu] = useState<{
@@ -27,7 +29,7 @@ export function ChatsList() {
 		} else if (!loading && chats.length === 0) {
 			setShowContent(true);
 		}
-	}, [loading, chats.length]);
+	}, [loading, sortedChats.length]);
 
 	const handleContextMenu = (e: React.MouseEvent, chatId: string) => {
 		e.preventDefault();
@@ -70,7 +72,7 @@ export function ChatsList() {
 		return () => document.removeEventListener('pointerdown', handlePointerOutside, true);
 	}, [contextMenu]);
 
-	const skeletonCount = chats.length > 0 ? Math.min(chats.length, 8) : 6;
+	const skeletonCount = sortedChats.length > 0 ? Math.min(sortedChats.length, 8) : 6;
 
 	return (
 		<>
@@ -85,7 +87,7 @@ export function ChatsList() {
 					>
 						<ChatSkeletonList count={skeletonCount} />
 					</motion.div>
-				) : chats.length === 0 ? (
+				) : sortedChats.length === 0 ? (
 					<motion.div
 						key="empty"
 						initial={{ opacity: 0 }}
@@ -104,7 +106,7 @@ export function ChatsList() {
 						transition={{ duration: 0.3 }}
 					>
 						<AnimatedChatsList
-							chats={chats}
+							chats={sortedChats}
 							onContextMenu={handleContextMenu}
 							onOpenRowMenu={openChatMenuFromAnchor}
 						/>

@@ -16,8 +16,29 @@ import { $auth } from '@/features/auth/model/auth';
 import { queryClient } from '@/app/providers/QueryClient';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { postMarkMessageRead } from '@/entities/api/chatRead';
+import type { Message } from '@/entities/message/types/message.types';
 
 const LIMIT = 30;
+
+/** После fetch offset=0 не теряем сообщения, уже пришедшие по WS, пока ответ API ещё без них. */
+function mergeFetchedMessagesWithExistingForChat(
+	chatId: string,
+	decrypted: Message[],
+	currentMessages: Message[],
+): Message[] {
+	const pendingAll = currentMessages.filter((m) => m.pending);
+	const others = currentMessages.filter((m) => m.chatId !== chatId && !m.pending);
+	const currentExisting = currentMessages.filter((m) => m.chatId === chatId && !m.pending);
+	const byId = new Map<string, Message>();
+	for (const m of decrypted) byId.set(m.messageId, m);
+	for (const m of currentExisting) {
+		if (!byId.has(m.messageId)) byId.set(m.messageId, m);
+	}
+	const mergedCurrent = [...byId.values()].sort(
+		(a, b) => new Date(b.created ?? 0).getTime() - new Date(a.created ?? 0).getTime(),
+	);
+	return [...mergedCurrent, ...others, ...pendingAll];
+}
 
 const NEAR_BOTTOM_PX = 160;
 
@@ -82,6 +103,12 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			void postMarkMessageRead(chatId, lastIncoming.messageId)
 				.then(() => {
 					void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
+					void queryClient.invalidateQueries({
+						queryKey: chatReadQueryKeys.readCount(chatId, lastIncoming.messageId),
+					});
+					void queryClient.invalidateQueries({
+						queryKey: chatReadQueryKeys.readList(chatId, lastIncoming.messageId),
+					});
 				})
 				.catch(() => {});
 		}, 500);
@@ -139,8 +166,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 
 				if (replace) {
 					const currentMessages = $messages.getState();
-					const tempMessages = currentMessages.filter((msg) => msg.pending);
-					setMessages([...decrypted, ...tempMessages]);
+					setMessages(mergeFetchedMessagesWithExistingForChat(chatId, decrypted, currentMessages));
 					nearBottomRef.current = true;
 				} else {
 					prependMessages(decrypted);

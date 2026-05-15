@@ -8,7 +8,8 @@ type Props = {
 	chatId: string;
 };
 
-async function fetchGroupUnreadForBadge(chatId: string): Promise<number> {
+/** Непрочитанные: для группы не показываем счётчик, если последнее сообщение своё (как в Telegram). */
+async function fetchUnreadForSidebar(chatId: string): Promise<number> {
 	const me = $auth.getState()?.personId ?? '';
 	const n = await fetchChatUnreadCount(chatId);
 	if (n <= 0 || !me) return n;
@@ -17,10 +18,10 @@ async function fetchGroupUnreadForBadge(chatId: string): Promise<number> {
 	return n;
 }
 
-export function GroupChatUnreadBadge({ chatId }: Props) {
+export function ChatUnreadBadge({ chatId }: Props) {
 	const { data } = useQuery({
 		queryKey: chatReadQueryKeys.unread(chatId),
-		queryFn: () => fetchGroupUnreadForBadge(chatId),
+		queryFn: () => fetchUnreadForSidebar(chatId),
 		staleTime: 12_000,
 	});
 
@@ -36,3 +37,6 @@ export function GroupChatUnreadBadge({ chatId }: Props) {
 		</span>
 	);
 }
+
+/** @deprecated используйте ChatUnreadBadge */
+export const GroupChatUnreadBadge = ChatUnreadBadge;
