@@ -2,6 +2,7 @@ import { createEffect, sample } from 'effector';
 import { forwardChatMessage } from '@/entities/api/chatMessagesExtended';
 import { queryClient } from '@/app/providers/QueryClient';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
+import { refreshSidebarForChat } from '@/entities/chat/model/store';
 import { closeForwardDraft } from './forwardDraft';
 
 export type ForwardMessageParams = {
@@ -25,6 +26,7 @@ sample({
 	target: closeForwardDraft,
 });
 
-forwardMessageFx.done.watch(() => {
+forwardMessageFx.done.watch(({ params }) => {
 	void queryClient.invalidateQueries({ queryKey: chatQueryKeys.list() });
+	refreshSidebarForChat(params.toChatId);
 });

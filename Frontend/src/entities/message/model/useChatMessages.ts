@@ -17,6 +17,7 @@ import { queryClient } from '@/app/providers/QueryClient';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { postMarkMessageRead } from '@/entities/api/chatRead';
 import type { Message } from '@/entities/message/types/message.types';
+import { refreshSidebarLastMessage } from '@/entities/chat/model/store';
 
 const LIMIT = 30;
 
@@ -102,12 +103,31 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			void postMarkMessageRead(chatId, cursor.messageId)
 				.then(() => {
 					queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
-					void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
+					/**
+					 * Не инвалидируем unread сразу: рефетч часто приходит раньше, чем бэк обновит счётчик,
+					 * и затирает оптимистичный 0.
+					 */
 					void queryClient.invalidateQueries({
-						queryKey: chatReadQueryKeys.readCount(chatId, cursor.messageId),
+						predicate: (q) => {
+							const k = q.queryKey;
+							return (
+								Array.isArray(k) &&
+								k[0] === chatReadQueryKeys.all[0] &&
+								k[1] === 'readCount' &&
+								k[2] === chatId
+							);
+						},
 					});
 					void queryClient.invalidateQueries({
-						queryKey: chatReadQueryKeys.readList(chatId, cursor.messageId),
+						predicate: (q) => {
+							const k = q.queryKey;
+							return (
+								Array.isArray(k) &&
+								k[0] === chatReadQueryKeys.all[0] &&
+								k[1] === 'readList' &&
+								k[2] === chatId
+							);
+						},
 					});
 				})
 				.catch(() => {});
@@ -168,6 +188,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					const currentMessages = $messages.getState();
 					setMessages(mergeFetchedMessagesWithExistingForChat(chatId, decrypted, currentMessages));
 					nearBottomRef.current = true;
+					refreshSidebarLastMessage(chatId);
 				} else {
 					prependMessages(decrypted);
 				}

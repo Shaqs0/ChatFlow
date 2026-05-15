@@ -13,6 +13,12 @@ import {
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { MobileBackToChatsHeader } from '@/widgets/sidebar/ui/MobileBackToChatsHeader';
+import {
+	ProfilePhotoDecodeError,
+	ProfilePhotoTooLargeError,
+	ProfilePhotoTooSmallError,
+	PROFILE_PHOTO_MIN_SIDE_PX,
+} from '@/shared/lib/prepareProfilePhotoForUpload';
 
 export function ProfilePage() {
 	const { t } = useTranslation();
@@ -101,7 +107,25 @@ export function ProfilePage() {
 			showSuccess(t('settings.toasts.imageUploaded'));
 			URL.revokeObjectURL(avatarCandidate.previewUrl);
 			setAvatarCandidate(null);
-		} catch {
+		} catch (e) {
+			if (e instanceof ProfilePhotoTooSmallError) {
+				showError(
+					t('settings.toasts.photoTooSmall', {
+						min: PROFILE_PHOTO_MIN_SIDE_PX,
+						width: e.width,
+						height: e.height,
+					}),
+				);
+				return;
+			}
+			if (e instanceof ProfilePhotoTooLargeError) {
+				showError(t('settings.toasts.photoTooLarge'));
+				return;
+			}
+			if (e instanceof ProfilePhotoDecodeError) {
+				showError(t('settings.toasts.photoDecodeError'));
+				return;
+			}
 			showError(t('settings.toasts.imageUploadError'));
 		}
 	};

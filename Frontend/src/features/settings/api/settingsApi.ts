@@ -1,4 +1,5 @@
 import { api } from '@/shared/api/baseQuery';
+import { prepareProfilePhotoForUpload } from '@/shared/lib/prepareProfilePhotoForUpload';
 import type { Profile } from '@/features/auth/types/profile.types';
 import type { PersonSummary } from '@/entities/person/types/person.types';
 
@@ -59,8 +60,9 @@ export async function getMyImages(): Promise<UserImage[]> {
 }
 
 export async function uploadMyAvatar(file: File, top = 0, left = 0): Promise<void> {
+	const jpegFile = await prepareProfilePhotoForUpload(file);
 	const formData = new FormData();
-	formData.append('file', file);
+	formData.append('file', jpegFile);
 
 	await api.post('/users/me/avatar', formData, {
 		params: { top, left },

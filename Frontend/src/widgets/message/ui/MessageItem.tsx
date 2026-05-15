@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useUnit } from 'effector-react';
 import { createPortal } from 'react-dom';
 import { $auth } from '@/features/auth/model/auth';
 import { startEditing } from '@/features/edit-message/model/editing';
 import { deleteMessageFx } from '@/features/delete-message/model/deleteMessageFx';
-import { MessageBubble } from '@/entities/message/ui/MessageBubble';
+import { MessageBubble, type MessageReplyQuoteVM } from '@/entities/message/ui/MessageBubble';
 import { MESSAGE_BUBBLE_WIDTH_CLASSNAME } from '@/entities/message/ui/messageBubbleSizing';
 import { usePerson } from '@/entities/person/model/usePerson';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
@@ -21,6 +22,23 @@ const MENU_MARGIN = 10;
 const LONG_PRESS_MS = 480;
 const LONG_PRESS_MOVE_PX = 14;
 
+const REPLY_PREVIEW_MAX = 160;
+
+function truncateReplyPreview(text: string): string {
+	const x = text.replace(/\s+/g, ' ').trim();
+	if (!x) return '';
+	return x.length > REPLY_PREVIEW_MAX ? `${x.slice(0, REPLY_PREVIEW_MAX)}…` : x;
+}
+
+function replyPreviewLine(msg: Message): string {
+	const raw = msg.text?.trim();
+	if (raw) return truncateReplyPreview(raw);
+	const att = msg.attachments?.[0];
+	const name = att?.originalFileName?.trim();
+	if (name) return truncateReplyPreview(name);
+	return '';
+}
+
 type Props = Message & {
 	chatId: string;
 	isGroupChat?: boolean;
@@ -29,6 +47,9 @@ type Props = Message & {
 	showReadReceipt?: boolean;
 	/** Подсветка при поиске по чату (Telegram‑style). */
 	highlightInSearch?: boolean;
+	/** Разрешённое сообщение для превью ответа (если уже есть в ленте). */
+	replyTargetMessage?: Message | null;
+	onJumpToMessage?: (messageId: string) => void;
 };
 
 function GroupIncomingAvatar({ personId }: { personId: string }) {
@@ -66,17 +87,29 @@ export function MessageItem({
 	messageType,
 	serviceMessage,
 	attachments,
+	forwardedFrom,
+	replyMessageId,
 	isGroupChat = false,
 	isSecretChat = false,
 	isFirstFromSender = true,
 	showReadReceipt = false,
 	highlightInSearch = false,
+	replyTargetMessage = null,
+	onJumpToMessage,
 }: Props) {
+	const { t } = useTranslation();
 	const auth = useUnit($auth);
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
 
 	const isMine = pending || auth?.personId === senderId;
 	const senderPerson = usePerson(!isMine && isGroupChat ? senderId : null);
+
+	const forwardPid = forwardedFrom?.originalSenderId?.trim() || null;
+	const forwardPerson = usePerson(forwardPid);
+
+	const quotedPerson = usePerson(
+		replyTargetMessage && !replyTargetMessage.serviceMessage ? replyTargetMessage.senderId : null,
+	);
 
 	const [menuVisible, setMenuVisible] = useState(false);
 	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
@@ -209,6 +242,45 @@ export function MessageItem({
 
 	const stretchGroupBubble = Boolean(isGroupChat && !isMine && isFirstFromSender);
 
+	const forwardedBubbleMeta =
+		forwardPid && forwardedFrom
+			? {
+					originalSenderId: forwardedFrom.originalSenderId,
+					senderLabel:
+						formatPersonName(forwardPerson, forwardedFrom.originalSenderId).trim() ||
+						forwardPid.slice(0, 8),
+				}
+			: null;
+
+	let replyQuoteVm: MessageReplyQuoteVM | null = null;
+	if (replyMessageId) {
+		if (!replyTargetMessage) {
+			replyQuoteVm = {
+				messageId: replyMessageId,
+				senderLabel: '…',
+				textPreview: '',
+				unavailable: true,
+			};
+		} else if (replyTargetMessage.serviceMessage) {
+			replyQuoteVm = {
+				messageId: replyMessageId,
+				senderLabel: t('chat.serviceMessagePreview'),
+				textPreview: '',
+				unavailable: false,
+			};
+		} else {
+			const previewRaw = replyPreviewLine(replyTargetMessage);
+			replyQuoteVm = {
+				messageId: replyMessageId,
+				senderLabel:
+					formatPersonName(quotedPerson, replyTargetMessage.senderId).trim() ||
+					replyTargetMessage.senderId.slice(0, 8),
+				textPreview: previewRaw || t('chat.emptyMessagePreview'),
+				unavailable: false,
+			};
+		}
+	}
+
 	const bubble = (
 		<MessageBubble
 			text={text}
@@ -227,6 +299,10 @@ export function MessageItem({
 			attachments={attachments}
 			groupReadReceipt={showReadReceipt}
 			highlightSearchMatch={highlightInSearch}
+			forwardedMeta={forwardedBubbleMeta}
+			replyQuote={replyQuoteVm}
+			onForwardSenderClick={(personId) => openPersonInfo(personId)}
+			onReplyQuoteClick={replyQuoteVm && onJumpToMessage ? onJumpToMessage : undefined}
 		/>
 	);
 
@@ -336,9 +412,17 @@ export function MessageItem({
 					>
 						{isFirstFromSender ? (
 							<>
-								<span className="break-words pl-0.5 text-[15px] font-semibold leading-tight tracking-tight text-[#2b9ce6] dark:text-sky-400">
+								<button
+									type="button"
+									onClick={(e) => {
+										e.stopPropagation();
+										openPersonInfo(senderId);
+									}}
+									onPointerDown={(e) => e.stopPropagation()}
+									className="max-w-full break-words pl-0.5 text-left text-[15px] font-semibold leading-tight tracking-tight text-[#2b9ce6] underline-offset-2 hover:underline dark:text-sky-400"
+								>
 									{fullName}
-								</span>
+								</button>
 								{bubble}
 							</>
 						) : (

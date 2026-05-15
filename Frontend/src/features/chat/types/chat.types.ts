@@ -5,6 +5,8 @@
 export type PrivateChatInfo = {
 	type: 'private';
 	secret: boolean;
+	/** Чат «Избранное» на бэке (ChatType.Favorites) — без пункта перехода в секретный. */
+	isFavorites?: boolean;
 	chatId: string;
 	personId: string;
 	title: string;

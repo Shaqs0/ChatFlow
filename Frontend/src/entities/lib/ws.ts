@@ -8,13 +8,14 @@ import {
 	clearChatMessages,
 	rewriteChatId,
 } from '../../entities/message/model/store';
-import { chatsRefreshed } from '../../entities/chat/model/store';
+import { chatsRefreshed, refreshSidebarForChat } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
 import { $editingMessage } from '../../features/edit-message/model/editing';
 import { findTempMessageByContent, reconcileTempMessageWithServer } from '../../entities/message/model/tempMessageReconciliation';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ServiceMessagePayload } from '@/entities/message/types/message.types';
 import { queryClient } from '@/app/providers/QueryClient';
+import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { $auth } from '@/features/auth/model/auth';
 import { presenceQueryKeys } from '@/entities/presence';
 import { decryptIncomingMessage, looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
@@ -129,12 +130,62 @@ function pickCreatedUpdated(payload: Record<string, unknown>): { created: string
 	return { created, updated };
 }
 
+let manualWsDisconnect = false;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let reconnectAttempt = 0;
+
+const WS_RECONNECT_BASE_MS = 2000;
+const WS_RECONNECT_MAX_MS = 60_000;
+
+function clearWsReconnectTimer(): void {
+	if (reconnectTimer !== null) {
+		clearTimeout(reconnectTimer);
+		reconnectTimer = null;
+	}
+}
+
+function scheduleWsReconnect(): void {
+	if (manualWsDisconnect) return;
+	if (reconnectTimer !== null) return;
+	const delay = Math.min(WS_RECONNECT_BASE_MS * 2 ** reconnectAttempt, WS_RECONNECT_MAX_MS);
+	reconnectTimer = setTimeout(() => {
+		reconnectTimer = null;
+		reconnectAttempt += 1;
+		connectWs();
+	}, delay);
+}
+
 export const connectWsFx = createEffect(() =>
 	new Promise<WebSocket>((resolve, reject) => {
-		const ws = new WebSocket(API_CONFIG.WS_URL);
+		manualWsDisconnect = false;
+		clearWsReconnectTimer();
 
-		ws.onopen = () => resolve(ws);
-		ws.onerror = (err) => reject(err);
+		const ws = new WebSocket(API_CONFIG.WS_URL);
+		let opened = false;
+
+		ws.onopen = () => {
+			opened = true;
+			reconnectAttempt = 0;
+			resolve(ws);
+		};
+
+		ws.onerror = (event) => {
+			console.warn('[WS] error', event);
+		};
+
+		ws.onclose = (event) => {
+			console.warn('[WS] closed', event.code, event.reason || '');
+			const wasActive = $ws.getState() === ws;
+			if (wasActive) {
+				setWs(null);
+			}
+			if (!opened) {
+				reject(new Error('WebSocket closed before open'));
+			}
+			if (!manualWsDisconnect && (wasActive || !opened)) {
+				scheduleWsReconnect();
+			}
+		};
 
 		ws.onmessage = (event) => {
 			try {
@@ -189,7 +240,7 @@ export const connectWsFx = createEffect(() =>
 								...(wsKeys ? { keys: wsKeys } : {}),
 								...(wsSignature ? { signature: wsSignature } : {}),
 							});
-							chatsRefreshed();
+							refreshSidebarForChat(chatId);
 							return;
 						}
 
@@ -213,7 +264,7 @@ export const connectWsFx = createEffect(() =>
 								editing: $editingMessage.getState(),
 								keepLocalText: dec.encrypted && dec.failed,
 							});
-							chatsRefreshed();
+							refreshSidebarForChat(chatId);
 						} else if (tempMessageId && tempMessageId === serverMessageId) {
 							updateMessage({
 								messageId: serverMessageId,
@@ -229,7 +280,7 @@ export const connectWsFx = createEffect(() =>
 								...(wsSignature ? { signature: wsSignature } : {}),
 								...(svc ? { serviceMessage: svc } : {}),
 							});
-							chatsRefreshed();
+							refreshSidebarForChat(chatId);
 						} else if (!tempMessageId) {
 							addMessage({
 								messageId: serverMessageId,
@@ -245,7 +296,7 @@ export const connectWsFx = createEffect(() =>
 								...(wsSignature ? { signature: wsSignature } : {}),
 								...(svc ? { serviceMessage: svc } : {}),
 							});
-							chatsRefreshed();
+							refreshSidebarForChat(chatId);
 						}
 					})().catch((err) => console.error('[WS] message decrypt error', err));
 					break;
@@ -257,7 +308,9 @@ export const connectWsFx = createEffect(() =>
 					if (chatId && messageId) {
 						dropMessage({ chatId, messageId });
 					}
-					chatsRefreshed();
+					if (chatId) {
+						refreshSidebarForChat(chatId);
+					}
 					break;
 				}
 				case 'new-chat':
@@ -306,7 +359,19 @@ export const connectWsFx = createEffect(() =>
 					chatsRefreshed();
 					break;
 				}
-				case 'view-message':
+				case 'view-message': {
+					const d = wsPayloadObject(raw);
+					const cid = pickStr(d, ['chatId', 'ChatId']);
+					const mid = pickStr(d, ['messageId', 'MessageId']);
+					if (cid && mid) {
+						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, mid) });
+						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, mid) });
+					}
+					if (cid) {
+						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(cid) });
+					}
+					break;
+				}
 				case 'user-typing':
 					break;
 				case 'user-status-updated': {
@@ -336,6 +401,9 @@ export const connectWsFx = createEffect(() =>
 
 export const disconnectWsFx = createEffect((ws: WebSocket) =>
 	new Promise<void>((resolve) => {
+		manualWsDisconnect = true;
+		clearWsReconnectTimer();
+		reconnectAttempt = 0;
 		ws.onclose = () => resolve();
 		ws.close(1000, 'User logout');
 	})

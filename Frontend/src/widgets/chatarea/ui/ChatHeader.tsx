@@ -96,18 +96,22 @@ export const ChatHeader = memo<ChatHeaderProps>(
 
 		useEffect(() => {
 			if (!menuOpen) return;
-			const onDocClick = (e: MouseEvent) => {
-				if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+			let removeListener: (() => void) | undefined;
+			const t = window.setTimeout(() => {
+				const onPointerDown = (e: PointerEvent) => {
+					if (menuRef.current?.contains(e.target as Node)) return;
 					setMenuOpen(false);
-				}
-			};
+				};
+				document.addEventListener('pointerdown', onPointerDown, true);
+				removeListener = () => document.removeEventListener('pointerdown', onPointerDown, true);
+			}, 0);
 			const onEsc = (e: KeyboardEvent) => {
 				if (e.key === 'Escape') setMenuOpen(false);
 			};
-			document.addEventListener('mousedown', onDocClick);
 			document.addEventListener('keydown', onEsc);
 			return () => {
-				document.removeEventListener('mousedown', onDocClick);
+				clearTimeout(t);
+				removeListener?.();
 				document.removeEventListener('keydown', onEsc);
 			};
 		}, [menuOpen]);
@@ -120,7 +124,7 @@ export const ChatHeader = memo<ChatHeaderProps>(
 		const { data: chatsList } = useChatsList();
 		const existingSecretChatId = useMemo(
 			() =>
-				chatInfo.type === 'private' && !chatInfo.secret
+				chatInfo.type === 'private' && !chatInfo.secret && !chatInfo.isFavorites
 					? findSecretPrivateChatIdForPerson(chatsList, chatInfo.personId, chatInfo.chatId)
 					: null,
 			[chatsList, chatInfo],
@@ -235,7 +239,8 @@ export const ChatHeader = memo<ChatHeaderProps>(
 		}
 
 		const displayTitle = formatPersonName(person, chatInfo.title);
-		const showConvertOption = !chatInfo.secret;
+		const isFavoritesChat = Boolean(chatInfo.isFavorites);
+		const showConvertOption = !chatInfo.secret && !isFavoritesChat;
 		const subtitleNode = chatInfo.secret ? (
 			<p className="truncate text-[13px] font-medium text-emerald-600 dark:text-emerald-400">
 				{t('chat.secret.privateSubtitle')}
@@ -306,57 +311,60 @@ export const ChatHeader = memo<ChatHeaderProps>(
 										<SearchIcon className="h-[22px] w-[22px]" aria-hidden />
 									</button>
 								) : null}
-								<div ref={menuRef} className="relative shrink-0">
-									<button
-										type="button"
-										onClick={(e) => {
-											e.stopPropagation();
-											setMenuOpen((v) => !v);
-										}}
-										className="rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-[0.97] dark:text-slate-300 dark:hover:bg-slate-800/90"
-										aria-label={t('chat.headerMenuLabel')}
-										aria-haspopup="menu"
-										aria-expanded={menuOpen}
-										title={t('chat.headerMenuLabel')}
-									>
-										<MoreHorizontalIcon className="h-6 w-6" aria-hidden />
-									</button>
-									{menuOpen && (
-										<div className="absolute right-0 top-full z-30 pt-1">
-											<div
-												role="menu"
-												className="min-w-[14rem] overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-lg dark:border-slate-700/60 dark:bg-slate-900"
-											>
-												{showConvertOption ? (
-													<button
-														type="button"
-														role="menuitem"
-														onClick={(e) => {
-															e.stopPropagation();
-															handleSecretChatMenuAction();
-														}}
-														className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-800 transition-colors hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none active:bg-slate-200/80 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800 dark:active:bg-slate-800/80"
-													>
-														<LockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-														<span>{t('chat.secret.convertMenuItem')}</span>
-													</button>
-												) : (
-													<button
-														type="button"
-														role="menuitem"
-														onClick={(e) => {
-															e.stopPropagation();
-															setMenuOpen(false);
-														}}
-														className="flex w-full cursor-default items-center rounded-lg px-3 py-2.5 text-left text-sm text-slate-500 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none dark:text-slate-400 dark:hover:bg-slate-800/40 dark:focus-visible:bg-slate-800/40"
-													>
-														{t('chat.secret.alreadySecretMenuHint')}
-													</button>
-												)}
+								{!isFavoritesChat ? (
+									<div ref={menuRef} className="relative shrink-0">
+										<button
+											type="button"
+											onClick={(e) => {
+												e.stopPropagation();
+												setMenuOpen((v) => !v);
+											}}
+											className="rounded-full p-2 text-slate-600 transition hover:bg-slate-100 active:scale-[0.97] dark:text-slate-300 dark:hover:bg-slate-800/90"
+											aria-label={t('chat.headerMenuLabel')}
+											aria-haspopup="menu"
+											aria-expanded={menuOpen}
+											title={t('chat.headerMenuLabel')}
+										>
+											<MoreHorizontalIcon className="h-6 w-6" aria-hidden />
+										</button>
+										{menuOpen ? (
+											<div className="absolute right-0 top-full z-[120] pt-1">
+												<div
+													role="menu"
+													onPointerDown={(e) => e.stopPropagation()}
+													className="flex min-w-[14rem] flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg dark:border-slate-700/60 dark:bg-slate-900"
+												>
+													{showConvertOption ? (
+														<button
+															type="button"
+															role="menuitem"
+															onClick={(e) => {
+																e.stopPropagation();
+																handleSecretChatMenuAction();
+															}}
+															className="flex min-h-[48px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-slate-800 transition-colors hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-none active:bg-slate-200/80 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800 dark:active:bg-slate-800/80"
+														>
+															<LockIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+															<span className="min-w-0 flex-1 leading-snug">{t('chat.secret.convertMenuItem')}</span>
+														</button>
+													) : (
+														<button
+															type="button"
+															role="menuitem"
+															onClick={(e) => {
+																e.stopPropagation();
+																setMenuOpen(false);
+															}}
+															className="flex min-h-[48px] w-full cursor-pointer items-center px-4 py-3 text-left text-sm leading-snug text-slate-600 transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800/60 dark:focus-visible:bg-slate-800/60"
+														>
+															{t('chat.secret.alreadySecretMenuHint')}
+														</button>
+													)}
+												</div>
 											</div>
-										</div>
-									)}
-								</div>
+										) : null}
+									</div>
+								) : null}
 							</div>
 						</div>
 					)}

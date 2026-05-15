@@ -18,6 +18,7 @@ type Props = {
 	endRef: RefObject<HTMLDivElement | null>;
 	onScroll: () => void;
 	highlightedMessageId: string | null;
+	onJumpToMessage?: (messageId: string) => void;
 };
 
 export function MessageList({
@@ -29,9 +30,17 @@ export function MessageList({
 	endRef,
 	onScroll,
 	highlightedMessageId,
+	onJumpToMessage,
 }: Props) {
 	const { i18n } = useTranslation();
 	const auth = useUnit($auth);
+	const messageById = useMemo(() => {
+		const m = new Map<string, Message>();
+		for (const msg of messages) {
+			if (!msg.serviceMessage) m.set(msg.messageId, msg);
+		}
+		return m;
+	}, [messages]);
 	const groups = useMemo(() => groupMessages(messages), [messages]);
 
 	/** Последнее своё сообщение в ленте — галочки прочитано (личка и группы). */
@@ -74,6 +83,9 @@ export function MessageList({
 								!msg.pending &&
 								!msg.serviceMessage;
 
+							const rid = msg.replyMessageId?.trim();
+							const replyTarget = rid ? messageById.get(rid) ?? null : null;
+
 							return (
 								<MessageItem
 									key={msg.messageId}
@@ -84,6 +96,8 @@ export function MessageList({
 									isFirstFromSender={isFirstFromSender}
 									showReadReceipt={showReadReceipt}
 									highlightInSearch={highlightedMessageId === msg.messageId}
+									replyTargetMessage={replyTarget}
+									onJumpToMessage={onJumpToMessage}
 								/>
 							);
 						})}

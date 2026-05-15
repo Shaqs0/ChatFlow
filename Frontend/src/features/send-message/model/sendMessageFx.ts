@@ -25,6 +25,7 @@ export const tempMessagePrepared = createEvent<{
 	text: string;
 	senderId: string;
 	tempId: string;
+	replyToMessageId?: string;
 }>();
 
 type SendMessageFxParams = {
@@ -95,7 +96,7 @@ sample({
 
 sample({
 	clock: tempMessagePrepared,
-	fn: ({ chatId, text, senderId, tempId }) => ({
+	fn: ({ chatId, text, senderId, tempId, replyToMessageId }) => ({
 		messageId: tempId,
 		chatId,
 		text,
@@ -105,16 +106,20 @@ sample({
 		messageType: 'Send' as const,
 		pending: true,
 		error: false,
+		...(replyToMessageId ? { replyMessageId: replyToMessageId } : {}),
 	}),
 	target: addMessage,
 });
 
 sample({
-	clock: sendMessageFx.doneData,
+	clock: sendMessageFx.done,
 	source: { editing: $editingMessage, auth: $auth },
-	fn: ({ editing, auth }, { message, tempId }) => {
+	fn: ({ editing, auth }, { params, result }) => {
+		const { message, tempId } = result;
 		const looksEncrypted =
 			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
+		const replyMessageId =
+			message.replyMessageId ?? params.replyToMessageId ?? undefined;
 		return {
 			tempMessageId: tempId,
 			serverMessageId: message.messageId,
@@ -129,6 +134,7 @@ sample({
 			messageType: message.messageType || 'Send',
 			attachments: message.attachments,
 			editing,
+			replyMessageId,
 			/** В E2E ответ сервера — ciphertext: оставляем оригинал, который видит пользователь. */
 			keepLocalText: looksEncrypted,
 		};

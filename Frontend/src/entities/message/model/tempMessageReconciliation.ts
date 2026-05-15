@@ -37,6 +37,7 @@ type ReconcileTempMessageParams = {
 	updated?: string;
 	messageType?: Message['messageType'];
 	attachments?: Message['attachments'];
+	replyMessageId?: string | null;
 	editing: EditingState;
 	/**
 	 * Если true, поле `text` от сервера НЕ записываем в стор:
@@ -61,6 +62,7 @@ reconcileTempMessageWithServer.watch(
 		updated,
 		messageType,
 		attachments,
+		replyMessageId,
 		editing,
 		keepLocalText,
 	}) => {
@@ -80,6 +82,7 @@ reconcileTempMessageWithServer.watch(
 
 		if (senderId) patch.senderId = senderId;
 		if (attachments !== undefined) patch.attachments = attachments;
+		if (replyMessageId !== undefined) patch.replyMessageId = replyMessageId;
 
 		updateMessage(patch);
 

@@ -1,4 +1,5 @@
 import type { UserImage } from '@/features/settings/api/settingsApi';
+import { PROFILE_PHOTO_MIN_SIDE_PX } from '@/shared/lib/prepareProfilePhotoForUpload';
 import { Button } from '@/shared/ui/Button/Button';
 import { useTranslation } from 'react-i18next';
 
@@ -39,6 +40,9 @@ export function PhotosSection({
 					</span>
 				</label>
 			</div>
+			<p className="mb-3 text-xs text-[#707579] dark:text-slate-400">
+				{t('settings.photosUploadHint', { min: PROFILE_PHOTO_MIN_SIDE_PX })}
+			</p>
 
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
 				{images.map((image) => {

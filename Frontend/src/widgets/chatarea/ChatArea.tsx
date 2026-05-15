@@ -105,14 +105,16 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 
 	return (
 		<div className="relative flex h-full min-h-0 w-full min-w-0 flex-col bg-slate-50 dark:bg-slate-950">
-			<ChatHeader
-				chatInfo={chatInfo}
-				onPersonClick={handlePersonClick}
-				onOpenGroupSettings={
-					chatInfo.type === 'group' ? () => setGroupPanelOpen(true) : undefined
-				}
-				messageSearch={messageSearch}
-			/>
+			<div className="relative z-40 shrink-0">
+				<ChatHeader
+					chatInfo={chatInfo}
+					onPersonClick={handlePersonClick}
+					onOpenGroupSettings={
+						chatInfo.type === 'group' ? () => setGroupPanelOpen(true) : undefined
+					}
+					messageSearch={messageSearch}
+				/>
+			</div>
 
 			<PinnedMessagesPanel chatId={chatId} />
 
@@ -127,6 +129,7 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 				isGroupChat={chatInfo.type === 'group'}
 				peerPersonId={chatInfo.type === 'private' ? chatInfo.personId : null}
 				isSecret={chatInfo.secret}
+				onJumpToMessage={hm.scrollToMessageId}
 			/>
 
 			{showSecretLock && <SecretChatLockOverlay />}

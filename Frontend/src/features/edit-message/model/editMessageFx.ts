@@ -6,6 +6,7 @@ import { encryptForChat } from '@/entities/crypto/encryptForChat';
 import { $auth } from '@/features/auth/model/auth';
 import i18n from 'i18next';
 import { getAuthErrorMessage } from '@/shared/lib/getAuthErrorMessage';
+import { refreshSidebarLastMessage } from '@/entities/chat/model/store';
 
 export type EditMessageInput =
 	| { kind: 'plain'; chatId: string; messageId: string; text: string }
@@ -101,4 +102,8 @@ sample({
 	filter: (auth) => !!auth?.personId,
 	fn: (auth, input) => ({ ...input, myPersonId: auth!.personId }) satisfies EditMessageFxParams,
 	target: editMessageFx,
+});
+
+editMessageFx.done.watch(({ params }) => {
+	refreshSidebarLastMessage(params.chatId);
 });

@@ -15,6 +15,8 @@ import {
 	CHAT_MEDIA_MAX_FILES,
 	validateMediaFiles,
 } from '../config/mediaLimits';
+import { usePerson } from '@/entities/person/model/usePerson';
+import { formatPersonName } from '@/shared/lib/formatPersonName';
 
 type Props = {
 	chatId: string;
@@ -177,6 +179,12 @@ export function SendMessageForm({
 		if (d && d.chatId !== chatId) clearReplyDraft();
 	}, [chatId]);
 
+	const activeReply = replyDraft && replyDraft.chatId === chatId ? replyDraft : null;
+	const replyToPerson = usePerson(activeReply?.senderId ?? null);
+	const replySenderLabel = activeReply
+		? formatPersonName(replyToPerson, activeReply.senderId).trim() || activeReply.senderId.slice(0, 8)
+		: '';
+
 	if (isPrivateChat && peerPersonId) {
 		if (dmStatusQuery.isPending) {
 			return (
@@ -204,8 +212,6 @@ export function SendMessageForm({
 
 	const canSend = editing ? Boolean(text.trim()) : Boolean(text.trim()) || attachedFiles.length > 0;
 
-	const activeReply = replyDraft && replyDraft.chatId === chatId ? replyDraft : null;
-
 	return (
 		<div className="relative">
 			<input
@@ -217,19 +223,24 @@ export function SendMessageForm({
 			/>
 
 			{activeReply && !editing && (
-				<div className="mb-2 flex items-start justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/90 px-3 py-2 text-sm dark:border-sky-500/30 dark:bg-sky-950/40">
-					<div className="min-w-0">
-						<div className="text-xs font-medium text-sky-800 dark:text-sky-200">{t('chat.replyingTo')}</div>
-						<div className="truncate text-slate-700 dark:text-slate-200">{activeReply.textPreview}</div>
+				<div className="mb-2 flex min-w-0 items-stretch gap-0 overflow-hidden rounded-xl border border-sky-200/90 bg-sky-50/95 dark:border-sky-500/25 dark:bg-[#1e3a5f]/55">
+					<div className="w-[3px] shrink-0 bg-sky-500 dark:bg-sky-400" aria-hidden />
+					<div className="flex min-w-0 flex-1 items-start justify-between gap-2 py-2 pr-2 pl-2.5">
+						<div className="min-w-0 flex-1">
+							<div className="text-[13px] font-semibold text-sky-800 dark:text-sky-200">
+								{t('chat.replyingTo')} <span className="font-semibold">{replySenderLabel}</span>
+							</div>
+							<div className="truncate text-[13px] text-slate-600 dark:text-slate-300/95">{activeReply.textPreview}</div>
+						</div>
+						<button
+							type="button"
+							onClick={() => clearReplyDraft()}
+							className="mt-0.5 shrink-0 rounded-full p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900/50"
+							aria-label={t('common.close')}
+						>
+							<CloseIcon className="h-4 w-4" />
+						</button>
 					</div>
-					<button
-						type="button"
-						onClick={() => clearReplyDraft()}
-						className="shrink-0 rounded-full p-1 text-sky-700 hover:bg-sky-100 dark:text-sky-300 dark:hover:bg-sky-900/60"
-						aria-label={t('common.close')}
-					>
-						<CloseIcon className="h-4 w-4" />
-					</button>
 				</div>
 			)}
 

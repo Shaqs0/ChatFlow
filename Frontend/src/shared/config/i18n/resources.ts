@@ -34,6 +34,8 @@ export const resources = {
 				description: 'Описание',
 				saveProfile: 'Сохранить профиль',
 				photos: 'Фотографии',
+				photosUploadHint:
+					'JPEG или PNG/WebP (PNG/WebP будут сохранены как JPEG). Минимум {{min}}×{{min}} px, до 4 МБ — как на сервере.',
 				uploadPhoto: 'Загрузить фото',
 				mainPhoto: 'Главное',
 				setMainPhoto: 'Сделать главным',
@@ -60,6 +62,10 @@ export const resources = {
 					actionFailed: 'Операция не выполнена',
 					imageUploaded: 'Фото загружено',
 					imageUploadError: 'Не удалось загрузить фото',
+					photoTooSmall:
+						'Снимок слишком маленький ({{width}}×{{height}} px). Нужно не меньше {{min}}×{{min}} px.',
+					photoTooLarge: 'Файл больше 4 МБ. Выберите изображение меньшего размера.',
+					photoDecodeError: 'Не удалось прочитать изображение. Попробуйте другой файл (JPEG/PNG/WebP).',
 					primaryImageUpdated: 'Главное фото обновлено',
 					primaryImageUpdateError: 'Не удалось сделать фото главным',
 				},
@@ -390,6 +396,8 @@ export const resources = {
 				readRecipientsEmpty: 'Список недоступен',
 				readRecipientsHint: 'Кто прочитал сообщение',
 				sendFailed: 'Не удалось отправить сообщение',
+				forwardedFrom: 'Переслано от',
+				replyUnavailable: 'Сообщение недоступно',
 			},
 			group: {
 				members_one: '{{count}} участник',
@@ -495,6 +503,8 @@ export const resources = {
 				description: 'Description',
 				saveProfile: 'Save profile',
 				photos: 'Photos',
+				photosUploadHint:
+					'JPEG or PNG/WebP (PNG/WebP are converted to JPEG). Min {{min}}×{{min}} px, up to 4 MB — same rules as the server.',
 				uploadPhoto: 'Upload photo',
 				mainPhoto: 'Main',
 				setMainPhoto: 'Set as main',
@@ -521,6 +531,10 @@ export const resources = {
 					actionFailed: 'Action failed',
 					imageUploaded: 'Photo uploaded',
 					imageUploadError: 'Failed to upload photo',
+					photoTooSmall:
+						'Image is too small ({{width}}×{{height}} px). Minimum {{min}}×{{min}} px required.',
+					photoTooLarge: 'File exceeds 4 MB. Choose a smaller image.',
+					photoDecodeError: 'Could not read the image. Try another file (JPEG/PNG/WebP).',
 					primaryImageUpdated: 'Primary photo updated',
 					primaryImageUpdateError: 'Failed to set primary photo',
 				},
@@ -851,6 +865,8 @@ export const resources = {
 				readRecipientsEmpty: 'List unavailable',
 				readRecipientsHint: 'Who read this message',
 				sendFailed: 'Could not send the message',
+				forwardedFrom: 'Forwarded from',
+				replyUnavailable: 'Message unavailable',
 			},
 			group: {
 				members_one: '{{count}} member',

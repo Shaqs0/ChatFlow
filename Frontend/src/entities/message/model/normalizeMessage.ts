@@ -2,6 +2,63 @@ import type { Message, MessageAttachment } from '../types/message.types';
 
 type AnyRecord = Record<string, unknown>;
 
+/** Бэк может отдавать MessageType строкой в разном регистре, числом или нестандартным значением. */
+function normalizeMessageType(raw: unknown): Message['messageType'] {
+	if (typeof raw === 'number' && Number.isFinite(raw)) {
+		// Частые схемы: 0 Send, 1 Receive, 2 Updated (если иначе — безопасный дефолт Send).
+		if (raw === 2) return 'Updated';
+		if (raw === 1) return 'Receive';
+		return 'Send';
+	}
+	const s = String(raw ?? '').trim().toLowerCase();
+	if (s === 'updated' || s === 'update' || s === 'edit' || s === 'edited') return 'Updated';
+	if (s === 'receive' || s === 'received' || s === 'incoming') return 'Receive';
+	if (s === 'send' || s === 'sent' || s === 'outgoing') return 'Send';
+	return 'Send';
+}
+
+function normalizeForwardedFrom(raw: unknown): Message['forwardedFrom'] {
+	if (raw == null || typeof raw !== 'object') return null;
+	const o = raw as AnyRecord;
+	const originalChatId =
+		o.originalChatId ??
+		o.OriginalChatId ??
+		o.original_chat_id ??
+		o.originalChatID;
+	const originalMessageId =
+		o.originalMessageId ??
+		o.OriginalMessageId ??
+		o.original_message_id ??
+		o.originalMessageID;
+	const originalSenderId =
+		o.originalSenderId ??
+		o.OriginalSenderId ??
+		o.original_sender_id ??
+		o.originalSenderID;
+	if (
+		originalChatId == null ||
+		originalMessageId == null ||
+		originalSenderId == null ||
+		String(originalChatId).trim() === '' ||
+		String(originalMessageId).trim() === '' ||
+		String(originalSenderId).trim() === ''
+	) {
+		return null;
+	}
+	return {
+		originalChatId: String(originalChatId),
+		originalMessageId: String(originalMessageId),
+		originalSenderId: String(originalSenderId),
+	};
+}
+
+function normalizeReplyMessageId(raw: unknown): string | null | undefined {
+	if (raw === undefined) return undefined;
+	if (raw === null || raw === '') return null;
+	const s = String(raw).trim();
+	return s === '' ? null : s;
+}
+
 function normalizeAttachment(raw: AnyRecord): MessageAttachment {
 	return {
 		attachmentId: String(raw.attachmentId ?? raw.AttachmentId ?? ''),
@@ -37,15 +94,36 @@ export function normalizeMessage(raw: Message | AnyRecord): Message {
 		attachments = rawAtt.map((a) => normalizeAttachment(a as AnyRecord));
 	}
 
+	const forwardedRaw =
+		(msg.forwardedFrom as unknown) ??
+		(msg.ForwardedFrom as unknown) ??
+		(msg.forwardInfo as unknown) ??
+		(msg.ForwardInfo as unknown);
+	const forwardedFrom = normalizeForwardedFrom(forwardedRaw);
+
+	const replyRaw =
+		msg.replyMessageId ??
+		msg.ReplyMessageId;
+	const replyMessageId = normalizeReplyMessageId(replyRaw);
+
 	const base: Message = {
 		...(raw as Message),
 		senderId: senderId ?? (raw as Message).senderId,
+		messageType: normalizeMessageType(
+			(raw as AnyRecord).messageType ?? (raw as AnyRecord).MessageType ?? (raw as Message).messageType,
+		),
 	};
 	if (serviceMessage !== undefined && serviceMessage !== null) {
 		base.serviceMessage = serviceMessage;
 	}
 	if (attachments !== undefined) {
 		base.attachments = attachments;
+	}
+	if (forwardedRaw !== undefined) {
+		base.forwardedFrom = forwardedFrom;
+	}
+	if (replyRaw !== undefined) {
+		base.replyMessageId = replyMessageId ?? null;
 	}
 	return base;
 }

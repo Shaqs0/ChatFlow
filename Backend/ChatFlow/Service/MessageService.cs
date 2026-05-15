@@ -588,7 +588,8 @@ public class MessageService: IMessageService
                 return CreatePrivacyDeniedResponse<SendMessage>(permission);
         }
         
-        if (targetChat.Type != ChatType.Private)
+        /** Согласовано с ProcessMessageAsync: в обычные Private / Favorites / Group и т.д. участники с ролью User могут писать и пересылать. */
+        if (targetChat.Type is not (ChatType.Private or ChatType.Favorites or ChatType.SecretPrivate or ChatType.Group or ChatType.SecretGroup))
         {
             var personRole = targetChat.Persons.FirstOrDefault(p => p.PersonId == dataToken.PersonId);
             if (personRole is null || personRole.Role == Roles.User)
@@ -617,8 +618,13 @@ public class MessageService: IMessageService
             ForwardedFrom = forwardInfo,
             Created = DateTime.UtcNow,
             MessageType = MessageStatus.Send,
-            SenderId = searchMessage.SenderId
+            SenderId = dataToken.PersonId
         };
+        mainForwardMessage.Views.Add(new ReadMessage
+        {
+            PersonId = dataToken.PersonId,
+            TimeStamp = mainForwardMessage.Created
+        });
         
         var copyMessage = (MessageData)mainForwardMessage.Clone();
         SaveMessageAsync(copyMessage);

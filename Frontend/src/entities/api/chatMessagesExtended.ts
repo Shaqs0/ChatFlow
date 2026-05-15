@@ -54,7 +54,7 @@ export async function forwardChatMessage(
 	fromChatId: string,
 	messageId: string,
 	payload: ForwardMessagePayload,
-): Promise<Message> {
+): Promise<void> {
 	const body: { toChatId: string; message?: SendMessageRequest } = {
 		toChatId: payload.toChatId,
 	};
@@ -69,5 +69,9 @@ export async function forwardChatMessage(
 		`/chats/${encodeURIComponent(fromChatId)}/messages/${encodeURIComponent(messageId)}/forward`,
 		body,
 	);
-	return unwrapMessage(res.data as ApiRoot);
+	try {
+		unwrapMessage(res.data as ApiRoot);
+	} catch {
+		/** Успешный HTTP — пересылка сохранена; не блокируем пользователя из‑за расхождения формы ответа с send/reply. */
+	}
 }

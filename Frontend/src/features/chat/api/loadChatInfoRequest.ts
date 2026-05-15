@@ -16,6 +16,12 @@ function backendTypeIsSecretPrivate(value: BackendChatType | number | undefined)
 	return value === 3;
 }
 
+function backendTypeIsFavorites(value: BackendChatType | number | undefined): boolean {
+	if (value === undefined || value === null) return false;
+	if (typeof value === 'string') return value === 'Favorites';
+	return value === 2;
+}
+
 export type LoadChatInfoParams = { chatId: string; isGroup: boolean };
 
 export type FetchChatInfoResult = { chatInfo: ChatInfo; groupDetails?: GroupDetails } | null;
@@ -68,6 +74,7 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 			chatInfo: {
 				type: 'private',
 				secret: backendTypeIsSecretPrivate(backendType),
+				isFavorites: backendTypeIsFavorites(backendType),
 				chatId: d.chatId,
 				personId: d.personId,
 				title: d.title,

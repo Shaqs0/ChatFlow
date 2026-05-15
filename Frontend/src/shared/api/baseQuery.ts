@@ -1,4 +1,4 @@
-import axios, { AxiosError} from 'axios';
+import axios, { AxiosError, AxiosHeaders } from 'axios';
 import { redirect, isRedirect } from '@tanstack/react-router';
 import type { AxiosRequestConfig } from 'axios';
 import { BASE_URL } from '../config/env';
@@ -24,13 +24,13 @@ export const api = axios.create({
 	withCredentials: true,
 });
 
-api.interceptors.request.use(config => {
-	if (config.data instanceof FormData && config.headers) {
-		if (typeof config.headers.delete === 'function') {
-			config.headers.delete('Content-Type');
-		} else {
-			delete (config.headers as Record<string, unknown>)['Content-Type'];
-		}
+api.interceptors.request.use((config) => {
+	if (!(config.data instanceof FormData) || !config.headers) return config;
+	const headers = config.headers as unknown as AxiosHeaders;
+	if (typeof headers.delete === 'function') {
+		headers.delete('Content-Type');
+	} else {
+		delete (config.headers as Record<string, unknown>)['Content-Type'];
 	}
 	return config;
 });

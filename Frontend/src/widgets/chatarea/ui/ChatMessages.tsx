@@ -15,6 +15,7 @@ interface ChatMessagesProps {
 	peerPersonId?: string | null;
 	/** true — текущий чат секретный (E2E). Нужно для шифрования при отправке. */
 	isSecret?: boolean;
+	onJumpToMessage?: (messageId: string) => void;
 }
 
 export const ChatMessages = memo<ChatMessagesProps>(
@@ -29,6 +30,7 @@ export const ChatMessages = memo<ChatMessagesProps>(
 		isGroupChat,
 		peerPersonId,
 		isSecret,
+		onJumpToMessage,
 	}) => {
 		return (
 			<>
@@ -43,6 +45,7 @@ export const ChatMessages = memo<ChatMessagesProps>(
 							isSecretChat={!!isSecret}
 							onScroll={handleScroll}
 							highlightedMessageId={highlightedMessageId}
+							onJumpToMessage={onJumpToMessage}
 						/>
 					</div>
 				</div>
