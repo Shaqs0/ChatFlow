@@ -120,6 +120,10 @@ sample({
 			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
 		const replyMessageId =
 			message.replyMessageId ?? params.replyToMessageId ?? undefined;
+		/**
+		 * Свежий send — это всегда 'Send', даже если бэк по какой-то причине прислал 'Updated'.
+		 * 'Updated' меняется только через явный editMessage flow.
+		 */
 		return {
 			tempMessageId: tempId,
 			serverMessageId: message.messageId,
@@ -130,8 +134,8 @@ sample({
 				(message as any)?.ownerId,
 			text: message.text,
 			created: message.created,
-			updated: message.updated || message.created,
-			messageType: message.messageType || 'Send',
+			updated: message.created ?? message.updated,
+			messageType: 'Send' as const,
 			attachments: message.attachments,
 			editing,
 			replyMessageId,

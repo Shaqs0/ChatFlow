@@ -91,6 +91,13 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const scheduleReadAck = useCallback(() => {
 		if (!chatId) return;
 		if (readAckTimerRef.current) clearTimeout(readAckTimerRef.current);
+		/**
+		 * Оптимистично убираем счётчик непрочитанных сразу — пока не дошли до бэка.
+		 * Это снимает «не сразу прочитано» в сайдбаре при новом входящем в открытом чате.
+		 */
+		if (nearBottomRef.current) {
+			queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
+		}
 		readAckTimerRef.current = setTimeout(() => {
 			readAckTimerRef.current = null;
 			const list = chatMessagesRef.current;
@@ -131,7 +138,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					});
 				})
 				.catch(() => {});
-		}, 500);
+		}, 200);
 	}, [chatId]);
 
 	useEffect(

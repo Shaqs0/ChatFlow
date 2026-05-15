@@ -227,7 +227,11 @@ export const connectWsFx = createEffect(() =>
 								dec.encrypted && dec.failed && !isMine
 									? i18n.t('chat.secret.cannotDecrypt')
 									: dec.text;
-
+						/**
+						 * Свежее WS не должно «изменять» сообщение, если бэк не отметил его явно как Updated.
+						 * Сравнение строк case-insensitive: бэк WS-сериализует enum в camelCase ("updated"),
+						 * HTTP — PascalCase ("Updated").
+						 */
 						if (messageTypeRaw === 'updated') {
 							updateMessage({
 								messageId: serverMessageId,
@@ -282,6 +286,12 @@ export const connectWsFx = createEffect(() =>
 							});
 							refreshSidebarForChat(chatId);
 						} else if (!tempMessageId) {
+							/**
+							 * isMine === true бывает для:
+							 *  - форварда от меня (нет temp); — показываем как Send (это моё исходящее);
+							 *  - сообщений, отправленных с другой моей сессии/устройства.
+							 * Иначе входящее от другого пользователя — Receive.
+							 */
 							addMessage({
 								messageId: serverMessageId,
 								chatId,
@@ -289,7 +299,7 @@ export const connectWsFx = createEffect(() =>
 								created,
 								updated,
 								senderId,
-								messageType: 'Receive',
+								messageType: isMine ? 'Send' : 'Receive',
 								pending: false,
 								error: false,
 								...(wsKeys ? { keys: wsKeys } : {}),
@@ -364,6 +374,25 @@ export const connectWsFx = createEffect(() =>
 					const cid = pickStr(d, ['chatId', 'ChatId']);
 					const mid = pickStr(d, ['messageId', 'MessageId']);
 					if (cid && mid) {
+						/**
+						 * Бэк шлёт view-message только для конкретного messageId. Каскадно инвалидируем
+						 * readCount всех своих более ранних сообщений в этом чате — Telegram-style:
+						 * если собеседник прочитал последнее, считаем прочитанными и предыдущие.
+						 */
+						const me = $auth.getState()?.personId;
+						const all = $messages.getState();
+						const target = all.find((m) => m.messageId === mid);
+						const targetTs = target?.created ? new Date(target.created).getTime() : Number.POSITIVE_INFINITY;
+						for (const m of all) {
+							if (m.chatId !== cid) continue;
+							if (m.serviceMessage || m.pending) continue;
+							if (me && m.senderId !== me) continue;
+							const t = m.created ? new Date(m.created).getTime() : 0;
+							if (t > targetTs) continue;
+							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, m.messageId) });
+							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, m.messageId) });
+						}
+						/** На случай если конкретного messageId ещё нет в сторе — инвалидируем точечно. */
 						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, mid) });
 						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, mid) });
 					}

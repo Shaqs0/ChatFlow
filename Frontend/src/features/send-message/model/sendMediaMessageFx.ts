@@ -85,8 +85,9 @@ sample({
 			(message as { ownerId?: string }).ownerId,
 		text: message.text,
 		created: message.created,
-		updated: message.updated || message.created,
-		messageType: message.messageType || 'Send',
+		/** Свежее медиа — фиксируем updated == created, иначе messageShowsEditedLabel может показать «изменено». */
+		updated: message.created ?? message.updated,
+		messageType: 'Send' as const,
 		attachments: message.attachments,
 		editing,
 	}),
