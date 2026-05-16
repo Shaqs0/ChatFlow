@@ -120,7 +120,7 @@ sample({
 			params.kind === 'secret-private' || params.kind === 'secret-group';
 		const looksEncrypted =
 			looksEncryptedFromKind ||
-			(!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature);
+			(!!message.keys && Object.keys(message.keys).length > 0);
 		const replyMessageId =
 			message.replyMessageId ?? params.replyToMessageId ?? undefined;
 		/**

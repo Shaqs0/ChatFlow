@@ -82,8 +82,11 @@ function pickStringMap(
 			const out: Record<string, string> = {};
 			let hasAny = false;
 			for (const [kk, vv] of Object.entries(v as Record<string, unknown>)) {
-				if (typeof vv === 'string') {
-					out[kk] = vv;
+				let s = '';
+				if (typeof vv === 'string') s = vv;
+				else if (vv != null && typeof vv !== 'object') s = String(vv);
+				if (s.length > 0) {
+					out[kk] = s;
 					hasAny = true;
 				}
 			}

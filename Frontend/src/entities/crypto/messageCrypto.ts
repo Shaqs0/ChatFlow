@@ -159,11 +159,10 @@ export async function decryptIncomingMessage(
 }
 
 /**
- * Помечено ли сообщение как зашифрованное E2E (по наличию keys/signature).
- * Используем для определения, нужно ли расшифровывать перед показом.
+ * Помечено ли сообщение как зашифрованное E2E.
+ * Для расшифровки достаточно непустого `keys` (deviceId → wrap); `signature` на клиенте
+ * не проверяется — иначе сообщения без поля signature в JSON так и остаются base64.
  */
 export function looksLikeEncryptedPayload(payload: EncryptedIncoming): boolean {
-	return Boolean(
-		payload.keys && Object.keys(payload.keys).length > 0 && payload.signature,
-	);
+	return Boolean(payload.keys && Object.keys(payload.keys).length > 0);
 }

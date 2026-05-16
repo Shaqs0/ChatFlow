@@ -64,7 +64,14 @@ function normalizeKeysRecord(raw: unknown): Record<string, string> | undefined {
 	if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
 	const out: Record<string, string> = {};
 	for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-		if (typeof v === 'string' && v.length > 0) out[k] = v;
+		if (typeof v === 'string' && v.length > 0) {
+			out[k] = v;
+			continue;
+		}
+		if (v != null && typeof v !== 'object') {
+			const s = String(v).trim();
+			if (s.length > 0) out[k] = s;
+		}
 	}
 	return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -131,8 +138,8 @@ export function normalizeMessage(raw: Message | AnyRecord): Message {
 	else delete base.keys;
 	if (signatureNorm !== undefined) base.signature = signatureNorm;
 	else delete base.signature;
-	delete (base as AnyRecord).Keys;
-	delete (base as AnyRecord).Signature;
+	delete (base as unknown as AnyRecord).Keys;
+	delete (base as unknown as AnyRecord).Signature;
 
 	if (serviceMessage !== undefined && serviceMessage !== null) {
 		base.serviceMessage = serviceMessage;

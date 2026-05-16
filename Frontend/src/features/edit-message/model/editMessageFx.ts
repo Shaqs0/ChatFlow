@@ -77,7 +77,7 @@ sample({
 			input.kind === 'secret-private' || input.kind === 'secret-group';
 		const looksEncrypted =
 			looksEncryptedFromKind ||
-			(!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature);
+			(!!message.keys && Object.keys(message.keys).length > 0);
 		return {
 			messageId: message.messageId,
 			/** В E2E ответ сервера — ciphertext, в стор кладём оригинал, введённый пользователем. */
