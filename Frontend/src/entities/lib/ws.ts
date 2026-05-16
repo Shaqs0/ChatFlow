@@ -23,6 +23,7 @@ import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { $auth } from '@/features/auth/model/auth';
 import { presenceQueryKeys } from '@/entities/presence';
+import { publicKeysCache } from '@/entities/crypto/encryptForChat';
 import { decryptIncomingMessage, looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
 import { getCachedPrivateKey } from '@/entities/crypto/keyVault';
 import i18n from 'i18next';
@@ -158,6 +159,13 @@ function scheduleWsReconnect(): void {
 		reconnectAttempt += 1;
 		connectWs();
 	}, delay);
+}
+
+/** Состав / метаданные группы изменились — подтянуть шапку и ключи для следующего E2E-send. */
+function invalidateGroupRelatedQueries(chatId: string): void {
+	publicKeysCache.invalidateGroup(chatId);
+	void queryClient.invalidateQueries({ queryKey: chatQueryKeys.info(chatId, true) });
+	void queryClient.invalidateQueries({ queryKey: chatQueryKeys.info(chatId, false) });
 }
 
 export const connectWsFx = createEffect(() =>
@@ -332,13 +340,19 @@ export const connectWsFx = createEffect(() =>
 					break;
 				}
 				case 'new-chat':
+					chatsRefreshed();
+					break;
 				case 'new-group-chat':
 				case 'new-person-in-group':
 				case 'remove-person-in-group':
 				case 'delete-group':
-				case 'update-group':
+				case 'update-group': {
+					const gid =
+						wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
+					if (gid) invalidateGroupRelatedQueries(gid);
 					chatsRefreshed();
 					break;
+				}
 				case 'delete-chat': {
 					const deletedId = wsPayloadString(raw);
 					if (deletedId) {
