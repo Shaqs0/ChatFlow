@@ -85,6 +85,9 @@ export function getAuthErrorMessage(error: unknown, t: TFunction, lang: string):
 	}
 
 	if (error instanceof Error) {
+		if (error.message === 'NoRecipientKeys') {
+			return t('chat.secret.noRecipientKeys');
+		}
 		if (isAxiosDefaultMessage(error.message)) return t('apiErrors.fallback');
 		return error.message;
 	}

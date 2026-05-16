@@ -146,6 +146,8 @@ export const resources = {
 					},
 					cannotDecrypt: '🔒 Не удалось расшифровать',
 					sendFailedToast: 'Не удалось зашифровать сообщение',
+					noRecipientKeys:
+						'Нет ни одного публичного ключа для шифрования: проверьте, что вы вошли в аккаунт на этом устройстве и у участников группы зарегистрированы ключи устройств.',
 					mediaNotSupportedToast: 'Отправка файлов в секретный чат пока не поддерживается',
 					lastMessagePreview: '🔒 Зашифрованное сообщение',
 				},
@@ -658,6 +660,8 @@ export const resources = {
 					},
 					cannotDecrypt: '🔒 Could not decrypt',
 					sendFailedToast: 'Could not encrypt the message',
+					noRecipientKeys:
+						'No device public keys are available to encrypt for. Make sure you are signed in on this device and that all group members have registered device keys.',
 					mediaNotSupportedToast: 'Sending files in secret chats is not supported yet',
 					lastMessagePreview: '🔒 Encrypted message',
 				},

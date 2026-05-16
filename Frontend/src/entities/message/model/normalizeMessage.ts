@@ -59,6 +59,16 @@ function normalizeReplyMessageId(raw: unknown): string | null | undefined {
 	return s === '' ? null : s;
 }
 
+/** E2E: бэк может отдавать `Keys` / `Signature` (PascalCase); расшифровка смотрит на camelCase. */
+function normalizeKeysRecord(raw: unknown): Record<string, string> | undefined {
+	if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+	const out: Record<string, string> = {};
+	for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+		if (typeof v === 'string' && v.length > 0) out[k] = v;
+	}
+	return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function normalizeAttachment(raw: AnyRecord): MessageAttachment {
 	return {
 		attachmentId: String(raw.attachmentId ?? raw.AttachmentId ?? ''),
@@ -106,6 +116,10 @@ export function normalizeMessage(raw: Message | AnyRecord): Message {
 		msg.ReplyMessageId;
 	const replyMessageId = normalizeReplyMessageId(replyRaw);
 
+	const keysNorm = normalizeKeysRecord(msg.keys ?? msg.Keys);
+	const sigRaw = msg.signature ?? msg.Signature;
+	const signatureNorm = typeof sigRaw === 'string' && sigRaw.length > 0 ? sigRaw : undefined;
+
 	const base: Message = {
 		...(raw as Message),
 		senderId: senderId ?? (raw as Message).senderId,
@@ -113,6 +127,13 @@ export function normalizeMessage(raw: Message | AnyRecord): Message {
 			(raw as AnyRecord).messageType ?? (raw as AnyRecord).MessageType ?? (raw as Message).messageType,
 		),
 	};
+	if (keysNorm !== undefined) base.keys = keysNorm;
+	else delete base.keys;
+	if (signatureNorm !== undefined) base.signature = signatureNorm;
+	else delete base.signature;
+	delete (base as AnyRecord).Keys;
+	delete (base as AnyRecord).Signature;
+
 	if (serviceMessage !== undefined && serviceMessage !== null) {
 		base.serviceMessage = serviceMessage;
 	}

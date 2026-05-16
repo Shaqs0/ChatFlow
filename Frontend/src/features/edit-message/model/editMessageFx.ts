@@ -39,7 +39,12 @@ export const editMessageFx = createEffect<EditMessageFxParams, Message>(async (p
 				myPersonId: params.myPersonId,
 				plaintext: params.text,
 			})
-			: await encryptForChat({ kind: 'group', chatId: params.chatId, plaintext: params.text });
+			: await encryptForChat({
+					kind: 'group',
+					chatId: params.chatId,
+					plaintext: params.text,
+					myPersonId: params.myPersonId,
+				});
 
 	return await editMessageApi({
 		chatId: params.chatId,
@@ -68,8 +73,11 @@ sample({
 	clock: editMessageFx.doneData,
 	source: editMessage,
 	fn: (input, message) => {
+		const looksEncryptedFromKind =
+			input.kind === 'secret-private' || input.kind === 'secret-group';
 		const looksEncrypted =
-			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
+			looksEncryptedFromKind ||
+			(!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature);
 		return {
 			messageId: message.messageId,
 			/** В E2E ответ сервера — ciphertext, в стор кладём оригинал, введённый пользователем. */

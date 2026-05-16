@@ -57,7 +57,7 @@ export const sendMessageFx = createEffect<
 		});
 		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
 	} else {
-		const enc = await encryptForChat({ kind: 'group', chatId, plaintext: text });
+		const enc = await encryptForChat({ kind: 'group', chatId, plaintext: text, myPersonId });
 		body = { text: enc.text, signature: enc.signature, keys: enc.keys };
 	}
 
@@ -116,8 +116,11 @@ sample({
 	source: { editing: $editingMessage, auth: $auth },
 	fn: ({ editing, auth }, { params, result }) => {
 		const { message, tempId } = result;
+		const looksEncryptedFromKind =
+			params.kind === 'secret-private' || params.kind === 'secret-group';
 		const looksEncrypted =
-			!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature;
+			looksEncryptedFromKind ||
+			(!!message.keys && Object.keys(message.keys).length > 0 && !!message.signature);
 		const replyMessageId =
 			message.replyMessageId ?? params.replyToMessageId ?? undefined;
 		/**

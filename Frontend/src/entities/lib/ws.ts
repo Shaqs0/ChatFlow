@@ -11,7 +11,11 @@ import {
 import { chatsRefreshed, refreshSidebarForChat } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
 import { $editingMessage } from '../../features/edit-message/model/editing';
-import { findTempMessageByContent, reconcileTempMessageWithServer } from '../../entities/message/model/tempMessageReconciliation';
+import {
+	findLatestPendingOwnSend,
+	findTempMessageByContent,
+	reconcileTempMessageWithServer,
+} from '../../entities/message/model/tempMessageReconciliation';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ServiceMessagePayload } from '@/entities/message/types/message.types';
 import { queryClient } from '@/app/providers/QueryClient';
@@ -255,7 +259,10 @@ export const connectWsFx = createEffect(() =>
 
 						const tempMessageId =
 								pickStr(payload, ['tempId', 'TempId']) ||
-								findTempMessageByContent($messages.getState(), text, senderId);
+								findTempMessageByContent($messages.getState(), text, senderId) ||
+								(isMine && dec.encrypted && dec.failed
+									? findLatestPendingOwnSend($messages.getState(), chatId, senderId)
+									: null);
 
 						if (tempMessageId && tempMessageId !== serverMessageId) {
 							reconcileTempMessageWithServer({

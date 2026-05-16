@@ -28,6 +28,28 @@ export function findTempMessageByContent(
 	return null;
 }
 
+/**
+ * Последнее pending-сообщение от пользователя в чате (для E2E: WS приходит с ciphertext,
+ * совпадение по тексту с temp не сработает).
+ */
+export function findLatestPendingOwnSend(
+	messages: Message[],
+	chatId: string,
+	senderId: string,
+	timeThresholdMs = 60_000,
+): string | null {
+	const now = Date.now();
+	let best: { id: string; ts: number } | null = null;
+	for (const msg of messages) {
+		if (!msg.pending || msg.chatId !== chatId || msg.senderId !== senderId) continue;
+		if (!msg.created) continue;
+		const ts = new Date(msg.created).getTime();
+		if (Number.isNaN(ts) || Math.abs(now - ts) >= timeThresholdMs) continue;
+		if (!best || ts > best.ts) best = { id: msg.messageId, ts };
+	}
+	return best?.id ?? null;
+}
+
 type ReconcileTempMessageParams = {
 	tempMessageId: string;
 	serverMessageId: string;

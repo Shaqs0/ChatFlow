@@ -37,9 +37,11 @@ function mapDeviceKey(raw: unknown): DevicePublicKey | null {
 function mapMemberKeys(raw: unknown): GroupMemberPublicKeys | null {
 	const o = raw as Record<string, unknown>;
 	const personId = String(o.personId ?? o.PersonId ?? '');
+	if (!personId) return null;
 	const keysRaw = o.keys ?? o.Keys;
-	if (!personId || !Array.isArray(keysRaw)) return null;
-	const keys = keysRaw.map(mapDeviceKey).filter(Boolean) as DevicePublicKey[];
+	const keys = Array.isArray(keysRaw)
+		? (keysRaw.map(mapDeviceKey).filter(Boolean) as DevicePublicKey[])
+		: [];
 	return { personId, keys };
 }
 
@@ -69,18 +71,12 @@ export async function getUserPublicKeys(personId: string): Promise<DevicePublicK
  * Endpoint: `GET /v1/groups/{chatId}/public-keys`.
  */
 export async function getGroupPublicKeys(chatId: string): Promise<GroupMemberPublicKeys[]> {
-	try {
-		const { data } = await api.get<ApiEnvelope<unknown[]>>(
-			`/groups/${encodeURIComponent(chatId)}/public-keys`,
-		);
-		const list = Array.isArray(data?.data) ? data.data : [];
-		return list.map(mapMemberKeys).filter(Boolean) as GroupMemberPublicKeys[];
-	} catch (e) {
-		if (axios.isAxiosError(e) && e.response?.status === 404) {
-			return [];
-		}
-		throw e;
-	}
+	const { data: body } = await api.get<Record<string, unknown>>(
+		`/groups/${encodeURIComponent(chatId)}/public-keys`,
+	);
+	const inner = body?.data ?? body?.Data;
+	const list = Array.isArray(inner) ? inner : [];
+	return list.map(mapMemberKeys).filter(Boolean) as GroupMemberPublicKeys[];
 }
 
 export const publicKeysQueryKeys = {

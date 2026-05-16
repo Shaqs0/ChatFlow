@@ -5,6 +5,7 @@ import type { BackendChatType, ChatInfo, PrivateChatInfoResponse } from '../type
 import { checkEmptyChatRequested } from '../model/emptyChatManager';
 import { router } from '@/app/providers/router.instance';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
+import { publicKeysCache } from '@/entities/crypto/encryptForChat';
 
 /**
  * Бэк может прислать тип строкой ('SecretPrivate') или числом (индекс enum).
@@ -42,6 +43,9 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 	if (isGroup) {
 		try {
 			const details = await getGroup(chatId);
+			if (details.typeGroup === 'Pri') {
+				publicKeysCache.invalidateGroup(chatId);
+			}
 			return {
 				chatInfo: {
 					type: 'group',
@@ -86,6 +90,9 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 		if (status === 404 || status === 403) {
 			try {
 				const details = await getGroup(chatId);
+				if (details.typeGroup === 'Pri') {
+					publicKeysCache.invalidateGroup(chatId);
+				}
 				return {
 					chatInfo: {
 						type: 'group',

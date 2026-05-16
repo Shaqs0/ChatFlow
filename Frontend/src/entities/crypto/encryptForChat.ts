@@ -12,6 +12,20 @@ import {
 	type RecipientPublicKey,
 } from './messageCrypto';
 
+function mergeRecipientsUnique(
+	a: RecipientPublicKey[],
+	b: RecipientPublicKey[],
+): RecipientPublicKey[] {
+	const seen = new Set<string>();
+	const out: RecipientPublicKey[] = [];
+	for (const r of [...a, ...b]) {
+		if (!r.deviceId || seen.has(r.deviceId)) continue;
+		seen.add(r.deviceId);
+		out.push(r);
+	}
+	return out;
+}
+
 /**
  * 5 минут — кэш по умолчанию для публичных ключей.
  * После добавления нового устройства/участника бэк должен прислать WS-событие,
@@ -52,6 +66,8 @@ export type EncryptForChatParams =
 		kind: 'group';
 		chatId: string;
 		plaintext: string;
+		/** Ключи своих устройств подмешиваем всегда — иначе при сбое ответа группы или пустых списках участников шифрование невозможно, хотя личные ключи уже есть. */
+		myPersonId: string;
 	};
 
 /**
@@ -73,7 +89,9 @@ export async function encryptForChat(params: EncryptForChatParams): Promise<Encr
 		recipients = [...toRecipients(peerKeys), ...toRecipients(myKeys)];
 	} else {
 		const groupKeys = await fetchGroupKeysCached(params.chatId);
-		recipients = groupKeys.flatMap((member) => toRecipients(member.keys));
+		const fromGroup = groupKeys.flatMap((member) => toRecipients(member.keys));
+		const myKeys = await fetchUserKeysCached(params.myPersonId);
+		recipients = mergeRecipientsUnique(fromGroup, toRecipients(myKeys));
 	}
 
 	if (recipients.length === 0) {
