@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { useUnit } from 'effector-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +13,11 @@ import {
 import { useOtherPersonData } from '@/entities/person/model/useOtherPersonData';
 import { closePersonInfo, $openedPersonId } from '../model/view-person-store';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
+import { UserReportModal } from '@/features/report-user/ui/UserReportModal';
 
 export function PersonInfoPanel() {
 	const { t } = useTranslation();
+	const [reportOpen, setReportOpen] = useState(false);
 	const [personId, close, auth] = useUnit([$openedPersonId, closePersonInfo, $auth]);
 	const { fullQuery, imagesQuery } = useOtherPersonData(personId);
 	const privacyQuery = usePrivacySettingsQuery({ enabled: Boolean(personId) });
@@ -43,6 +46,10 @@ export function PersonInfoPanel() {
 	const isBlockedByMeList = Boolean(personId && blockedUsers.includes(personId));
 	const dm = dmStatusQuery.data;
 	const isBlockedByMe = isBlockedByMeList || Boolean(dm?.isBlockedByMe);
+
+	useEffect(() => {
+		setReportOpen(false);
+	}, [personId]);
 
 	const handleBlock = async () => {
 		if (!personId) return;
@@ -133,6 +140,13 @@ export function PersonInfoPanel() {
 
 								{!isSelf && (
 									<div className="flex flex-col gap-2">
+										<button
+											type="button"
+											onClick={() => setReportOpen(true)}
+											className="w-full rounded-xl border border-amber-200/90 bg-amber-50/90 py-2.5 text-sm font-medium text-amber-950 transition hover:bg-amber-100/90 dark:border-amber-500/35 dark:bg-amber-950/40 dark:text-amber-100 dark:hover:bg-amber-900/55"
+										>
+											{t('personInfo.reportUser')}
+										</button>
 										{isBlockedByMe ? (
 											<button
 												type="button"
@@ -186,6 +200,13 @@ export function PersonInfoPanel() {
 							<div className="p-5 text-slate-500 dark:text-slate-400">{t('personInfo.loading')}</div>
 						)}
 					</motion.div>
+					{personId && !isSelf ? (
+						<UserReportModal
+							open={reportOpen}
+							onClose={() => setReportOpen(false)}
+							targetPersonId={personId}
+						/>
+					) : null}
 				</>
 			)}
 		</AnimatePresence>

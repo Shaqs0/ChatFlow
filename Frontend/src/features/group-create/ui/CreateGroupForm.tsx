@@ -33,6 +33,7 @@ export function CreateGroupForm() {
 		resolver: standardSchemaResolver(createGroupFormSchema),
 		defaultValues: {
 			title: '',
+			chatType: 'Pri',
 			personIds: [],
 		},
 	});
@@ -55,7 +56,7 @@ export function CreateGroupForm() {
 			const res = await createGroup({
 				title: values.title.trim(),
 				personIds: values.personIds,
-				chatType: 'Pri',
+				chatType: values.chatType,
 			});
 			const newId = res.data?.chatId;
 			toast.success(t('groupCreate.success'));
@@ -103,6 +104,47 @@ export function CreateGroupForm() {
 				/>
 				{errors.title && <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.title.message}</p>}
 			</div>
+
+			<fieldset className="flex flex-col gap-2">
+				<legend className="mb-0.5 text-xs font-medium text-[#707579] dark:text-slate-400">
+					{t('groupCreate.visibilityLabel')}
+				</legend>
+				<label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] p-3 transition has-[:checked]:border-[#3390ec] has-[:checked]:bg-[#3390ec]/8 dark:border-slate-600 dark:bg-slate-800/50 dark:has-[:checked]:border-[#4c9ce8] dark:has-[:checked]:bg-[#3390ec]/15">
+					<input
+						type="radio"
+						value="Pub"
+						className="mt-0.5 h-4 w-4 shrink-0 accent-[#3390ec]"
+						{...register('chatType')}
+					/>
+					<span className="min-w-0">
+						<span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
+							{t('groupCreate.publicTitle')}
+						</span>
+						<span className="mt-0.5 block text-xs leading-snug text-[#707579] dark:text-slate-400">
+							{t('groupCreate.publicHint')}
+						</span>
+					</span>
+				</label>
+				<label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#e4e4e4] bg-[#f7f8fa] p-3 transition has-[:checked]:border-[#3390ec] has-[:checked]:bg-[#3390ec]/8 dark:border-slate-600 dark:bg-slate-800/50 dark:has-[:checked]:border-[#4c9ce8] dark:has-[:checked]:bg-[#3390ec]/15">
+					<input
+						type="radio"
+						value="Pri"
+						className="mt-0.5 h-4 w-4 shrink-0 accent-[#3390ec]"
+						{...register('chatType')}
+					/>
+					<span className="min-w-0">
+						<span className="block text-sm font-semibold text-slate-900 dark:text-slate-100">
+							{t('groupCreate.privateTitle')}
+						</span>
+						<span className="mt-0.5 block text-xs leading-snug text-[#707579] dark:text-slate-400">
+							{t('groupCreate.privateHint')}
+						</span>
+					</span>
+				</label>
+				{errors.chatType && (
+					<p className="text-sm text-red-600 dark:text-red-400">{errors.chatType.message}</p>
+				)}
+			</fieldset>
 
 			<div>
 				<label htmlFor="group-members-search" className="mb-1.5 block text-xs font-medium text-[#707579] dark:text-slate-400">

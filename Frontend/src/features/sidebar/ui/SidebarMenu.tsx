@@ -7,12 +7,11 @@ import { ROUTES } from '../../../shared/config/routes';
 import { Switch } from '../../../shared/ui/Switch/Switch';
 import { CloseIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeChangeIcon } from '../../../shared/assets';
 import { $auth } from '@/features/auth/model/auth';
-import { usePerson } from '@/entities/person/model/usePerson';
 import { $theme, themeToggled } from '@/features/theme/model/theme';
 import { useTranslation } from 'react-i18next';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
-import { getMyProfile } from '@/features/settings/api/settingsApi';
-import { profileQueryKey } from '@/features/settings/model/useSettings';
+import { getMyProfile, getMyProfileSummary } from '@/features/settings/api/settingsApi';
+import { profileQueryKey, profileSummaryQueryKey } from '@/features/settings/model/useSettings';
 
 function formatTagForDisplay(tag: string | undefined): string | null {
 	const t = tag?.trim();
@@ -29,8 +28,13 @@ export function SidebarMenu() {
 		themeToggled,
 	]);
 	const userInfo = useUnit($auth);
-	const person = usePerson(userInfo?.personId ?? null);
-	const displayName = formatPersonName(person, userInfo?.personId ?? '');
+
+	const { data: mySummary } = useQuery({
+		queryKey: profileSummaryQueryKey,
+		queryFn: getMyProfileSummary,
+		staleTime: 60_000,
+		enabled: Boolean(userInfo?.personId),
+	});
 
 	const { data: myProfile } = useQuery({
 		queryKey: profileQueryKey,
@@ -39,6 +43,15 @@ export function SidebarMenu() {
 		enabled: Boolean(userInfo?.personId),
 	});
 	const profileTag = formatTagForDisplay(myProfile?.tag);
+
+	const displayName = formatPersonName(mySummary ?? myProfile ?? null, userInfo?.personId ?? '');
+	const avatarUrl =
+		mySummary?.image?.url ?? myProfile?.images?.[0]?.url ?? null;
+	const avatarSrc =
+		avatarUrl ??
+		(displayName
+			? `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=E9EEF5&color=1D4ED8`
+			: null);
 
 	const navItems = [
 		{ to: ROUTES.profile, icon: <ProfileIcon />, label: t('sidebar.menu.profile') },
@@ -70,8 +83,8 @@ export function SidebarMenu() {
 							<div className="mb-3 flex items-start justify-between gap-3">
 								<div className="min-w-0 flex-1">
 									<div className="mb-3 h-14 w-14 overflow-hidden rounded-full bg-brand-primary/15 ring-2 ring-white shadow dark:ring-slate-600/80">
-										{person?.image?.url ? (
-											<img src={person.image.url} alt="" className="h-full w-full object-cover" />
+										{avatarSrc ? (
+											<img src={avatarSrc} alt="" className="h-full w-full object-cover" />
 										) : null}
 									</div>
 									<p className="text-base font-bold text-slate-900 dark:text-slate-100">{displayName}</p>

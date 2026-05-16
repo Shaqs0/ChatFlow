@@ -15,6 +15,7 @@ import { ServiceMessageBanner } from './ServiceMessageBanner';
 import { openPersonInfo } from '@/features/view-person-info/model/view-person-store';
 import { setReplyDraft } from '@/features/send-message/model/replyDraft';
 import { openForwardDraft } from '@/features/forward-message/model/forwardDraft';
+import { UserReportModal } from '@/features/report-user/ui/UserReportModal';
 import type { Message } from '@/entities/message/types/message.types';
 
 const MENU_W = 200;
@@ -113,6 +114,7 @@ export function MessageItem({
 
 	const [menuVisible, setMenuVisible] = useState(false);
 	const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
+	const [reportOpen, setReportOpen] = useState(false);
 	const messageRef = useRef<HTMLDivElement>(null);
 	const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
@@ -226,6 +228,18 @@ export function MessageItem({
 
 	useEffect(() => () => clearLongPress(), [clearLongPress]);
 
+	const reportModalEl =
+		reportOpen && !isMine ? (
+			<UserReportModal
+				open={reportOpen}
+				onClose={() => setReportOpen(false)}
+				targetPersonId={senderId}
+				chatId={chatId}
+				messageId={messageId}
+				fromMessage
+			/>
+		) : null;
+
 	if (serviceMessage) {
 		const serviceMsg: Message = {
 			messageId,
@@ -316,6 +330,7 @@ export function MessageItem({
 					onDelete={handleDelete}
 					onReply={handleReply}
 					onForward={handleForward}
+					onReport={!isMine ? () => setReportOpen(true) : undefined}
 					showForward={!isSecretChat && !pending}
 					onClose={() => setMenuVisible(false)}
 					isOpen
@@ -355,6 +370,7 @@ export function MessageItem({
 					</div>
 				</div>
 				{menuPortal}
+				{reportModalEl}
 			</>
 		);
 	}
@@ -380,6 +396,7 @@ export function MessageItem({
 					</div>
 				</div>
 				{menuPortal}
+				{reportModalEl}
 			</>
 		);
 	}
@@ -432,6 +449,7 @@ export function MessageItem({
 				</div>
 			</div>
 			{menuPortal}
+			{reportModalEl}
 		</>
 	);
 }

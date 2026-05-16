@@ -30,7 +30,8 @@ export function useUpdatePrivacyMutation() {
 	return useMutation({
 		mutationFn: (payload: PrivacyUpdatePayload) => updatePrivacySettings(payload),
 		onSuccess: () => {
-			void qc.invalidateQueries({ queryKey: privacyQueryKeys.settings() });
+			/* Политики и списки влияют на все статусы ЛС — сбрасываем кеш целиком. */
+			void qc.invalidateQueries({ queryKey: privacyQueryKeys.all });
 		},
 	});
 }

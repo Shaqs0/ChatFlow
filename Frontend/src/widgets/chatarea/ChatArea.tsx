@@ -46,8 +46,10 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 
 	const { data: chatInfoResult, refetch: refetchChatInfo } = useChatInfoQuery({ chatId, isGroup });
 
-	const chatInfo = chatInfoResult?.chatInfo ?? null;
-	const groupDetails = chatInfoResult?.groupDetails ?? null;
+	const rawChatInfo = chatInfoResult?.chatInfo ?? null;
+	const infoMatchesChat = rawChatInfo != null && rawChatInfo.chatId === chatId;
+	const chatInfo = infoMatchesChat ? rawChatInfo : null;
+	const groupDetails = infoMatchesChat ? (chatInfoResult?.groupDetails ?? null) : null;
 
 	const queryClient = useQueryClient();
 

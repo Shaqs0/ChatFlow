@@ -16,6 +16,7 @@ import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ServiceMessagePayload } from '@/entities/message/types/message.types';
 import { queryClient } from '@/app/providers/QueryClient';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
+import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { $auth } from '@/features/auth/model/auth';
 import { presenceQueryKeys } from '@/entities/presence';
 import { decryptIncomingMessage, looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
@@ -398,6 +399,15 @@ export const connectWsFx = createEffect(() =>
 					}
 					if (cid) {
 						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(cid) });
+					}
+					break;
+				}
+				case 'message-pinned':
+				case 'message-unpinned': {
+					const d = wsPayloadObject(raw);
+					const cid = pickStr(d, ['chatId', 'ChatId']);
+					if (cid) {
+						void queryClient.invalidateQueries({ queryKey: chatQueryKeys.pinned(cid) });
 					}
 					break;
 				}

@@ -15,6 +15,8 @@ type Props = {
 	onDelete: () => void;
 	onReply?: () => void;
 	onForward?: () => void;
+	/** Жалоба на отправителя (только для чужих сообщений). */
+	onReport?: () => void;
 	showForward?: boolean;
 	onClose: () => void;
 	isOpen: boolean;
@@ -30,6 +32,7 @@ export function MessageContextMenu({
 	onDelete,
 	onReply,
 	onForward,
+	onReport,
 	showForward = false,
 	onClose,
 	isOpen,
@@ -71,6 +74,10 @@ export function MessageContextMenu({
 		onForward?.();
 		onClose();
 	};
+	const handleReport = () => {
+		onReport?.();
+		onClose();
+	};
 
 	return (
 		<AnimatePresence>
@@ -106,7 +113,16 @@ export function MessageContextMenu({
 								<span>{t('messageMenu.forward')}</span>
 							</Button>
 						)}
-						{(onReply || (showForward && onForward)) && (
+						{!isMine && onReport && (
+							<Button
+								onClick={handleReport}
+								variant="ghost"
+								className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-rose-700 sm:min-h-0 dark:text-rose-300"
+							>
+								<span>{t('messageMenu.report')}</span>
+							</Button>
+						)}
+						{(onReply || (showForward && onForward) || (!isMine && onReport)) && (
 							<div className="my-1 h-px bg-gray-100 dark:bg-slate-600" />
 						)}
 						<div

@@ -1,6 +1,44 @@
 import { createStore, createEvent } from 'effector';
 import type { Message } from '../types/message.types';
 
+/** Сливает две записи с одним `messageId` (гонка WS + reconcile при медиа). */
+function mergeSameIdMessages(a: Message, b: Message): Message {
+	const richer = (a.attachments?.length ?? 0) >= (b.attachments?.length ?? 0) ? a : b;
+	const leaner = richer === a ? b : a;
+	return {
+		...leaner,
+		...richer,
+		text: richer.text?.trim() || leaner.text?.trim() || '',
+		attachments: richer.attachments?.length ? richer.attachments : leaner.attachments,
+		pending: Boolean(richer.pending && leaner.pending),
+		error: Boolean(richer.error || leaner.error),
+		errorMessage: richer.errorMessage ?? leaner.errorMessage,
+	};
+}
+
+/** Убирает дубликаты `messageId`, сохраняя порядок первого вхождения. */
+function dedupeMessagesByMessageId(state: Message[]): Message[] {
+	const buckets = new Map<string, Message[]>();
+	for (const m of state) {
+		const arr = buckets.get(m.messageId) ?? [];
+		arr.push(m);
+		buckets.set(m.messageId, arr);
+	}
+	const out: Message[] = [];
+	const seen = new Set<string>();
+	for (const m of state) {
+		if (seen.has(m.messageId)) continue;
+		seen.add(m.messageId);
+		const group = buckets.get(m.messageId)!;
+		out.push(
+			group.length === 1
+				? group[0]!
+				: group.slice(1).reduce((acc, m) => mergeSameIdMessages(acc, m), group[0]!),
+		);
+	}
+	return out;
+}
+
 /** Один элемент на messageId — иначе гонки fetch/WS дают дубли и React ругается на key. Порядок: первое в списке. */
 function uniqByMessageIdPreserveOrder(messages: Message[]): Message[] {
 	const seen = new Set<string>();
@@ -53,9 +91,11 @@ export const $messages = createStore<Message[]>([])
 	})
 
 	.on(replaceMessageId, (state, { oldId, newId }) => {
-		return state.map((msg) =>
+		const mapped = state.map((msg) =>
 			msg.messageId === oldId ? { ...msg, messageId: newId } : msg
 		);
+		/* После смены tempId → serverId может остаться «пустое» сообщение с WS и полное с reconcile. */
+		return dedupeMessagesByMessageId(mapped);
 	})
 	.on(dropMessage, (state, { chatId, messageId }) =>
 		state.filter((m) => !(m.chatId === chatId && m.messageId === messageId)),

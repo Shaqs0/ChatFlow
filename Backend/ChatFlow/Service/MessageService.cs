@@ -550,6 +550,32 @@ public class MessageService: IMessageService
         };
     }
     
+    /// <summary>
+    /// Копирует вложения в пересылаемое сообщение. <see cref="MessageAttachment.StorageKey"/> остаётся прежним (тот же объект в S3).
+    /// </summary>
+    private static List<MessageAttachment>? CloneForwardedAttachments(IReadOnlyList<MessageAttachment>? source)
+    {
+        if (source is null || source.Count == 0)
+            return null;
+        return source.Select(static a => new MessageAttachment
+        {
+            AttachmentId = a.AttachmentId,
+            StorageKey = a.StorageKey,
+            OriginalFileName = a.OriginalFileName,
+            ContentType = a.ContentType,
+            MediaKind = a.MediaKind,
+            SizeBytes = a.SizeBytes,
+            EncryptedSizeBytes = a.EncryptedSizeBytes,
+            Encryption = a.Encryption,
+            ChunkSizeBytes = a.ChunkSizeBytes,
+            NoncePrefix = a.NoncePrefix,
+            CreatedAt = a.CreatedAt,
+            Width = a.Width,
+            Height = a.Height,
+            DurationMs = a.DurationMs,
+        }).ToList();
+    }
+
     private async Task<BaseResponse<string, SendMessage>> ProcessForwardMessageAsync(string accessToken, string chatId, 
         CancellationToken cancellationToken, string forwardToChatId, string forwardFromMessageId, Message? message = null)
     {
@@ -620,6 +646,7 @@ public class MessageService: IMessageService
             MessageType = MessageStatus.Send,
             SenderId = dataToken.PersonId
         };
+        mainForwardMessage.Attachments = CloneForwardedAttachments(searchMessage.Attachments);
         mainForwardMessage.Views.Add(new ReadMessage
         {
             PersonId = dataToken.PersonId,

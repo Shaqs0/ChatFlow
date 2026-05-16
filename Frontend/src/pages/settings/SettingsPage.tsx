@@ -5,16 +5,8 @@ import { toast } from 'react-toastify';
 import { Link } from '@tanstack/react-router';
 import { ROUTES } from '@/shared/config/routes';
 import { logoutUser } from '@/features/auth/model/logoutUser';
-import {
-	AccountSection,
-	LanguageSection,
-	LogoutSection,
-	SessionsSection,
-	getConfirmMeta,
-	type ConfirmState,
-	useSessionsData,
-	useSettingsMutations,
-} from '@/features/settings';
+import { AccountSection, LanguageSection, LogoutSection, SessionsSection, getConfirmMeta, type ConfirmState, useSessionsData, useSettingsMutations } from '@/features/settings';
+import { SupportTicketSection } from '@/features/support/ui/SupportTicketSection';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog/ConfirmDialog';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { MobileBackToChatsHeader } from '@/widgets/sidebar/ui/MobileBackToChatsHeader';
@@ -102,6 +94,8 @@ export function SettingsPage() {
 					<LanguageSection />
 
 					<AccountSection />
+
+					<SupportTicketSection />
 
 					<Link
 						to={ROUTES.privacy}

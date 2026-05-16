@@ -3,6 +3,8 @@ export * from './api/chatMedia';
 export * from './api/chatRead';
 export * from './api/chatMessagesExtended';
 export * from './api/inviteLinkApi';
+export * from './api/supportTickets';
+export * from './api/userReports';
 export * from './user/api/userImagesApi';
 export * from './assets/index';
 export * from './config/routes';

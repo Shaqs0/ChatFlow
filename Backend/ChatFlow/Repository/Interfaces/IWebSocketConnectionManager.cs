@@ -182,4 +182,20 @@ public interface IWebSocketConnectionManager
     Task SendUserStatusUpdated(UserPresenceResponse presence, List<string> personIds);
 
     Task SendUserTyping(TypingStatusResponse typing, List<string> personIds);
+
+    /// <summary>
+    /// Оповещает участников о том, что сообщение закреплено.
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="messageId">Идентификатор закреплённого сообщения</param>
+    /// <param name="personIds">Получатели уведомления</param>
+    Task SendMessagePinned(string chatId, string messageId, IEnumerable<string> personIds);
+
+    /// <summary>
+    /// Оповещает участников о том, что сообщение откреплено.
+    /// </summary>
+    /// <param name="chatId">Идентификатор чата</param>
+    /// <param name="messageId">Идентификатор откреплённого сообщения</param>
+    /// <param name="personIds">Получатели уведомления</param>
+    Task SendMessageUnpinned(string chatId, string messageId, IEnumerable<string> personIds);
 }

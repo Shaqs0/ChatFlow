@@ -136,7 +136,16 @@ public partial class ChatService
         }
         
         await _chatRepository.UpdateChatDataAsync(chatId, chat);
-        
+
+        /**
+         * Пинать «для всех» — рассылаем уведомление каждому участнику чата.
+         * Пинать «для себя» — уведомляем только все свои сессии (мультидевайс синхронизация).
+         */
+        var recipients = isAll
+            ? chat.Persons.Select(p => p.PersonId)
+            : new[] { dataToken.PersonId };
+        _ = _manager.SendMessagePinned(chatId, messageId, recipients);
+
         return new BaseResponse<string, string>
         {
             Message = "Сообщение успешно закреплено",
@@ -189,7 +198,12 @@ public partial class ChatService
         }
         
         await _chatRepository.UpdateChatDataAsync(chatId, chat);
-        
+
+        var recipients = isAll
+            ? chat.Persons.Select(p => p.PersonId)
+            : new[] { dataToken.PersonId };
+        _ = _manager.SendMessageUnpinned(chatId, messageId, recipients);
+
         return new BaseResponse<string, string>
         {
             Message = "Сообщение успешно откреплено",

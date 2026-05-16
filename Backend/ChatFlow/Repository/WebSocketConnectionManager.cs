@@ -258,10 +258,23 @@ public class WebSocketConnectionManager(ILogger<WebSocketConnectionManager> logg
         }
     }
     
+    public async Task SendMessagePinned(string chatId, string messageId, IEnumerable<string> personIds)
+    {
+        var payload = new WsMessage<PinnedMessagePayload>("message-pinned", new PinnedMessagePayload(chatId, messageId));
+        await SendToPersonsAsync(personIds, payload);
+    }
+
+    public async Task SendMessageUnpinned(string chatId, string messageId, IEnumerable<string> personIds)
+    {
+        var payload = new WsMessage<PinnedMessagePayload>("message-unpinned", new PinnedMessagePayload(chatId, messageId));
+        await SendToPersonsAsync(personIds, payload);
+    }
+
     private record ChangeRole(string chatId, string personId, string toPersonId, Roles newRole);
     private record WsMessage<T>(string Type, T Data);
     private record DeleteMessagePayload(string ChatId, string MessageId);
     private record MigrationChatPayload(string OldChatId, string NewChatId, ChatType NewChatType);
     private record ViewMessage(string ChatId, string MessageId);
     private record NewPhoto(string ChatId, string PhotoId);
+    private record PinnedMessagePayload(string ChatId, string MessageId);
 }

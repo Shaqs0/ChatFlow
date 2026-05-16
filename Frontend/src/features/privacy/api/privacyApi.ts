@@ -36,22 +36,76 @@ export type DirectMessageStatus = {
 	reason?: string | null;
 };
 
+/** Совпадает с `PrivacyPolicy` на бэке (Everyone=0 … Nobody=3). */
+const POLICY_BY_NUM: Record<number, PrivacyPolicy> = {
+	0: 'Everyone',
+	1: 'AllowList',
+	2: 'DenyList',
+	3: 'Nobody',
+};
+
+function pick(raw: Record<string, unknown>, camel: string, pascal: string): unknown {
+	return raw[camel] ?? raw[pascal];
+}
+
+function asStringList(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value.map((x) => String(x).trim()).filter(Boolean);
+}
+
+function normalizePolicy(value: unknown): PrivacyPolicy {
+	if (typeof value === 'number' && value in POLICY_BY_NUM) {
+		return POLICY_BY_NUM[value]!;
+	}
+	const s = String(value ?? '').trim();
+	if ((PRIVACY_POLICIES as readonly string[]).includes(s)) return s as PrivacyPolicy;
+	return 'Everyone';
+}
+
+/** Приводит ответ к camelCase и массивам — совместимо с `PrivacySettingsResponse` бэка. */
+export function normalizePrivacySettings(raw: Record<string, unknown>): PrivacySettings {
+	return {
+		directMessagesPolicy: normalizePolicy(pick(raw, 'directMessagesPolicy', 'DirectMessagesPolicy')),
+		groupInvitesPolicy: normalizePolicy(pick(raw, 'groupInvitesPolicy', 'GroupInvitesPolicy')),
+		profilePhotosPolicy: normalizePolicy(pick(raw, 'profilePhotosPolicy', 'ProfilePhotosPolicy')),
+		directMessagesAllowList: asStringList(pick(raw, 'directMessagesAllowList', 'DirectMessagesAllowList')),
+		directMessagesDenyList: asStringList(pick(raw, 'directMessagesDenyList', 'DirectMessagesDenyList')),
+		groupInvitesAllowList: asStringList(pick(raw, 'groupInvitesAllowList', 'GroupInvitesAllowList')),
+		groupInvitesDenyList: asStringList(pick(raw, 'groupInvitesDenyList', 'GroupInvitesDenyList')),
+		profilePhotosAllowList: asStringList(pick(raw, 'profilePhotosAllowList', 'ProfilePhotosAllowList')),
+		profilePhotosDenyList: asStringList(pick(raw, 'profilePhotosDenyList', 'ProfilePhotosDenyList')),
+		blockedUsers: asStringList(pick(raw, 'blockedUsers', 'BlockedUsers')),
+	};
+}
+
 export async function fetchPrivacySettings(): Promise<PrivacySettings> {
-	const { data } = await api.get<ApiResponse<PrivacySettings>>('/privacy/me');
-	return data.data;
+	const { data } = await api.get<ApiResponse<Record<string, unknown>>>('/privacy/me');
+	if (!data.successfully || data.data == null || typeof data.data !== 'object') {
+		throw new Error(data.message || 'privacy settings load failed');
+	}
+	return normalizePrivacySettings(data.data);
 }
 
 export async function updatePrivacySettings(payload: PrivacyUpdatePayload): Promise<PrivacySettings> {
-	const { data } = await api.put<ApiResponse<PrivacySettings>>('/privacy/me', payload);
-	return data.data;
+	const { data } = await api.put<ApiResponse<Record<string, unknown>>>('/privacy/me', payload);
+	if (!data.successfully || data.data == null || typeof data.data !== 'object') {
+		throw new Error(data.message || 'privacy settings update failed');
+	}
+	return normalizePrivacySettings(data.data);
 }
 
 export async function blockPerson(personId: string): Promise<void> {
-	await api.post<ApiResponse<string>>(`/privacy/block/${encodeURIComponent(personId)}`);
+	const { data } = await api.post<ApiResponse<string>>(`/privacy/block/${encodeURIComponent(personId)}`);
+	if (!data.successfully) {
+		throw new Error(data.message || 'block failed');
+	}
 }
 
 export async function unblockPerson(personId: string): Promise<void> {
-	await api.delete<ApiResponse<string>>(`/privacy/block/${encodeURIComponent(personId)}`);
+	const { data } = await api.delete<ApiResponse<string>>(`/privacy/block/${encodeURIComponent(personId)}`);
+	if (!data.successfully) {
+		throw new Error(data.message || 'unblock failed');
+	}
 }
 
 /** Если ручка статуса ЛС на бэке отсутствует (404), не блокируем ввод — сервер всё равно проверит при отправке. */
@@ -79,6 +133,9 @@ export async function fetchDirectMessageStatus(personId: string): Promise<Direct
 		const { data } = await api.get<ApiResponse<Record<string, unknown>>>(
 			`/privacy/direct-messages/${encodeURIComponent(personId)}/status`,
 		);
+		if (!data.successfully || data.data == null || typeof data.data !== 'object') {
+			throw new Error(data.message || 'dm status failed');
+		}
 		return normalizeDirectMessageStatus(data.data);
 	} catch (e) {
 		if (axios.isAxiosError(e) && e.response?.status === 404) {
