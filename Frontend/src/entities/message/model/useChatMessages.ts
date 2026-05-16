@@ -249,8 +249,15 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		nearBottomRef.current = true;
 
 		const currentMessages = $messages.getState();
-		const tempMessages = currentMessages.filter(msg => msg.pending);
-		setMessages(tempMessages);
+		const tempMessages = currentMessages.filter((m) => m.pending);
+		/**
+		 * Раньше здесь оставляли только pending — это удаляло историю **всех** чатов из стора.
+		 * На iOS эффект часто перезапускается (bfcache, фон, перерисовка), из‑за чего пропадала
+		 * история открытого приватного чата и срабатывал auto-delete «пустого» чата.
+		 * Не-pending не трогаем: merge после fetch синхронизирует текущий chatId с сервером.
+		 */
+		const keepAllNonPending = currentMessages.filter((m) => !m.pending);
+		setMessages([...tempMessages, ...keepAllNonPending]);
 		offsetRef.current = 0;
 		totalCountRef.current = null;
 		setPaginationTotal(null);
