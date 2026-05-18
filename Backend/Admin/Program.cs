@@ -6,6 +6,7 @@ using Admin.Middleware;
 using Admin.Services;
 using ChatFlow;
 using ChatFlow.Configuration;
+using ChatFlow.Middleware;
 using ChatFlow.Enums;
 using ChatFlow.Repository;
 using ChatFlow.Repository.Interfaces;
@@ -145,11 +146,16 @@ app.UseForwardedHeaders();
 
 await SuperAdminBootstrapper.RunAsync(app);
 
-if (app.Environment.IsDevelopment())
+app.UseSwaggerBasicAuth(
+    username: builder.Configuration["Swagger:UserName"]!,
+    password: builder.Configuration["Swagger:Password"]!
+);
+app.UseSwagger();
+app.UseSwaggerUI(o =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Admin v1"));
-}
+    o.SwaggerEndpoint("/swagger/v1/swagger.json", "Admin v1");
+    o.RoutePrefix = "swagger";
+});
 
 app.UseRateLimiter();
 app.UseAuthentication();
