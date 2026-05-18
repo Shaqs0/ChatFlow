@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using System.Reflection;
 using Admin.Configuration;
-using Admin.Middleware;
+using Admin.Endpoints;
 using Admin.Services;
 using ChatFlow;
 using ChatFlow.Configuration;
@@ -71,7 +71,29 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "ChatFlow Admin API", Version = "v1" });
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "ChatFlow Admin API",
+        Version = "v1",
+        Description = """
+            REST API панели администратора ChatFlow.
+
+            **Аутентификация:** `POST /admin/v1/auth/login` → JWT → заголовок `Authorization: Bearer {token}`.
+
+            **Роли:** SuperAdmin (полный доступ), Admin, Support — см. enum AdminRole.
+
+            **Общие коды ответов:**
+            - `401` — нет или невалидный JWT.
+            - `403` — аккаунт администратора отключён (`AdminActiveEndpointFilter`) или недостаточно прав (SuperAdmin).
+            - `404` — сущность не найдена.
+            - `409` — конфликт (например email уже занят).
+            - `429` — rate limit (только login).
+            """
+    });
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+        c.IncludeXmlComments(xmlPath);
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "Admin JWT: Bearer {token}",
@@ -161,224 +183,8 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-var login = app.MapGroup("/admin/v1/auth");
-login.MapPost("/login", async (LoginRequest body, AdminAuthService auth, CancellationToken ct) =>
-    {
-        if (string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
-            return Results.BadRequest(new { error = "email_and_password_required" });
-        var (ok, token, err) = await auth.LoginAsync(body.Email, body.Password, ct);
-        if (!ok)
-            return Results.Unauthorized();
-        return Results.Ok(new { access_token = token, token_type = "Bearer" });
-    })
-    .AllowAnonymous()
-    .RequireRateLimiting("admin_login");
-
-var api = app.MapGroup("/admin/v1")
-    .RequireAuthorization()
-    .AddEndpointFilter<AdminActiveEndpointFilter>();
-
-api.MapGet("/auth/me", async (ClaimsPrincipal user, AdminAuthService auth, CancellationToken ct) =>
-{
-    var id = AdminAuthService.GetAdminIdFromClaims(user);
-    var admin = await auth.GetByIdAsync(id, ct);
-    return admin is null ? Results.NotFound() : Results.Ok(new
-    {
-        admin.Id,
-        admin.Email,
-        role = admin.Role.ToString(),
-        admin.CreatedAt,
-        admin.LastLoginAt,
-        admin.IsDisabled
-    });
-});
-
-api.MapPost("/auth/admins", async (
-        ClaimsPrincipal user,
-        CreateAdminRequest body,
-        AdminAuthService auth,
-        AdminAuditWriter audit,
-        HttpContext http,
-        CancellationToken ct) =>
-    {
-        if (string.IsNullOrWhiteSpace(body.Email) || string.IsNullOrWhiteSpace(body.Password))
-            return Results.BadRequest(new { error = "email_and_password_required" });
-
-        var actorId = AdminAuthService.GetAdminIdFromClaims(user);
-        var (ok, admin, err) = await auth.CreateAdminAsync(actorId, body.Email, body.Password, body.Role, ct);
-        if (!ok)
-            return err == "forbidden" ? Results.Forbid() : Results.Conflict(new { error = err });
-
-        await audit.LogAsync(actorId, "admin.create", "admin", admin!.Id.ToString(), admin.Email,
-            http.Connection.RemoteIpAddress?.ToString(), ct);
-        return Results.Ok(new { admin.Id, admin.Email, role = admin.Role.ToString() });
-    })
-    .RequireAuthorization("SuperAdmin");
-
-api.MapGet("/users", async (
-    HttpContext _,
-    AdminUserDirectoryService svc,
-    int limit = 50,
-    int offset = 0,
-    string? query = null,
-    CancellationToken ct = default) =>
-{
-    var (items, total) = await svc.ListUsersAsync(limit, offset, query, ct);
-    return Results.Ok(new { total, limit, offset, items });
-});
-
-api.MapGet("/users/{personId}", async (
-    string personId,
-    AdminUserDirectoryService svc,
-    CancellationToken ct) =>
-{
-    var u = await svc.GetUserDetailAsync(personId, ct);
-    return u is null ? Results.NotFound() : Results.Ok(u);
-});
-
-api.MapPost("/users/{personId}/ban", async (
-    ClaimsPrincipal user,
-    string personId,
-    AdminUserModerationService mod,
-    HttpContext http,
-    CancellationToken ct) =>
-{
-    var id = AdminAuthService.GetAdminIdFromClaims(user);
-    var ok = await mod.BanAsync(id, personId, http.Connection.RemoteIpAddress?.ToString(), ct);
-    return ok ? Results.Ok(new { ok = true }) : Results.NotFound();
-});
-
-api.MapPost("/users/{personId}/unban", async (
-    ClaimsPrincipal user,
-    string personId,
-    AdminUserModerationService mod,
-    HttpContext http,
-    CancellationToken ct) =>
-{
-    var id = AdminAuthService.GetAdminIdFromClaims(user);
-    var ok = await mod.UnbanAsync(id, personId, http.Connection.RemoteIpAddress?.ToString(), ct);
-    return ok ? Results.Ok(new { ok = true }) : Results.NotFound();
-});
-
-api.MapPost("/users/{personId}/reset-password", async (
-    ClaimsPrincipal user,
-    string personId,
-    ResetPasswordRequest body,
-    AdminUserModerationService mod,
-    HttpContext http,
-    CancellationToken ct) =>
-{
-    var id = AdminAuthService.GetAdminIdFromClaims(user);
-    var pwd = await mod.ResetPasswordAsync(id, personId, body.NewPassword,
-        http.Connection.RemoteIpAddress?.ToString(), ct);
-    return pwd is null ? Results.NotFound() : Results.Ok(new { temporaryPassword = pwd });
-});
-
-api.MapGet("/chats", async (
-    AdminChatReadService chats,
-    int limit = 50,
-    int offset = 0,
-    string? type = null,
-    DateTime? from = null,
-    DateTime? to = null,
-    string? participantPersonId = null,
-    CancellationToken ct = default) =>
-{
-    ChatType? chatType = null;
-    if (!string.IsNullOrWhiteSpace(type) && Enum.TryParse<ChatType>(type, true, out var parsed))
-        chatType = parsed;
-
-    var (items, total) = await chats.ListChatsAsync(limit, offset, chatType, from, to, participantPersonId, ct);
-    return Results.Ok(new
-    {
-        total,
-        limit,
-        offset,
-        items = items.Select(c => new
-        {
-            c.ChatId,
-            type = c.Type.ToString(),
-            c.CreatedAt,
-            c.Title,
-            participants = c.Persons.Select(p => p.PersonId).ToList()
-        })
-    });
-});
-
-api.MapGet("/support/tickets", async (
-    AdminSupportReadService svc,
-    int limit = 50,
-    int offset = 0,
-    string? status = null,
-    CancellationToken ct = default) =>
-{
-    SupportTicketStatus? st = null;
-    if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<SupportTicketStatus>(status, true, out var ps))
-        st = ps;
-    var (items, total) = await svc.ListTicketsAsync(limit, offset, st, ct);
-    return Results.Ok(new { total, limit, offset, items });
-});
-
-api.MapPatch("/support/tickets/{ticketId}/status", async (
-    string ticketId,
-    PatchTicketRequest body,
-    AdminSupportReadService svc,
-    ClaimsPrincipal user,
-    AdminAuditWriter audit,
-    HttpContext http,
-    CancellationToken ct) =>
-{
-    var ok = await svc.PatchTicketStatusAsync(ticketId, body.Status, body.AssignedAdminId, ct);
-    if (!ok)
-        return Results.NotFound();
-    var aid = AdminAuthService.GetAdminIdFromClaims(user);
-    await audit.LogAsync(aid, "support.ticket.status", "ticket", ticketId, body.Status.ToString(),
-        http.Connection.RemoteIpAddress?.ToString(), ct);
-    return Results.Ok(new { ok = true });
-});
-
-api.MapGet("/reports", async (
-    AdminSupportReadService svc,
-    int limit = 50,
-    int offset = 0,
-    string? status = null,
-    CancellationToken ct = default) =>
-{
-    UserReportStatus? st = null;
-    if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<UserReportStatus>(status, true, out var rs))
-        st = rs;
-    var (items, total) = await svc.ListReportsAsync(limit, offset, st, ct);
-    return Results.Ok(new { total, limit, offset, items });
-});
-
-api.MapPatch("/reports/{reportId}/status", async (
-    string reportId,
-    PatchReportRequest body,
-    AdminSupportReadService svc,
-    ClaimsPrincipal user,
-    AdminAuditWriter audit,
-    HttpContext ctHttp,
-    CancellationToken ct) =>
-{
-    var ok = await svc.PatchReportStatusAsync(reportId, body.Status, body.Resolution, ct);
-    if (!ok)
-        return Results.NotFound();
-    var aid = AdminAuthService.GetAdminIdFromClaims(user);
-    await audit.LogAsync(aid, "report.status", "report", reportId, body.Status.ToString(),
-        ctHttp.Connection.RemoteIpAddress?.ToString(), ct);
-    return Results.Ok(new { ok = true });
-});
+app.MapAdminApi();
 
 app.MapGet("/", () => Results.Redirect("/swagger"));
 
 app.Run();
-
-internal record LoginRequest(string Email, string Password);
-
-internal record CreateAdminRequest(string Email, string Password, AdminRole Role);
-
-internal record ResetPasswordRequest(string? NewPassword);
-
-internal record PatchTicketRequest(SupportTicketStatus Status, int? AssignedAdminId);
-
-internal record PatchReportRequest(UserReportStatus Status, string? Resolution);
