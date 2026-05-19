@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using ChatFlow.Validation;
 
 namespace ChatFlow.Models.Requests;
 
@@ -24,8 +25,8 @@ public class RegistrationUser
     public required string Login { get; set; }
     
     /// <summary>
-    /// Пароль
+    /// Пароль (от 10 символов: буквы, цифры и спецсимволы)
     /// </summary>
-    [StringLength(50, MinimumLength = 10, ErrorMessage = "Поле 'Password' должен быть в пределах от 10 до 50 символов")]
+    [PasswordComplexity]
     public required string Password { get; set; }
 }

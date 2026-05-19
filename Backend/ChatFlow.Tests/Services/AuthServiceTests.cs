@@ -69,6 +69,25 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task RegistrationUser_Returns400_WhenPasswordTooWeak()
+    {
+        var request = new RegistrationUser
+        {
+            Name = "Ivan",
+            Surname = "Ivanov",
+            Login = TestFixtures.ValidPhone,
+            Password = TestFixtures.WeakPassword
+        };
+
+        var result = await _service.RegistrationUserAsync(request, TestFixtures.UserIp);
+
+        Assert.False(result.Successfully);
+        Assert.Equal(400, result.Status);
+        Assert.Equal(ResponseType.InvalidString, result.Type);
+        _authRepository.Verify(r => r.AddUserAsync(It.IsAny<ChatFlow.Models.DB.Persons>()), Times.Never);
+    }
+
+    [Fact]
     public async Task RegistrationUser_Returns400_WhenPhoneFormatInvalid()
     {
         var request = new RegistrationUser
@@ -130,7 +149,7 @@ public class AuthServiceTests
     {
         var hasher = new PasswordHasher<ChatFlow.Models.DB.Persons>();
         var person = TestFixtures.CreatePerson();
-        person.PasswordHash = hasher.HashPassword(person, "AnotherPassword1");
+        person.PasswordHash = hasher.HashPassword(person, "AnotherPass1!");
 
         _authRepository.Setup(r => r.GetUserByPhoneNumberAsync(TestFixtures.ValidPhone)).ReturnsAsync(person);
         _authRepository.Setup(r => r.GetNumberSessionsAsync(person.PersonId)).ReturnsAsync(0);

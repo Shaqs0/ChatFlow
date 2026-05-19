@@ -140,6 +140,9 @@ public class AccountService : IAccountService
         if (oldPassword == newPassword)
             return ResponseFactory.InvalidPassword<string>("Данный пароль уже используется");
 
+        if (!PasswordValidator.TryValidate(newPassword, out var passwordError))
+            return ResponseFactory.BadRequest<string>(passwordError);
+
         await UpdateUserPasswordAsync(person.PersonId, newPassword);
         await _sessionService.RevokeSession(accessToken);
         

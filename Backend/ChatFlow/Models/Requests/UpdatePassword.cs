@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ChatFlow.Validation;
 
 namespace ChatFlow.Models.Requests;
 
@@ -11,8 +12,8 @@ public class UpdatePassword
     public required string OldPassword { get; set; }
     
     /// <summary>
-    /// Новый пароль
+    /// Новый пароль (от 10 символов: буквы, цифры и спецсимволы)
     /// </summary>
-    [StringLength(50, MinimumLength = 10, ErrorMessage = "Поле 'NewPassword' должен быть в пределах от 10 до 50 символов")]
+    [PasswordComplexity]
     public required string NewPassword { get; set; }
 }

@@ -48,6 +48,9 @@ public class AuthService: IAuthService
     {
         if (!registrationUser.Login.IsNumberPhone())
             return new BaseResponse<string, string> { Message = "Некорректный формат номера телефона", Successfully = false, Type = ResponseType.PhoneNumberNotValid, Status = 400, Errors = "Bad Request", Data = null };
+
+        if (!PasswordValidator.TryValidate(registrationUser.Password, out var passwordError))
+            return ResponseFactory.BadRequest<string>(passwordError);
         
         var person = await _authRepository.GetUserByPhoneNumberAsync(registrationUser.Login);
 

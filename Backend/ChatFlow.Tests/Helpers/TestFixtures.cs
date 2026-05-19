@@ -14,7 +14,8 @@ namespace ChatFlow.Tests.Helpers;
 public static class TestFixtures
 {
     public const string ValidPhone = "+79161234567";
-    public const string ValidPassword = "Password1234";
+    public const string ValidPassword = "Password1!ab";
+    public const string WeakPassword = "123123123123";
     public const string AccessToken = "test-access-token";
     public const string PersonId = "11111111-1111-1111-1111-111111111111";
     public const string OtherPersonId = "22222222-2222-2222-2222-222222222222";
