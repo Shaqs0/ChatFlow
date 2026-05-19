@@ -76,7 +76,7 @@ builder.Host.UseSerilog();
 builder.Services.Configure<AuthOptions>(
     builder.Configuration.GetSection("Auth"));
 
-builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IImageService, ImageService>();

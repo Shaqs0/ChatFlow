@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ChatFlow.Enums;
 using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
-using ChatFlow.Service;
+using ChatFlow.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,7 +12,7 @@ namespace ChatFlow.Controllers;
 [ApiVersion("1.0")]
 [Produces("application/json")]
 [Route("v{version:apiVersion}/account")]
-public class AccountController(ILogger<AuthController> logger, AccountService service): ControllerBase
+public class AccountController(ILogger<AuthController> logger, IAccountService service): ControllerBase
 {
     /// <summary>
     /// Позволяет обновить номер телефона

@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ChatFlow.Service;
 
-public class AccountService
+public class AccountService : IAccountService
 {
     private readonly IAuthRepository _authRepository;
     private readonly IChatRepository _chatRepository;
