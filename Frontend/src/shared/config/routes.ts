@@ -9,4 +9,5 @@ export const ROUTES = {
 	settings: '/settings',
 	privacy: '/privacy',
 	joinInvite: '/join/$inviteCode',
+	inviteByPublicUrl: '/invites/$inviteCode',
 };

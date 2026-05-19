@@ -31,7 +31,9 @@ export function ChatUnreadBadge({ chatId }: Props) {
 	});
 
 	const count = data ?? 0;
-	if (activeChatId === chatId) return null;
+	const active = (activeChatId ?? '').trim();
+	const row = chatId.trim();
+	if (active.length > 0 && active === row) return null;
 	if (count <= 0) return null;
 
 	return (

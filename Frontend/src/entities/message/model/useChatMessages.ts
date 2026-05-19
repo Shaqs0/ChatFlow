@@ -206,6 +206,24 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					setMessages(mergeFetchedMessagesWithExistingForChat(forChatId, decrypted, currentMessages));
 					nearBottomRef.current = true;
 					refreshSidebarLastMessage(forChatId);
+
+					if (newOffset === 0) {
+						queryClient.setQueryData(chatReadQueryKeys.unread(forChatId), 0);
+						const me = session?.personId;
+						if (me) {
+							const lastOwnId = decrypted.find(
+								(m) => !m.pending && !m.serviceMessage && m.senderId === me,
+							)?.messageId;
+							if (lastOwnId) {
+								void queryClient.invalidateQueries({
+									queryKey: chatReadQueryKeys.readCount(forChatId, lastOwnId),
+								});
+							}
+						}
+						window.setTimeout(() => {
+							scheduleReadAck();
+						}, 0);
+					}
 				} else {
 					prependMessages(decrypted);
 				}
@@ -217,7 +235,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 				}
 			}
 		},
-		[chatId, privateKeyUnlocked, myDeviceId],
+		[chatId, privateKeyUnlocked, myDeviceId, session?.personId, scheduleReadAck],
 	);
 
 	const handleScroll = useCallback(() => {

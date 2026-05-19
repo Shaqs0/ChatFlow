@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import {
 	enrichPinnedMessagesWithDecryption,
@@ -12,8 +12,6 @@ export type UsePinnedMessagesQueryOptions = {
 	privateKeyUnlocked?: boolean;
 	deviceId?: string;
 };
-
-/** Закреплённые в чате: кэш, инвалидация после pin/unpin. */
 export function usePinnedMessagesQuery(
 	chatId: string | undefined,
 	options?: UsePinnedMessagesQueryOptions,
@@ -33,7 +31,6 @@ export function usePinnedMessagesQuery(
 		},
 		enabled: Boolean(chatId),
 		staleTime: staleTimeMs,
-		placeholderData: keepPreviousData,
 		select: (data) => {
 			const messages = data.messages || [];
 			return { count: messages.length, messages };

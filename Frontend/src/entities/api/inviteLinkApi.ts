@@ -26,8 +26,9 @@ function mapInvitePreview(raw: Record<string, unknown>): InvitePreviewInfo {
 }
 
 export async function fetchInvitePreview(inviteCode: string): Promise<InvitePreviewInfo> {
+	const code = inviteCode.trim();
 	const res = await api.get<ApiEnvelope<Record<string, unknown>>>(
-		`/invites/${encodeURIComponent(inviteCode)}`,
+		`/invites/${encodeURIComponent(code)}`,
 	);
 	const env = res.data;
 	if (!env.successfully || !env.data) {
@@ -38,5 +39,16 @@ export async function fetchInvitePreview(inviteCode: string): Promise<InvitePrev
 
 /** После успеха список чатов нужно обновить: chatId в ответе не всегда есть — навигация на главную. */
 export async function joinChatByInviteCode(inviteCode: string): Promise<void> {
-	await api.post(`/invites/${encodeURIComponent(inviteCode)}`);
+	const code = inviteCode.trim();
+	const res = await api.post<{
+		successfully?: boolean;
+		Successfully?: boolean;
+		message?: string;
+		Message?: string;
+	}>(`/invites/${encodeURIComponent(code)}`);
+	const body = res.data;
+	const ok = body?.successfully ?? body?.Successfully;
+	if (ok === false) {
+		throw new Error(String(body?.message ?? body?.Message ?? 'join failed'));
+	}
 }

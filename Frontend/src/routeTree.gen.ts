@@ -18,6 +18,7 @@ import { Route as GroupCreateRouteImport } from './app/routes/groupCreate'
 import { Route as FavoritesRouteImport } from './app/routes/favorites'
 import { Route as IndexRouteImport } from './app/routes/index'
 import { Route as JoinInviteCodeRouteImport } from './app/routes/join.$inviteCode'
+import { Route as InvitesInviteCodeRouteImport } from './app/routes/invites.$inviteCode'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -64,6 +65,11 @@ const JoinInviteCodeRoute = JoinInviteCodeRouteImport.update({
   path: '/join/$inviteCode',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvitesInviteCodeRoute = InvitesInviteCodeRouteImport.update({
+  id: '/invites/$inviteCode',
+  path: '/invites/$inviteCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/invites/$inviteCode'
     | '/join/$inviteCode'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/invites/$inviteCode'
     | '/join/$inviteCode'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/invites/$inviteCode'
     | '/join/$inviteCode'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   RegistrationRoute: typeof RegistrationRoute
   SettingsRoute: typeof SettingsRoute
+  InvitesInviteCodeRoute: typeof InvitesInviteCodeRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
 }
 
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinInviteCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invites/$inviteCode': {
+      id: '/invites/$inviteCode'
+      path: '/invites/$inviteCode'
+      fullPath: '/invites/$inviteCode'
+      preLoaderRoute: typeof InvitesInviteCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   RegistrationRoute: RegistrationRoute,
   SettingsRoute: SettingsRoute,
+  InvitesInviteCodeRoute: InvitesInviteCodeRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
 }
 export const routeTree = rootRouteImport
