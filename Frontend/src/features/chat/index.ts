@@ -6,4 +6,4 @@ export * from './model/emptyChatManager';
 
 export * from './types/chat.types';
 
-export * from './ui/ChatContextMenu';
+export * from './ui/chatContextMenu';

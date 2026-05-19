@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { requireAuth } from '@/features/auth/model/authGuard';
-import { JoinInvitePage } from '@/pages/join/JoinInvitePage';
+import { JoinInvitePage } from '@/pages/join/joinInvitePage';
 
 export const Route = createFileRoute('/join/$inviteCode')({
 	beforeLoad: requireAuth('/login'),

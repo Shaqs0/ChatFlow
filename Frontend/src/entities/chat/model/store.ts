@@ -1,4 +1,4 @@
-import { queryClient } from '@/app/providers/QueryClient';
+import { queryClient } from '@/shared/api/queryClient';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 

@@ -1,6 +1,6 @@
 import { Outlet, createRootRoute } from '@tanstack/react-router';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
-import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
+import { NotFoundPage } from '@/pages/notFound/notFoundPage';
 
 export const Route = createRootRoute({
 	beforeLoad: async () => {

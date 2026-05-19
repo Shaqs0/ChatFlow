@@ -1,0 +1,15 @@
+export { default as EditIcon } from '@/shared/assets/actionIcons/edit.svg?react';
+export { default as CloseIcon } from '@/shared/assets/actionIcons/closeStroke.svg?react';
+export { default as CheckIcon } from '@/shared/assets/actionIcons/check.svg?react';
+export { default as SendIcon } from '@/shared/assets/actionIcons/send.svg?react';
+export { default as PinIcon } from '@/shared/assets/actionIcons/pin.svg?react';
+export { default as UnpinIcon } from '@/shared/assets/actionIcons/unpin.svg?react';
+export { default as TrashIcon } from '@/shared/assets/actionIcons/trash.svg?react';
+export { default as ChevronDownIcon } from '@/shared/assets/actionIcons/chevronDown.svg?react';
+export { default as ChevronLeftIcon } from '@/shared/assets/actionIcons/chevronLeft.svg?react';
+export { default as ChatBubbleIcon } from '@/shared/assets/actionIcons/chatBubble.svg?react';
+export { default as ClockIcon } from '@/shared/assets/actionIcons/clock.svg?react';
+export { default as MoreHorizontalIcon } from '@/shared/assets/actionIcons/moreHorizontal.svg?react';
+export { default as AttachIcon } from '@/shared/assets/actionIcons/attach.svg?react';
+export { default as CheckSingleIcon } from '@/shared/assets/actionIcons/checkSingle.svg?react';
+export { default as EyeIcon } from '@/shared/assets/actionIcons/eye.svg?react';

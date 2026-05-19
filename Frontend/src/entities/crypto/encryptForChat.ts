@@ -1,4 +1,4 @@
-import { queryClient } from '@/app/providers/QueryClient';
+import { queryClient } from '@/shared/api/queryClient';
 import {
 	getGroupPublicKeys,
 	getUserPublicKeys,

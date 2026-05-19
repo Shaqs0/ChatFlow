@@ -1,3 +1,3 @@
-export {SearchPanel} from './ui/SearchPanel';
-export {SearchToggle} from './ui/SearchToggle';
-export {SidebarMenu} from './ui/SidebarMenu';
+export {SearchPanel} from './ui/searchPanel';
+export {SearchToggle} from './ui/searchToggle';
+export {SidebarMenu} from './ui/sidebarMenu';

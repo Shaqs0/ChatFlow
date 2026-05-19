@@ -1,3 +1,3 @@
-export { MessageList } from './ui/MessageList';
-export { MessageItem } from './ui/MessageItem';
-export { MessageContextMenu } from './ui/MessageContextMenu';
+export { MessageList } from './ui/messageList';
+export { MessageItem } from './ui/messageItem';
+export { MessageContextMenu } from './ui/messageContextMenu';

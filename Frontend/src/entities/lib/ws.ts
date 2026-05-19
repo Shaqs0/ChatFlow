@@ -10,7 +10,7 @@ import {
 } from '../../entities/message/model/store';
 import { chatsRefreshed, refreshSidebarForChat } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
-import { $editingMessage } from '../../features/edit-message/model/editing';
+import { $editingMessage } from '../../features/editMessage/model/editing';
 import {
 	findLatestPendingOwnSend,
 	findTempMessageByContent,
@@ -18,7 +18,7 @@ import {
 } from '../../entities/message/model/tempMessageReconciliation';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import type { ServiceMessagePayload } from '@/entities/message/types/message.types';
-import { queryClient } from '@/app/providers/QueryClient';
+import { queryClient } from '@/shared/api/queryClient';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { $auth } from '@/features/auth/model/auth';

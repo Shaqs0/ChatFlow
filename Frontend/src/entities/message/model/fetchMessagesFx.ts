@@ -1,6 +1,6 @@
 import { createEffect } from 'effector';
 import type { FetchMessagesResponse } from '../../../entities/message/types/message.types';
-import { checkEmptyChatRequested } from '../../../features/chat/model/emptyChatManager';
+import { emptyChatOnMessagesFetch } from './emptyChatOnFetch';
 import { getChatMessages } from '@/entities/api/chat';
 
 export const fetchMessagesFx = createEffect<
@@ -11,7 +11,7 @@ export const fetchMessagesFx = createEffect<
 		return await getChatMessages(chatId, limit, offset);
 	} catch (err: any) {
 		if (err.response?.status === 404 || err.response?.status === 403) {
-			checkEmptyChatRequested({ chatId });
+			emptyChatOnMessagesFetch({ chatId });
 
 			return {
 				messages: [],

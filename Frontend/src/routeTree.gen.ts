@@ -14,7 +14,7 @@ import { Route as RegistrationRouteImport } from './app/routes/registration'
 import { Route as ProfileRouteImport } from './app/routes/profile'
 import { Route as PrivacyRouteImport } from './app/routes/privacy'
 import { Route as LoginRouteImport } from './app/routes/login'
-import { Route as GroupCreateRouteImport } from './app/routes/group-create'
+import { Route as GroupCreateRouteImport } from './app/routes/groupCreate'
 import { Route as FavoritesRouteImport } from './app/routes/favorites'
 import { Route as IndexRouteImport } from './app/routes/index'
 import { Route as JoinInviteCodeRouteImport } from './app/routes/join.$inviteCode'
@@ -45,8 +45,8 @@ const LoginRoute = LoginRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupCreateRoute = GroupCreateRouteImport.update({
-  id: '/group-create',
-  path: '/group-create',
+  id: '/groupCreate',
+  path: '/groupCreate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FavoritesRoute = FavoritesRouteImport.update({
@@ -68,7 +68,7 @@ const JoinInviteCodeRoute = JoinInviteCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/favorites': typeof FavoritesRoute
-  '/group-create': typeof GroupCreateRoute
+  '/groupCreate': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -79,7 +79,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/favorites': typeof FavoritesRoute
-  '/group-create': typeof GroupCreateRoute
+  '/groupCreate': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -91,7 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/favorites': typeof FavoritesRoute
-  '/group-create': typeof GroupCreateRoute
+  '/groupCreate': typeof GroupCreateRoute
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
@@ -104,7 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/favorites'
-    | '/group-create'
+    | '/groupCreate'
     | '/login'
     | '/privacy'
     | '/profile'
@@ -115,7 +115,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/favorites'
-    | '/group-create'
+    | '/groupCreate'
     | '/login'
     | '/privacy'
     | '/profile'
@@ -126,7 +126,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/favorites'
-    | '/group-create'
+    | '/groupCreate'
     | '/login'
     | '/privacy'
     | '/profile'
@@ -184,10 +184,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/group-create': {
-      id: '/group-create'
-      path: '/group-create'
-      fullPath: '/group-create'
+    '/groupCreate': {
+      id: '/groupCreate'
+      path: '/groupCreate'
+      fullPath: '/groupCreate'
       preLoaderRoute: typeof GroupCreateRouteImport
       parentRoute: typeof rootRouteImport
     }

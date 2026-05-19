@@ -1,2 +1,2 @@
-export { ChatArea } from './ChatArea';
+export { ChatArea } from './chatArea';
 

@@ -2,6 +2,7 @@ import { createEffect, createEvent, sample, createStore } from 'effector';
 import { api } from '../../../shared/api/baseQuery';
 import { deleteChatForMeRequested } from './deleteChatFx';
 import { $messages } from '../../../entities/message/model/store';
+import { emptyChatOnMessagesFetch } from '@/entities/message/model/emptyChatOnFetch';
 
 export interface EmptyChatCheckParams {
 	chatId: string;
@@ -80,4 +81,9 @@ autoDeleteEmptyChatFx.finally.watch(({ params }) => {
 	if (params) {
 		removeCheckingChat(params.chatId);
 	}
+});
+
+sample({
+	clock: emptyChatOnMessagesFetch,
+	target: checkEmptyChatRequested,
 });

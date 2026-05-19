@@ -1,9 +1,9 @@
 import { createEvent } from 'effector';
 import type { Message } from '../types/message.types';
 import { replaceMessageId, updateMessage } from './store';
-import { startEditing } from '../../../features/edit-message/model/editing';
+import { messageIdMigratedForEditing, type ActiveEditingState } from './messageIdMigrated';
 
-export type EditingState = { chatId: string; messageId: string; text: string } | null;
+export type EditingState = ActiveEditingState;
 
 export function findTempMessageByContent(
 	messages: Message[],
@@ -28,10 +28,7 @@ export function findTempMessageByContent(
 	return null;
 }
 
-/**
- * Последнее pending-сообщение от пользователя в чате (для E2E: WS приходит с ciphertext,
- * совпадение по тексту с temp не сработает).
- */
+
 export function findLatestPendingOwnSend(
 	messages: Message[],
 	chatId: string,
@@ -61,17 +58,11 @@ type ReconcileTempMessageParams = {
 	attachments?: Message['attachments'];
 	replyMessageId?: string | null;
 	editing: EditingState;
-	/**
-	 * Если true, поле `text` от сервера НЕ записываем в стор:
-	 * для E2E-чатов сервер возвращает ciphertext, а пользователю нужен оригинал.
-	 */
+
 	keepLocalText?: boolean;
 };
 
-/**
- * Связывает локальный pending `tempMessageId` с пришедшим серверным `serverMessageId`:
- * обновляет данные сообщения, заменяет id и синхронизирует текущее редактирование.
- */
+
 export const reconcileTempMessageWithServer = createEvent<ReconcileTempMessageParams>();
 
 reconcileTempMessageWithServer.watch(
@@ -116,10 +107,10 @@ reconcileTempMessageWithServer.watch(
 		}
 
 		if (editing && editing.messageId === tempMessageId) {
-			startEditing({
-				chatId: editing.chatId,
-				messageId: serverMessageId,
-				text: editing.text,
+			messageIdMigratedForEditing({
+				oldMessageId: tempMessageId,
+				newMessageId: serverMessageId,
+				editing,
 			});
 		}
 	}

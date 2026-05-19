@@ -12,8 +12,8 @@ import { fetchMessagesFx } from './fetchMessagesFx';
 import { normalizeMessage } from './normalizeMessage';
 import { decryptMessages } from '@/entities/crypto/decryptMessages';
 import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
-import { $auth } from '@/features/auth/model/auth';
-import { queryClient } from '@/app/providers/QueryClient';
+import { $sessionIdentity } from '@/entities/session/model';
+import { queryClient } from '@/shared/api/queryClient';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
 import { postMarkMessageRead } from '@/entities/api/chatRead';
 import type { Message } from '@/entities/message/types/message.types';
@@ -56,11 +56,11 @@ interface UseChatMessagesReturn {
 }
 
 export function useChatMessages(chatId?: string): UseChatMessagesReturn {
-	const [messages, loading, privateKeyUnlocked, auth] = useUnit([
+	const [messages, loading, privateKeyUnlocked, session] = useUnit([
 		$messages,
 		$messagesLoading,
 		$privateKeyUnlocked,
-		$auth,
+		$sessionIdentity,
 	]);
 
 	const chatMessages = useMemo(
@@ -68,7 +68,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 		[messages, chatId],
 	);
 
-	const myDeviceId = auth?.deviceId ?? '';
+	const myDeviceId = session?.deviceId ?? '';
 
 	const offsetRef = useRef(0);
 	const totalCountRef = useRef<number | null>(null);
@@ -77,7 +77,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const endRef = useRef<HTMLDivElement | null>(null);
 	const nearBottomRef = useRef(true);
 	const chatMessagesRef = useRef(chatMessages);
-	const authPersonIdRef = useRef(auth?.personId);
+	const authPersonIdRef = useRef(session?.personId);
 	const readAckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	useEffect(() => {
@@ -85,16 +85,13 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	}, [chatMessages]);
 
 	useEffect(() => {
-		authPersonIdRef.current = auth?.personId;
-	}, [auth?.personId]);
+		authPersonIdRef.current = session?.personId;
+	}, [session?.personId]);
 
 	const scheduleReadAck = useCallback(() => {
 		if (!chatId) return;
 		if (readAckTimerRef.current) clearTimeout(readAckTimerRef.current);
-		/**
-		 * Оптимистично убираем счётчик непрочитанных сразу — пока не дошли до бэка.
-		 * Это снимает «не сразу прочитано» в сайдбаре при новом входящем в открытом чате.
-		 */
+
 		if (nearBottomRef.current) {
 			queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
 		}

@@ -18,4 +18,4 @@ export {
 	useBlockPersonMutation,
 	useUnblockPersonMutation,
 } from './model/usePrivacyQueries';
-export { BlockedUserRow } from './ui/BlockedUserRow';
+export { BlockedUserRow } from './ui/blockedUserRow';
