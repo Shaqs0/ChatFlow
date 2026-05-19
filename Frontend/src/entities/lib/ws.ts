@@ -225,6 +225,8 @@ export const connectWsFx = createEffect(() =>
 					const { created, updated } = pickCreatedUpdated(payload);
 					const chatId = pickStr(payload, ['chatId', 'ChatId']);
 					if (!chatId) break;
+					const replyMessageIdWs = pickStr(payload, ['replyMessageId', 'ReplyMessageId']);
+					const replyPatch = replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {};
 
 					/**
 						 * Расшифровка делается асинхронно — поэтому всю обработку события заворачиваем
@@ -257,6 +259,7 @@ export const connectWsFx = createEffect(() =>
 								created,
 								updated,
 								messageType: 'Updated',
+								...replyPatch,
 								...(wsKeys ? { keys: wsKeys } : {}),
 								...(wsSignature ? { signature: wsSignature } : {}),
 							});
@@ -284,6 +287,7 @@ export const connectWsFx = createEffect(() =>
 								created,
 								updated,
 								messageType: 'Send',
+								...(replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {}),
 								editing: $editingMessage.getState(),
 								keepLocalText: dec.encrypted && dec.failed,
 							});
@@ -299,6 +303,7 @@ export const connectWsFx = createEffect(() =>
 								pending: false,
 								error: false,
 								messageType: 'Send',
+								...replyPatch,
 								...(wsKeys ? { keys: wsKeys } : {}),
 								...(wsSignature ? { signature: wsSignature } : {}),
 								...(svc ? { serviceMessage: svc } : {}),
@@ -321,6 +326,7 @@ export const connectWsFx = createEffect(() =>
 								messageType: isMine ? 'Send' : 'Receive',
 								pending: false,
 								error: false,
+								...replyPatch,
 								...(wsKeys ? { keys: wsKeys } : {}),
 								...(wsSignature ? { signature: wsSignature } : {}),
 								...(svc ? { serviceMessage: svc } : {}),

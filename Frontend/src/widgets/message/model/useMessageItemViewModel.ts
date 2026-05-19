@@ -58,6 +58,7 @@ export function useMessageItemViewModel(props: MessageItemProps) {
 		isSecretChat,
 		pending,
 		serviceMessage,
+		attachments,
 	});
 
 	const serviceMessagePayload: Message | null = serviceMessage

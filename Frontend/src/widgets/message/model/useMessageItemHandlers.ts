@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'react-toastify';
 import { useUnit } from 'effector-react';
 import { startEditing } from '@/features/editMessage/model/editing';
 import { deleteMessageFx } from '@/features/deleteMessage/model/deleteMessageFx';
 import { setReplyDraft } from '@/features/sendMessage/model/replyDraft';
 import { openForwardDraft } from '@/features/forwardMessage/model/forwardDraft';
 import { useMediaQuery } from '@/shared/lib/useMediaQuery';
+import type { MessageAttachment } from '@/entities/message/types/message.types';
 
 const MENU_W = 200;
 const MENU_MARGIN = 10;
@@ -20,6 +23,7 @@ export type UseMessageItemHandlersParams = {
 	isSecretChat: boolean;
 	pending?: boolean;
 	serviceMessage?: unknown;
+	attachments?: MessageAttachment[];
 };
 
 export function useMessageItemHandlers({
@@ -31,7 +35,9 @@ export function useMessageItemHandlers({
 	isSecretChat,
 	pending,
 	serviceMessage,
+	attachments,
 }: UseMessageItemHandlersParams) {
+	const { t } = useTranslation();
 	const [start, delFx] = useUnit([startEditing, deleteMessageFx]);
 
 	const [menuVisible, setMenuVisible] = useState(false);
@@ -141,6 +147,21 @@ export function useMessageItemHandlers({
 
 	const handleReport = useCallback(() => setReportOpen(true), []);
 
+	const handleCopy = useCallback(async () => {
+		const name = attachments?.[0]?.originalFileName?.trim();
+		const toCopy = text.trim() || name || '';
+		if (!toCopy) {
+			toast.info(t('messageMenu.copyNothing'));
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(toCopy);
+			toast.success(t('messageMenu.copySuccess'));
+		} catch {
+			toast.error(t('messageMenu.copyFailed'));
+		}
+	}, [text, attachments, t]);
+
 	useEffect(() => {
 		if (!menuVisible) return;
 		const handleOutside = (e: PointerEvent) => {
@@ -182,6 +203,7 @@ export function useMessageItemHandlers({
 		handleReply,
 		handleForward,
 		handleReport,
+		handleCopy,
 		bubbleInteractionClass,
 		bubbleHandlers,
 	};

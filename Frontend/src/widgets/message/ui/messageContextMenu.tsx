@@ -2,7 +2,7 @@ import { useRef, useEffect, type MouseEvent, type RefObject } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button/button';
-import { EditIcon, PinIcon, TrashIcon, UnpinIcon } from '@/shared/ui/icons/actionIcons';
+import { EditIcon, PinIcon, TrashIcon, UnpinIcon, CopyIcon } from '@/shared/ui/icons/actionIcons';
 import { PinSubmenu } from '@/features/pinMessage/ui/pinSubmenu';
 import { useMediaQuery } from '@/shared/lib/useMediaQuery';
 import { useMenuPosition } from '../model/useMenuPosition';
@@ -15,7 +15,7 @@ type Props = {
 	onDelete: () => void;
 	onReply?: () => void;
 	onForward?: () => void;
-	/** Жалоба на отправителя (только для чужих сообщений). */
+	onCopy?: () => void;
 	onReport?: () => void;
 	showForward?: boolean;
 	onClose: () => void;
@@ -32,6 +32,7 @@ export function MessageContextMenu({
 	onDelete,
 	onReply,
 	onForward,
+	onCopy,
 	onReport,
 	showForward = false,
 	onClose,
@@ -78,6 +79,10 @@ export function MessageContextMenu({
 		onReport?.();
 		onClose();
 	};
+	const handleCopy = () => {
+		onCopy?.();
+		onClose();
+	};
 
 	return (
 		<AnimatePresence>
@@ -113,6 +118,16 @@ export function MessageContextMenu({
 								<span>{t('messageMenu.forward')}</span>
 							</Button>
 						)}
+						{onCopy && (
+							<Button
+								onClick={handleCopy}
+								variant="ghost"
+								className="min-h-[44px] w-full justify-start gap-3 rounded-md px-4 py-2.5 text-left text-sm text-gray-900 sm:min-h-0 dark:text-slate-100"
+							>
+								<CopyIcon className="h-4 w-4 shrink-0" />
+								<span>{t('messageMenu.copy')}</span>
+							</Button>
+						)}
 						{!isMine && onReport && (
 							<Button
 								onClick={handleReport}
@@ -122,16 +137,16 @@ export function MessageContextMenu({
 								<span>{t('messageMenu.report')}</span>
 							</Button>
 						)}
-						{(onReply || (showForward && onForward) || (!isMine && onReport)) && (
+						{(onReply || (showForward && onForward) || onCopy || (!isMine && onReport)) && (
 							<div className="my-1 h-px bg-gray-100 dark:bg-slate-600" />
 						)}
 						<div
 							{...(prefersHover
 								? {
-										onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
-											openSubmenu('pin', e.currentTarget, menuRef.current),
-										onMouseLeave: scheduleClose,
-									}
+									onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
+										openSubmenu('pin', e.currentTarget, menuRef.current),
+									onMouseLeave: scheduleClose,
+								}
 								: {})}
 						>
 							<Button
@@ -150,10 +165,10 @@ export function MessageContextMenu({
 						<div
 							{...(prefersHover
 								? {
-										onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
-											openSubmenu('unpin', e.currentTarget, menuRef.current),
-										onMouseLeave: scheduleClose,
-									}
+									onMouseEnter: (e: MouseEvent<HTMLDivElement>) =>
+										openSubmenu('unpin', e.currentTarget, menuRef.current),
+									onMouseLeave: scheduleClose,
+								}
 								: {})}
 						>
 							<Button

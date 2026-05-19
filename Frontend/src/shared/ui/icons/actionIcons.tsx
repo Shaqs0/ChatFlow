@@ -13,3 +13,4 @@ export { default as MoreHorizontalIcon } from '@/shared/assets/actionIcons/moreH
 export { default as AttachIcon } from '@/shared/assets/actionIcons/attach.svg?react';
 export { default as CheckSingleIcon } from '@/shared/assets/actionIcons/checkSingle.svg?react';
 export { default as EyeIcon } from '@/shared/assets/actionIcons/eye.svg?react';
+export { default as CopyIcon } from '@/shared/assets/actionIcons/copy.svg?react';

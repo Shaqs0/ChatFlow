@@ -21,6 +21,7 @@ export function MessageItemOverlays({ chatId, messageId, senderId, isMine, handl
 		handleReply,
 		handleForward,
 		handleReport,
+		handleCopy,
 	} = handlers;
 
 	const menuPortal =
@@ -33,6 +34,7 @@ export function MessageItemOverlays({ chatId, messageId, senderId, isMine, handl
 						onDelete={handleDelete}
 						onReply={handleReply}
 						onForward={handleForward}
+						onCopy={handleCopy}
 						onReport={!isMine ? handleReport : undefined}
 						showForward={showForward}
 						onClose={closeMenu}
