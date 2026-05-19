@@ -65,7 +65,7 @@ const ChatItem = memo(function ChatItem({
 				search={{ chatId: chat.chatId }}
 				onClick={handleClick}
 				aria-label={isGroup ? chat.title : t('chat.withUser', { userId: chat.targetPersonId })}
-				className={`group relative flex h-[70px] w-full items-center overflow-hidden rounded-xl border border-transparent pr-12 shadow-sm transition-all duration-200 md:pr-0 ${
+				className={`group relative flex h-[70px] w-full items-center overflow-hidden rounded-xl border border-transparent pr-12 shadow-sm transition-all duration-200 md:pr-11 ${
 					isActive
 						? 'border-[#3390ec]/30 bg-[#e3f0fc] ring-1 ring-[#3390ec]/25 shadow-md dark:border-sky-500/35 dark:bg-slate-800 dark:ring-sky-500/30'
 						: 'bg-white hover:border-slate-200/80 hover:shadow-md dark:border-slate-700/40 dark:bg-slate-800/50 dark:shadow-slate-900/15 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:shadow-lg'
@@ -109,6 +109,7 @@ const ChatItem = memo(function ChatItem({
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
+						className="w-full min-w-0"
 					>
 						<DialogCard chatId={chat.chatId} personId={chat.targetPersonId} />
 					</motion.div>

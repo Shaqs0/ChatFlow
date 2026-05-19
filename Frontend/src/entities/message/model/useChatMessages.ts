@@ -106,40 +106,52 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			if (!nearBottomRef.current || list.length === 0) return;
 			const me = authPersonIdRef.current;
 			if (!me) return;
-			/** В сторе сообщения от новых к старым — первое входящее = последнее по времени от собеседника. */
-			const cursor = list.find((m) => !m.pending && !m.serviceMessage && m.senderId !== me);
-			if (!cursor) return;
-			void postMarkMessageRead(chatId, cursor.messageId)
-				.then(() => {
-					queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
-					/**
-					 * Не инвалидируем unread сразу: рефетч часто приходит раньше, чем бэк обновит счётчик,
-					 * и затирает оптимистичный 0.
-					 */
-					void queryClient.invalidateQueries({
-						predicate: (q) => {
-							const k = q.queryKey;
-							return (
-								Array.isArray(k) &&
-								k[0] === chatReadQueryKeys.all[0] &&
-								k[1] === 'readCount' &&
-								k[2] === chatId
-							);
-						},
-					});
-					void queryClient.invalidateQueries({
-						predicate: (q) => {
-							const k = q.queryKey;
-							return (
-								Array.isArray(k) &&
-								k[0] === chatReadQueryKeys.all[0] &&
-								k[1] === 'readList' &&
-								k[2] === chatId
-							);
-						},
-					});
-				})
-				.catch(() => { });
+
+			const incoming = list.filter(
+				(m) =>
+					!m.pending &&
+					!m.serviceMessage &&
+					typeof m.senderId === 'string' &&
+					m.senderId.length > 0 &&
+					m.senderId !== me,
+			);
+			const uniqueIds = [...new Set(incoming.map((m) => m.messageId))].slice(0, 80);
+			if (uniqueIds.length === 0) return;
+
+			const chunkSize = 8;
+			const runChunks = async () => {
+				for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+					const part = uniqueIds.slice(i, i + chunkSize);
+					await Promise.allSettled(part.map((id) => postMarkMessageRead(chatId, id)));
+				}
+			};
+
+			void runChunks().then(() => {
+				if (!nearBottomRef.current || latestChatIdRef.current !== chatId) return;
+				queryClient.setQueryData(chatReadQueryKeys.unread(chatId), 0);
+				void queryClient.invalidateQueries({
+					predicate: (q) => {
+						const k = q.queryKey;
+						return (
+							Array.isArray(k) &&
+							k[0] === chatReadQueryKeys.all[0] &&
+							k[1] === 'readCount' &&
+							k[2] === chatId
+						);
+					},
+				});
+				void queryClient.invalidateQueries({
+					predicate: (q) => {
+						const k = q.queryKey;
+						return (
+							Array.isArray(k) &&
+							k[0] === chatReadQueryKeys.all[0] &&
+							k[1] === 'readList' &&
+							k[2] === chatId
+						);
+					},
+				});
+			});
 		}, 200);
 	}, [chatId]);
 

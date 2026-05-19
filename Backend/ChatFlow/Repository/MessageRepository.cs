@@ -371,6 +371,11 @@ public class MessageRepository : IMessageRepository
 
                 await _cache.RemoveByPatternAsync(
                     $"{CacheKeys.Prefix}:msg:last:{updatedMessage.ChatId}:*");
+
+                // Просмотры (read receipts) влияют на счётчик непрочитанных — иначе кеш unread до TTL (~30с)
+                // отдаёт устаревшее значение после перезагрузки страницы.
+                await _cache.RemoveByPatternAsync(
+                    $"{CacheKeys.Prefix}:msg:unread:{updatedMessage.ChatId}:*");
             }
 
             return result.ModifiedCount > 0;

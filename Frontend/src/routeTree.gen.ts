@@ -19,6 +19,7 @@ import { Route as FavoritesRouteImport } from './app/routes/favorites'
 import { Route as IndexRouteImport } from './app/routes/index'
 import { Route as JoinInviteCodeRouteImport } from './app/routes/join.$inviteCode'
 import { Route as InvitesInviteCodeRouteImport } from './app/routes/invites.$inviteCode'
+import { Route as AdminComplaintsRouteImport } from './app/routes/admin.complaints'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -70,6 +71,11 @@ const InvitesInviteCodeRoute = InvitesInviteCodeRouteImport.update({
   path: '/invites/$inviteCode',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminComplaintsRoute = AdminComplaintsRouteImport.update({
+  id: '/admin/complaints',
+  path: '/admin/complaints',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/admin/complaints': typeof AdminComplaintsRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/admin/complaints': typeof AdminComplaintsRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/registration': typeof RegistrationRoute
   '/settings': typeof SettingsRoute
+  '/admin/complaints': typeof AdminComplaintsRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
 }
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/admin/complaints'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/admin/complaints'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
   id:
@@ -143,6 +154,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/registration'
     | '/settings'
+    | '/admin/complaints'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
   fileRoutesById: FileRoutesById
@@ -156,6 +168,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   RegistrationRoute: typeof RegistrationRoute
   SettingsRoute: typeof SettingsRoute
+  AdminComplaintsRoute: typeof AdminComplaintsRoute
   InvitesInviteCodeRoute: typeof InvitesInviteCodeRoute
   JoinInviteCodeRoute: typeof JoinInviteCodeRoute
 }
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvitesInviteCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/complaints': {
+      id: '/admin/complaints'
+      path: '/admin/complaints'
+      fullPath: '/admin/complaints'
+      preLoaderRoute: typeof AdminComplaintsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -244,6 +264,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   RegistrationRoute: RegistrationRoute,
   SettingsRoute: SettingsRoute,
+  AdminComplaintsRoute: AdminComplaintsRoute,
   InvitesInviteCodeRoute: InvitesInviteCodeRoute,
   JoinInviteCodeRoute: JoinInviteCodeRoute,
 }

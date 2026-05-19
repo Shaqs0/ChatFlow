@@ -115,6 +115,27 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AdminPortal", policy =>
+    {
+        var originsCsv = builder.Configuration["Cors:AllowedOrigins"];
+        if (string.IsNullOrWhiteSpace(originsCsv))
+        {
+            policy
+                .SetIsOriginAllowed(_ => true)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+        else
+        {
+            var origins = originsCsv
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
+        }
+    });
+});
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -165,6 +186,8 @@ builder.Services.AddScoped<AdminChatReadService>();
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+
+app.UseCors("AdminPortal");
 
 await SuperAdminBootstrapper.RunAsync(app);
 
