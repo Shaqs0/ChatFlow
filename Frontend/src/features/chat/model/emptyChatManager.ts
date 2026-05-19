@@ -14,7 +14,7 @@ const removeCheckingChat = createEvent<string>();
 
 function hasLocalMessagesForChat(chatId: string) {
 	const localMessages = $messages.getState();
-	return localMessages.some((m) => m.chatId === chatId && !m.error && !m.pending);
+	return localMessages.some((m) => m.chatId === chatId && !m.pending);
 }
 
 const $checkingChats = createStore<Set<string>>(new Set())

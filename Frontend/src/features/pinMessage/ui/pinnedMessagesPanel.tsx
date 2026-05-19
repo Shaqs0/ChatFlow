@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { usePinnedMessagesQuery } from '../model/usePinnedMessagesQuery';
@@ -6,17 +6,40 @@ import { ChevronDownIcon, CloseIcon, PinIcon } from '@/shared/ui/icons/actionIco
 
 type Props = {
 	chatId: string;
+	isSecretChat?: boolean;
+	privateKeyUnlocked?: boolean;
+	deviceId?: string;
 };
 
-export function PinnedMessagesPanel({ chatId }: Props) {
+export function PinnedMessagesPanel({
+	chatId,
+	isSecretChat = false,
+	privateKeyUnlocked = false,
+	deviceId,
+}: Props) {
 	const { t } = useTranslation();
-	const { data: pinned } = usePinnedMessagesQuery(chatId);
+	const { data: pinned } = usePinnedMessagesQuery(chatId, {
+		isSecret: isSecretChat,
+		privateKeyUnlocked,
+		deviceId,
+	});
 	const [open, setOpen] = useState(false);
 
 	const visibleCount = pinned?.count ?? 0;
+	const first = pinned?.messages?.[0];
+
+	const displayText = useMemo(() => {
+		if (!first?.text) return t('pinned.fallbackMessage');
+		if (isSecretChat && !privateKeyUnlocked) return t('pinned.encryptedPreview');
+		return first.text;
+	}, [first?.text, isSecretChat, privateKeyUnlocked, t]);
+
 	if (!visibleCount) return null;
 
-	const first = pinned?.messages[0];
+	const displayLineFor = (text: string) => {
+		if (isSecretChat && !privateKeyUnlocked) return t('pinned.encryptedPreview');
+		return text;
+	};
 
 	return (
 		<>
@@ -40,7 +63,7 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 						)}
 					</div>
 					<span className="truncate text-sm text-gray-900 dark:text-slate-100">
-						{first?.text || t('pinned.fallbackMessage')}
+						{displayText}
 					</span>
 				</div>
 
@@ -103,7 +126,7 @@ export function PinnedMessagesPanel({ chatId }: Props) {
 												</span>
 											</div>
 											<p className="line-clamp-4 text-sm leading-relaxed text-gray-900 dark:text-slate-100">
-												{msg.text}
+												{displayLineFor(msg.text)}
 											</p>
 										</div>
 									))}

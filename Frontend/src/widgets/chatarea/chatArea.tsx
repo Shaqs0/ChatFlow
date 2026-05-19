@@ -14,6 +14,7 @@ import { GroupSettingsPanel } from '@/features/groupSettings';
 import { ForwardChatModal } from '@/features/forwardMessage/ui/forwardChatModal';
 import { SecretChatLockOverlay } from '@/features/secretChatUnlock';
 import { $privateKeyUnlocked } from '@/entities/crypto/keyVault';
+import { $sessionIdentity } from '@/entities/session/model';
 import { ChatHeader } from './ui/chatHeader';
 import { ChatMessages } from './ui/chatMessages';
 import { ChatLoadingState, EmptyChatState } from './ui/chatStates';
@@ -98,7 +99,7 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 		};
 	}, []);
 
-	const privateKeyUnlocked = useUnit($privateKeyUnlocked);
+	const [privateKeyUnlocked, sessionIdentity] = useUnit([$privateKeyUnlocked, $sessionIdentity]);
 
 	if (!chatId) return <EmptyChatState />;
 	if (!chatInfo) return <ChatLoadingState />;
@@ -118,7 +119,12 @@ export const ChatArea = memo<ChatAreaProps>(({ chatId: propChatId }) => {
 				/>
 			</div>
 
-			<PinnedMessagesPanel chatId={chatId} />
+			<PinnedMessagesPanel
+				chatId={chatId}
+				isSecretChat={chatInfo.secret}
+				privateKeyUnlocked={privateKeyUnlocked}
+				deviceId={sessionIdentity?.deviceId}
+			/>
 
 			<ChatMessages
 				chatId={chatId}

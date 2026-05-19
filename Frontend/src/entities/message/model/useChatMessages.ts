@@ -44,15 +44,15 @@ function mergeFetchedMessagesWithExistingForChat(
 const NEAR_BOTTOM_PX = 160;
 
 interface UseChatMessagesReturn {
-  messages: ReturnType<typeof $messages.getState>;
-  loading: boolean;
-  containerRef: RefObject<HTMLDivElement | null>;
-  endRef: RefObject<HTMLDivElement | null>;
-  handleScroll: () => void;
-  scrollToBottom: () => void;
-  paginationTotal: number | null;
-  scrollToMessageId: (messageId: string) => void;
-  loadOlderChunk: () => Promise<boolean>;
+	messages: ReturnType<typeof $messages.getState>;
+	loading: boolean;
+	containerRef: RefObject<HTMLDivElement | null>;
+	endRef: RefObject<HTMLDivElement | null>;
+	handleScroll: () => void;
+	scrollToBottom: () => void;
+	paginationTotal: number | null;
+	scrollToMessageId: (messageId: string) => void;
+	loadOlderChunk: () => Promise<boolean>;
 }
 
 export function useChatMessages(chatId?: string): UseChatMessagesReturn {
@@ -79,6 +79,11 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const chatMessagesRef = useRef(chatMessages);
 	const authPersonIdRef = useRef(session?.personId);
 	const readAckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	/** Актуальный открытый чат — чтобы отбросить ответ fetch после смены chatId / разлогина. */
+	const latestChatIdRef = useRef<string | undefined>(undefined);
+	latestChatIdRef.current = chatId;
+	const loadTicketRef = useRef(0);
 
 	useEffect(() => {
 		chatMessagesRef.current = chatMessages;
@@ -134,7 +139,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 						},
 					});
 				})
-				.catch(() => {});
+				.catch(() => { });
 		}, 200);
 	}, [chatId]);
 
@@ -164,11 +169,17 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 
 	const loadMessages = useCallback(
 		async (newOffset: number, replace = false) => {
-			if (!chatId || loading) return;
+			if (!chatId) return;
+
+			const forChatId = chatId;
+			loadTicketRef.current += 1;
+			const ticket = loadTicketRef.current;
 
 			setMessagesLoading(true);
 			try {
-				const res = await fetchMessagesFx({ chatId, limit: LIMIT, offset: newOffset });
+				const res = await fetchMessagesFx({ chatId: forChatId, limit: LIMIT, offset: newOffset });
+
+				if (forChatId !== latestChatIdRef.current) return;
 
 				const normalized = res.messages.map((msg) => ({
 					...normalizeMessage(msg),
@@ -185,24 +196,28 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 					? await decryptMessages(normalized, myDeviceId)
 					: normalized;
 
+				if (forChatId !== latestChatIdRef.current) return;
+
 				totalCountRef.current = res.pagination.totalCount;
 				setPaginationTotal(res.pagination.totalCount);
 
 				if (replace) {
 					const currentMessages = $messages.getState();
-					setMessages(mergeFetchedMessagesWithExistingForChat(chatId, decrypted, currentMessages));
+					setMessages(mergeFetchedMessagesWithExistingForChat(forChatId, decrypted, currentMessages));
 					nearBottomRef.current = true;
-					refreshSidebarLastMessage(chatId);
+					refreshSidebarLastMessage(forChatId);
 				} else {
 					prependMessages(decrypted);
 				}
 
 				offsetRef.current = newOffset + decrypted.length;
 			} finally {
-				setMessagesLoading(false);
+				if (ticket === loadTicketRef.current) {
+					setMessagesLoading(false);
+				}
 			}
 		},
-		[chatId, loading, privateKeyUnlocked, myDeviceId],
+		[chatId, privateKeyUnlocked, myDeviceId],
 	);
 
 	const handleScroll = useCallback(() => {
@@ -213,7 +228,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 
 		if (
 			container.scrollTop < 100 &&
-      (!totalCountRef.current || chatMessages.length < totalCountRef.current)
+			(!totalCountRef.current || chatMessages.length < totalCountRef.current)
 		) {
 			const prevHeight = container.scrollHeight;
 			loadMessages(offsetRef.current, false).then(() => {

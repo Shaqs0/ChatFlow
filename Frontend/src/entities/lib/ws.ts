@@ -6,7 +6,6 @@ import {
 	updateMessage,
 	dropMessage,
 	clearChatMessages,
-	rewriteChatId,
 } from '../../entities/message/model/store';
 import { chatsRefreshed, refreshSidebarForChat } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
@@ -209,257 +208,258 @@ export const connectWsFx = createEffect(() =>
 				const msgType = wsMessageType(raw);
 
 				switch (msgType) {
-				case 'message': {
-					const payload = wsPayloadObject(raw);
-					const rawText = pickStr(payload, ['text', 'Text']) ?? '';
-					const wsKeys = pickStringMap(payload, ['keys', 'Keys']);
-					const wsSignature = pickStr(payload, ['signature', 'Signature']);
-					const senderId =
+					case 'message': {
+						const payload = wsPayloadObject(raw);
+						const rawText = pickStr(payload, ['text', 'Text']) ?? '';
+						const wsKeys = pickStringMap(payload, ['keys', 'Keys']);
+						const wsSignature = pickStr(payload, ['signature', 'Signature']);
+						const senderId =
 							pickStr(payload, ['senderId', 'SenderId', 'ownerId', 'OwnerId']) ?? '';
-					const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
-					if (!serverMessageId) break;
+						const serverMessageId = pickStr(payload, ['messageId', 'MessageId']);
+						if (!serverMessageId) break;
 
-					const messageTypeRaw =
+						const messageTypeRaw =
 							(pickStr(payload, ['messageType', 'MessageType']) ?? '').toLowerCase();
 
-					const { created, updated } = pickCreatedUpdated(payload);
-					const chatId = pickStr(payload, ['chatId', 'ChatId']);
-					if (!chatId) break;
-					const replyMessageIdWs = pickStr(payload, ['replyMessageId', 'ReplyMessageId']);
-					const replyPatch = replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {};
+						const { created, updated } = pickCreatedUpdated(payload);
+						const chatId = pickStr(payload, ['chatId', 'ChatId']);
+						if (!chatId) break;
+						const replyMessageIdWs = pickStr(payload, ['replyMessageId', 'ReplyMessageId']);
+						const replyPatch = replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {};
 
-					/**
-						 * Расшифровка делается асинхронно — поэтому всю обработку события заворачиваем
-						 * в IIFE. Ошибки логируем, но WS-обработчик не валим.
-						 */
-					(async () => {
-						const dec = await maybeDecryptText(rawText, wsKeys, wsSignature);
 						/**
-							 * Если расшифровка упала — для входящих чужих сообщений показываем
-							 * локализованный маркер; для своих temp-сообщений сработает
-							 * keepLocalText в reconcile (см. ниже), и пользователь видит свой plaintext.
+							 * Расшифровка делается асинхронно — поэтому всю обработку события заворачиваем
+							 * в IIFE. Ошибки логируем, но WS-обработчик не валим.
 							 */
-						const me = $auth.getState()?.personId ?? '';
-						const isMine = senderId === me;
-						const text =
+						(async () => {
+							const dec = await maybeDecryptText(rawText, wsKeys, wsSignature);
+							/**
+								 * Если расшифровка упала — для входящих чужих сообщений показываем
+								 * локализованный маркер; для своих temp-сообщений сработает
+								 * keepLocalText в reconcile (см. ниже), и пользователь видит свой plaintext.
+								 */
+							const me = $auth.getState()?.personId ?? '';
+							const isMine = senderId === me;
+							const text =
 								dec.encrypted && dec.failed && !isMine
 									? i18n.t('chat.secret.cannotDecrypt')
 									: dec.text;
-						/**
-						 * Свежее WS не должно «изменять» сообщение, если бэк не отметил его явно как Updated.
-						 * Сравнение строк case-insensitive: бэк WS-сериализует enum в camelCase ("updated"),
-						 * HTTP — PascalCase ("Updated").
-						 */
-						if (messageTypeRaw === 'updated') {
-							updateMessage({
-								messageId: serverMessageId,
-								chatId,
-								text,
-								senderId,
-								created,
-								updated,
-								messageType: 'Updated',
-								...replyPatch,
-								...(wsKeys ? { keys: wsKeys } : {}),
-								...(wsSignature ? { signature: wsSignature } : {}),
-							});
-							refreshSidebarForChat(chatId);
-							return;
-						}
+							/**
+							 * Свежее WS не должно «изменять» сообщение, если бэк не отметил его явно как Updated.
+							 * Сравнение строк case-insensitive: бэк WS-сериализует enum в camelCase ("updated"),
+							 * HTTP — PascalCase ("Updated").
+							 */
+							if (messageTypeRaw === 'updated') {
+								updateMessage({
+									messageId: serverMessageId,
+									chatId,
+									text,
+									senderId,
+									created,
+									updated,
+									messageType: 'Updated',
+									...replyPatch,
+									...(wsKeys ? { keys: wsKeys } : {}),
+									...(wsSignature ? { signature: wsSignature } : {}),
+								});
+								refreshSidebarForChat(chatId);
+								return;
+							}
 
-						const svc =
-							(payload.serviceMessage as ServiceMessagePayload | undefined) ??
-							(payload.ServiceMessage as ServiceMessagePayload | undefined);
+							const svc =
+								(payload.serviceMessage as ServiceMessagePayload | undefined) ??
+								(payload.ServiceMessage as ServiceMessagePayload | undefined);
 
-						const tempMessageId =
+							const tempMessageId =
 								pickStr(payload, ['tempId', 'TempId']) ||
 								findTempMessageByContent($messages.getState(), text, senderId) ||
 								(isMine && dec.encrypted && dec.failed
 									? findLatestPendingOwnSend($messages.getState(), chatId, senderId)
 									: null);
 
-						if (tempMessageId && tempMessageId !== serverMessageId) {
-							reconcileTempMessageWithServer({
-								tempMessageId,
-								serverMessageId,
-								senderId,
-								text,
-								created,
-								updated,
-								messageType: 'Send',
-								...(replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {}),
-								editing: $editingMessage.getState(),
-								keepLocalText: dec.encrypted && dec.failed,
-							});
-							refreshSidebarForChat(chatId);
-						} else if (tempMessageId && tempMessageId === serverMessageId) {
-							updateMessage({
-								messageId: serverMessageId,
-								chatId,
-								...(dec.encrypted && dec.failed ? {} : { text }),
-								senderId,
-								created,
-								updated,
-								pending: false,
-								error: false,
-								messageType: 'Send',
-								...replyPatch,
-								...(wsKeys ? { keys: wsKeys } : {}),
-								...(wsSignature ? { signature: wsSignature } : {}),
-								...(svc ? { serviceMessage: svc } : {}),
-							});
-							refreshSidebarForChat(chatId);
-						} else if (!tempMessageId) {
-							/**
-							 * isMine === true бывает для:
-							 *  - форварда от меня (нет temp); — показываем как Send (это моё исходящее);
-							 *  - сообщений, отправленных с другой моей сессии/устройства.
-							 * Иначе входящее от другого пользователя — Receive.
-							 */
-							addMessage({
-								messageId: serverMessageId,
-								chatId,
-								text,
-								created,
-								updated,
-								senderId,
-								messageType: isMine ? 'Send' : 'Receive',
-								pending: false,
-								error: false,
-								...replyPatch,
-								...(wsKeys ? { keys: wsKeys } : {}),
-								...(wsSignature ? { signature: wsSignature } : {}),
-								...(svc ? { serviceMessage: svc } : {}),
-							});
+							if (tempMessageId && tempMessageId !== serverMessageId) {
+								reconcileTempMessageWithServer({
+									tempMessageId,
+									serverMessageId,
+									senderId,
+									text,
+									created,
+									updated,
+									messageType: 'Send',
+									...(replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {}),
+									editing: $editingMessage.getState(),
+									keepLocalText: dec.encrypted && dec.failed,
+								});
+								refreshSidebarForChat(chatId);
+							} else if (tempMessageId && tempMessageId === serverMessageId) {
+								updateMessage({
+									messageId: serverMessageId,
+									chatId,
+									...(dec.encrypted && dec.failed ? {} : { text }),
+									senderId,
+									created,
+									updated,
+									pending: false,
+									error: false,
+									messageType: 'Send',
+									...replyPatch,
+									...(wsKeys ? { keys: wsKeys } : {}),
+									...(wsSignature ? { signature: wsSignature } : {}),
+									...(svc ? { serviceMessage: svc } : {}),
+								});
+								refreshSidebarForChat(chatId);
+							} else if (!tempMessageId) {
+								/**
+								 * isMine === true бывает для:
+								 *  - форварда от меня (нет temp); — показываем как Send (это моё исходящее);
+								 *  - сообщений, отправленных с другой моей сессии/устройства.
+								 * Иначе входящее от другого пользователя — Receive.
+								 */
+								addMessage({
+									messageId: serverMessageId,
+									chatId,
+									text,
+									created,
+									updated,
+									senderId,
+									messageType: isMine ? 'Send' : 'Receive',
+									pending: false,
+									error: false,
+									...replyPatch,
+									...(wsKeys ? { keys: wsKeys } : {}),
+									...(wsSignature ? { signature: wsSignature } : {}),
+									...(svc ? { serviceMessage: svc } : {}),
+								});
+								refreshSidebarForChat(chatId);
+							}
+						})().catch((err) => console.error('[WS] message decrypt error', err));
+						break;
+					}
+					case 'message-delete': {
+						const d = wsPayloadObject(raw);
+						const chatId = pickStr(d, ['chatId', 'ChatId']);
+						const messageId = pickStr(d, ['messageId', 'MessageId']);
+						if (chatId && messageId) {
+							dropMessage({ chatId, messageId });
+						}
+						if (chatId) {
 							refreshSidebarForChat(chatId);
 						}
-					})().catch((err) => console.error('[WS] message decrypt error', err));
-					break;
-				}
-				case 'message-delete': {
-					const d = wsPayloadObject(raw);
-					const chatId = pickStr(d, ['chatId', 'ChatId']);
-					const messageId = pickStr(d, ['messageId', 'MessageId']);
-					if (chatId && messageId) {
-						dropMessage({ chatId, messageId });
+						break;
 					}
-					if (chatId) {
-						refreshSidebarForChat(chatId);
-					}
-					break;
-				}
-				case 'new-chat':
-					chatsRefreshed();
-					break;
-				case 'new-group-chat':
-				case 'new-person-in-group':
-				case 'remove-person-in-group':
-				case 'delete-group':
-				case 'update-group': {
-					const gid =
-						wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
-					if (gid) invalidateGroupRelatedQueries(gid);
-					chatsRefreshed();
-					break;
-				}
-				case 'delete-chat': {
-					const deletedId = wsPayloadString(raw);
-					if (deletedId) {
-						clearChatMessages({ chatId: deletedId });
-					}
-					chatsRefreshed();
-					break;
-				}
-				case 'delete-history-chat': {
-					const chatIdOnly =
+					case 'new-chat':
+						chatsRefreshed();
+						break;
+					case 'new-group-chat':
+					case 'new-person-in-group':
+					case 'remove-person-in-group':
+					case 'delete-group':
+					case 'update-group': {
+						const gid =
 							wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
-					if (chatIdOnly) {
-						clearChatMessages({ chatId: chatIdOnly });
+						if (gid) invalidateGroupRelatedQueries(gid);
+						chatsRefreshed();
+						break;
 					}
-					chatsRefreshed();
-					break;
-				}
-				case 'add-photo-chat':
-				case 'set-main-photo-chat':
-				case 'delete-photo-chat':
-				case 'change-role-chat':
-				case 'transfer-role-chat':
-					chatsRefreshed();
-					break;
-				case 'migration-chat': {
-					const d = wsPayloadObject(raw);
-					const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
-					const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
-					if (oldChatId && newChatId) {
-						rewriteChatId({ oldChatId, newChatId });
-						const currentChatId = getChatIdFromSearch(router.state.location.search);
-						if (currentChatId === oldChatId) {
-							router.navigate({ to: '/', search: { chatId: newChatId } });
+					case 'delete-chat': {
+						const deletedId = wsPayloadString(raw);
+						if (deletedId) {
+							clearChatMessages({ chatId: deletedId });
 						}
+						chatsRefreshed();
+						break;
 					}
-					chatsRefreshed();
-					break;
-				}
-				case 'view-message': {
-					const d = wsPayloadObject(raw);
-					const cid = pickStr(d, ['chatId', 'ChatId']);
-					const mid = pickStr(d, ['messageId', 'MessageId']);
-					if (cid && mid) {
-						/**
-						 * Бэк шлёт view-message только для конкретного messageId. Каскадно инвалидируем
-						 * readCount всех своих более ранних сообщений в этом чате — Telegram-style:
-						 * если собеседник прочитал последнее, считаем прочитанными и предыдущие.
-						 */
-						const me = $auth.getState()?.personId;
-						const all = $messages.getState();
-						const target = all.find((m) => m.messageId === mid);
-						const targetTs = target?.created ? new Date(target.created).getTime() : Number.POSITIVE_INFINITY;
-						for (const m of all) {
-							if (m.chatId !== cid) continue;
-							if (m.serviceMessage || m.pending) continue;
-							if (me && m.senderId !== me) continue;
-							const t = m.created ? new Date(m.created).getTime() : 0;
-							if (t > targetTs) continue;
-							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, m.messageId) });
-							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, m.messageId) });
+					case 'delete-history-chat': {
+						const chatIdOnly =
+							wsPayloadString(raw) ?? pickStr(wsPayloadObject(raw), ['chatId', 'ChatId']);
+						if (chatIdOnly) {
+							clearChatMessages({ chatId: chatIdOnly });
 						}
-						/** На случай если конкретного messageId ещё нет в сторе — инвалидируем точечно. */
-						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, mid) });
-						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, mid) });
+						chatsRefreshed();
+						break;
 					}
-					if (cid) {
-						void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(cid) });
-					}
-					break;
-				}
-				case 'message-pinned':
-				case 'message-unpinned': {
-					const d = wsPayloadObject(raw);
-					const cid = pickStr(d, ['chatId', 'ChatId']);
-					if (cid) {
-						void queryClient.invalidateQueries({ queryKey: chatQueryKeys.pinned(cid) });
-					}
-					break;
-				}
-				case 'user-typing':
-					break;
-				case 'user-status-updated': {
-					const d = wsPayloadObject(raw);
-					const pid = pickStr(d, ['personId', 'PersonId']);
-					if (pid) {
-						void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.byPerson(pid) });
-						const me = $auth.getState()?.personId;
-						if (me && me === pid) {
-							void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.me() });
+					case 'add-photo-chat':
+					case 'set-main-photo-chat':
+					case 'delete-photo-chat':
+					case 'change-role-chat':
+					case 'transfer-role-chat':
+						chatsRefreshed();
+						break;
+					case 'migration-chat': {
+						const d = wsPayloadObject(raw);
+						const oldChatId = pickStr(d, ['oldChatId', 'OldChatId']);
+						const newChatId = pickStr(d, ['newChatId', 'NewChatId']);
+						if (oldChatId && newChatId) {
+							clearChatMessages({ chatId: oldChatId });
+							clearChatMessages({ chatId: newChatId });
+							const currentChatId = getChatIdFromSearch(router.state.location.search);
+							if (currentChatId === oldChatId) {
+								router.navigate({ to: '/', search: { chatId: newChatId } });
+							}
 						}
+						chatsRefreshed();
+						break;
 					}
-					break;
-				}
-				default:
-					if (msgType) {
-						console.warn('[WS] unknown event type (ignored):', msgType);
+					case 'view-message': {
+						const d = wsPayloadObject(raw);
+						const cid = pickStr(d, ['chatId', 'ChatId']);
+						const mid = pickStr(d, ['messageId', 'MessageId']);
+						if (cid && mid) {
+							/**
+							 * Бэк шлёт view-message только для конкретного messageId. Каскадно инвалидируем
+							 * readCount всех своих более ранних сообщений в этом чате — Telegram-style:
+							 * если собеседник прочитал последнее, считаем прочитанными и предыдущие.
+							 */
+							const me = $auth.getState()?.personId;
+							const all = $messages.getState();
+							const target = all.find((m) => m.messageId === mid);
+							const targetTs = target?.created ? new Date(target.created).getTime() : Number.POSITIVE_INFINITY;
+							for (const m of all) {
+								if (m.chatId !== cid) continue;
+								if (m.serviceMessage || m.pending) continue;
+								if (me && m.senderId !== me) continue;
+								const t = m.created ? new Date(m.created).getTime() : 0;
+								if (t > targetTs) continue;
+								void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, m.messageId) });
+								void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, m.messageId) });
+							}
+							/** На случай если конкретного messageId ещё нет в сторе — инвалидируем точечно. */
+							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readCount(cid, mid) });
+							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.readList(cid, mid) });
+						}
+						if (cid) {
+							void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(cid) });
+						}
+						break;
 					}
-					break;
+					case 'message-pinned':
+					case 'message-unpinned': {
+						const d = wsPayloadObject(raw);
+						const cid = pickStr(d, ['chatId', 'ChatId']);
+						if (cid) {
+							void queryClient.invalidateQueries({ queryKey: chatQueryKeys.pinned(cid) });
+						}
+						break;
+					}
+					case 'user-typing':
+						break;
+					case 'user-status-updated': {
+						const d = wsPayloadObject(raw);
+						const pid = pickStr(d, ['personId', 'PersonId']);
+						if (pid) {
+							void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.byPerson(pid) });
+							const me = $auth.getState()?.personId;
+							if (me && me === pid) {
+								void queryClient.invalidateQueries({ queryKey: presenceQueryKeys.me() });
+							}
+						}
+						break;
+					}
+					default:
+						if (msgType) {
+							console.warn('[WS] unknown event type (ignored):', msgType);
+						}
+						break;
 				}
 			} catch (e) {
 				console.error('[WS] parse error', e);

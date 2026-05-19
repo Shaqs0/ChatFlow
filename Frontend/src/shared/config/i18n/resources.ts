@@ -432,6 +432,7 @@ export const resources = {
 				pinned: 'Закреплено',
 				fallbackMessage: 'Закреплённое сообщение',
 				title: 'Закреплённые сообщения',
+				encryptedPreview: 'Зашифрованное сообщение',
 			},
 			message: {
 				edited: 'отредактировано',
@@ -951,6 +952,7 @@ export const resources = {
 				pinned: 'Pinned',
 				fallbackMessage: 'Pinned message',
 				title: 'Pinned messages',
+				encryptedPreview: 'Encrypted message',
 			},
 			message: {
 				edited: 'edited',

@@ -105,6 +105,24 @@ export type EncryptedIncoming = {
 	signature?: string | null;
 };
 
+function normalizeDeviceIdKey(id: string): string {
+	return id.trim().replace(/^\{|\}$/g, '').toLowerCase();
+}
+
+/**
+ * Находит RSA-wrap AES-ключа для текущего устройства: сначала точный ключ словаря,
+ * затем без учёта регистра и фигурных скобок у GUID (расхождения JWT / Mongo / клиентов).
+ */
+function pickWrappedKeyForDevice(keys: Record<string, string>, myDeviceId: string): string | undefined {
+	const direct = keys[myDeviceId];
+	if (direct) return direct;
+	const want = normalizeDeviceIdKey(myDeviceId);
+	for (const [k, v] of Object.entries(keys)) {
+		if (normalizeDeviceIdKey(k) === want) return v;
+	}
+	return undefined;
+}
+
 /**
  * Расшифровка входящего E2E-сообщения.
  * Возвращает строку plaintext или `null`, если ключ для текущего устройства
@@ -116,7 +134,7 @@ export async function decryptIncomingMessage(
 	myPrivateKey: CryptoKey,
 ): Promise<string | null> {
 	if (!payload.keys) return null;
-	const wrappedB64 = payload.keys[myDeviceId];
+	const wrappedB64 = pickWrappedKeyForDevice(payload.keys, myDeviceId);
 	if (!wrappedB64) return null;
 
 	let rawAesKey: ArrayBuffer;
