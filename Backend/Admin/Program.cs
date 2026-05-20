@@ -1,6 +1,8 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Admin.Configuration;
 using Admin.Endpoints;
 using Admin.Services;
@@ -196,6 +198,12 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()
             .AllowCredentials();
     });
+});
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
 });
 
 var app = builder.Build();
