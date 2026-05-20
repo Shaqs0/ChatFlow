@@ -10,4 +10,7 @@ export const ROUTES = {
 	privacy: '/privacy',
 	joinInvite: '/join/$inviteCode',
 	inviteByPublicUrl: '/invites/$inviteCode',
+	adminLogin: '/admin/login',
+	adminComplaints: '/admin/complaints',
+	adminUsers: '/admin/users',
 };

@@ -1,4 +1,5 @@
 import { usePerson } from '../person/model/usePerson';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { ChatListLastMessageLine } from './chatListLastMessageLine';
 
@@ -14,9 +15,7 @@ export function DialogCard({ chatId, personId }: { chatId: string; personId: str
 		);
 	}
 
-	const avatar =
-		person.image?.url ||
-		`https://ui-avatars.com/api/?name=${encodeURIComponent(formatPersonName(person))}&background=E9EEF5&color=1D4ED8`;
+	const avatar = person.image?.url || buildUiAvatarsUrl(formatPersonName(person));
 	const fullName = formatPersonName(person);
 
 	return (

@@ -9,6 +9,7 @@ import { CloseIcon, FavoriteIcon, GroupIcon, ProfileIcon, SettingsIcon, ThemeCha
 import { $auth } from '@/features/auth/model/auth';
 import { $theme, themeToggled } from '@/features/theme/model/theme';
 import { useTranslation } from 'react-i18next';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { getMyProfile, getMyProfileSummary } from '@/features/settings/api/settingsApi';
 import { profileQueryKey, profileSummaryQueryKey } from '@/features/settings/model/useSettings';
@@ -47,11 +48,7 @@ export function SidebarMenu() {
 	const displayName = formatPersonName(mySummary ?? myProfile ?? null, userInfo?.personId ?? '');
 	const avatarUrl =
 		mySummary?.image?.url ?? myProfile?.images?.[0]?.url ?? null;
-	const avatarSrc =
-		avatarUrl ??
-		(displayName
-			? `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=E9EEF5&color=1D4ED8`
-			: null);
+	const avatarSrc = avatarUrl ?? (displayName ? buildUiAvatarsUrl(displayName) : null);
 
 	const navItems = [
 		{ to: ROUTES.profile, icon: <ProfileIcon />, label: t('sidebar.menu.profile') },

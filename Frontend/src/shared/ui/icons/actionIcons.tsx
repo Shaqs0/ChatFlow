@@ -14,3 +14,10 @@ export { default as AttachIcon } from '@/shared/assets/actionIcons/attach.svg?re
 export { default as CheckSingleIcon } from '@/shared/assets/actionIcons/checkSingle.svg?react';
 export { default as EyeIcon } from '@/shared/assets/actionIcons/eye.svg?react';
 export { default as CopyIcon } from '@/shared/assets/actionIcons/copy.svg?react';
+export { default as FileDocumentIcon } from '@/shared/assets/actionIcons/fileDocument.svg?react';
+export { default as CheckCircleIcon } from '@/shared/assets/actionIcons/checkCircle.svg?react';
+export { default as BellIcon } from '@/shared/assets/actionIcons/bell.svg?react';
+export { default as KeyIcon } from '@/shared/assets/actionIcons/key.svg?react';
+export { default as BanIcon } from '@/shared/assets/actionIcons/ban.svg?react';
+export { default as RefreshCwIcon } from '@/shared/assets/actionIcons/refreshCw.svg?react';
+export { default as LinesTextIcon } from '@/shared/assets/actionIcons/linesText.svg?react';

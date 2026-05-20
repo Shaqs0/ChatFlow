@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { usePerson } from '@/entities/person/model/usePerson';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { openPersonInfo } from '@/features/viewPersonInfo/model/viewPersonStore';
 
@@ -13,9 +14,7 @@ export function BlockedUserRow({ personId, onUnblock, unblockDisabled }: Props) 
 	const { t } = useTranslation();
 	const person = usePerson(personId);
 	const displayName = formatPersonName(person, personId).trim() || personId;
-	const avatarUrl =
-		person?.image?.url ||
-		`https://ui-avatars.com/api/?name=${encodeURIComponent(displayName.slice(0, 24))}&background=E9EEF5&color=1D4ED8`;
+	const avatarUrl = person?.image?.url || buildUiAvatarsUrl(displayName, { maxNameLength: 24 });
 
 	return (
 		<li className="flex items-stretch gap-2 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-sm dark:border-slate-600/50 dark:bg-slate-800/40 sm:gap-3 sm:p-3">

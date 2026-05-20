@@ -8,6 +8,7 @@ export const Route = createRootRoute({
 		if (typeof window !== 'undefined' && window.location && window.location.pathname) {
 			pathname = window.location.pathname.toLowerCase();
 		}
+		if (pathname.startsWith('/admin')) return;
 		if (pathname.includes('/login') || pathname.includes('register')) return;
 
 		await ensureAuth();
