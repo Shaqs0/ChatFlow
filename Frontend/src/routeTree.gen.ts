@@ -22,6 +22,7 @@ import { Route as AdminIndexRouteImport } from './app/routes/admin/index'
 import { Route as JoinInviteCodeRouteImport } from './app/routes/join.$inviteCode'
 import { Route as InvitesInviteCodeRouteImport } from './app/routes/invites.$inviteCode'
 import { Route as AdminUsersRouteImport } from './app/routes/admin/users'
+import { Route as AdminTicketsRouteImport } from './app/routes/admin/tickets'
 import { Route as AdminLoginRouteImport } from './app/routes/admin/login'
 import { Route as AdminComplaintsRouteImport } from './app/routes/admin/complaints'
 
@@ -90,6 +91,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminTicketsRoute = AdminTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminLoginRoute = AdminLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/admin/complaints': typeof AdminComplaintsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/admin/complaints': typeof AdminComplaintsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/admin/complaints': typeof AdminComplaintsRoute
   '/admin/login': typeof AdminLoginRoute
+  '/admin/tickets': typeof AdminTicketsRoute
   '/admin/users': typeof AdminUsersRoute
   '/invites/$inviteCode': typeof InvitesInviteCodeRoute
   '/join/$inviteCode': typeof JoinInviteCodeRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/complaints'
     | '/admin/login'
+    | '/admin/tickets'
     | '/admin/users'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/complaints'
     | '/admin/login'
+    | '/admin/tickets'
     | '/admin/users'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin/complaints'
     | '/admin/login'
+    | '/admin/tickets'
     | '/admin/users'
     | '/invites/$inviteCode'
     | '/join/$inviteCode'
@@ -312,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/tickets': {
+      id: '/admin/tickets'
+      path: '/tickets'
+      fullPath: '/admin/tickets'
+      preLoaderRoute: typeof AdminTicketsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/login': {
       id: '/admin/login'
       path: '/login'
@@ -332,6 +351,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteRouteChildren {
   AdminComplaintsRoute: typeof AdminComplaintsRoute
   AdminLoginRoute: typeof AdminLoginRoute
+  AdminTicketsRoute: typeof AdminTicketsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
@@ -339,6 +359,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminComplaintsRoute: AdminComplaintsRoute,
   AdminLoginRoute: AdminLoginRoute,
+  AdminTicketsRoute: AdminTicketsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
 }

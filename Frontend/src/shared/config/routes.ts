@@ -12,5 +12,6 @@ export const ROUTES = {
 	inviteByPublicUrl: '/invites/$inviteCode',
 	adminLogin: '/admin/login',
 	adminComplaints: '/admin/complaints',
+	adminTickets: '/admin/tickets',
 	adminUsers: '/admin/users',
 };

@@ -42,8 +42,8 @@ export function AdminPasswordResetModal({ open, onClose, displayName, email, onS
 	};
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog">
-			<div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-200/80">
+		<div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 py-6 sm:p-4" role="dialog">
+			<div className="relative my-auto w-full max-w-md max-h-[min(90dvh,calc(100dvh-1.5rem))] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-200/80 sm:p-6">
 				<button
 					type="button"
 					className="absolute right-4 top-4 rounded-lg p-1 text-slate-500 hover:bg-slate-100"

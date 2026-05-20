@@ -28,19 +28,17 @@ export function AdminLoginPage() {
 
 	return (
 		<div className="flex min-h-[100dvh] flex-col bg-slate-100">
-			<header className="border-b border-slate-200 bg-white px-6 py-4">
-				<span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500 bg-clip-text text-xl font-bold text-transparent">
+			<header className="border-b border-slate-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
+				<span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500 bg-clip-text text-lg font-bold text-transparent sm:text-xl">
 					ChatFlow Admin
 				</span>
 			</header>
-			<main className="flex flex-1 items-center justify-center p-4">
-				<div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
+			<main className="flex flex-1 items-center justify-center p-3 sm:p-4">
+				<div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-8">
 					<h1 className="text-lg font-bold text-slate-900">Вход администратора</h1>
-					<p className="mt-1 text-sm text-slate-500">JWT выдаётся сервисом Admin API.</p>
 
 					{!configOk ? (
 						<p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-100">
-							Укажите <code className="rounded bg-amber-100/80 px-1">VITE_ADMIN_API_URL</code> в .env
 						</p>
 					) : null}
 

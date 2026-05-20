@@ -46,8 +46,8 @@ export function AdminReportReviewModal({ open, report, onClose, onSave }: Props)
 	};
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog">
-			<div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-200/80">
+		<div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-3 py-6 sm:p-4" role="dialog">
+			<div className="relative my-auto w-full max-w-lg max-h-[min(90dvh,calc(100dvh-1.5rem))] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-200/80 sm:p-6">
 				<button
 					type="button"
 					className="absolute right-4 top-4 rounded-lg p-1 text-slate-500 hover:bg-slate-100"
@@ -60,13 +60,14 @@ export function AdminReportReviewModal({ open, report, onClose, onSave }: Props)
 				<h2 className="pr-8 text-lg font-bold text-slate-900">Жалоба</h2>
 				<p className="mt-1 text-sm text-slate-600">ID: {report.reportId}</p>
 
-				<div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm ring-1 ring-slate-100">
+				<div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm leading-relaxed text-slate-900 ring-1 ring-slate-100">
 					<p>
-						<span className="font-medium text-slate-700">Причина:</span> {report.reason}
+						<span className="font-medium text-slate-600">Причина:</span> {report.reason}
 					</p>
 					{report.text ? (
 						<p>
-							<span className="font-medium text-slate-700">Текст:</span> {report.text}
+							<span className="font-medium text-slate-600">Текст:</span>{' '}
+							<span className="whitespace-pre-wrap break-words">{report.text}</span>
 						</p>
 					) : null}
 				</div>
@@ -99,7 +100,7 @@ export function AdminReportReviewModal({ open, report, onClose, onSave }: Props)
 
 				{err ? <p className="mt-3 text-sm text-red-600">{err}</p> : null}
 
-				<div className="mt-6 flex justify-end gap-2">
+				<div className="mt-6 flex flex-wrap justify-end gap-2">
 					<Button variant="secondary" type="button" onClick={onClose}>
 						Отмена
 					</Button>

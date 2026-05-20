@@ -21,13 +21,13 @@ export function ComplaintsStatCard({ title, value, hint, icon, accent }: Props) 
 				: 'bg-emerald-50 text-emerald-600';
 
 	return (
-		<div className={`relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm ring-1 ${ring}`}>
-			<div className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl ${iconBg}`}>
+		<div className={`relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm ring-1 sm:p-5 ${ring}`}>
+			<div className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl sm:right-4 sm:top-4 sm:h-10 sm:w-10 ${iconBg}`}>
 				{icon}
 			</div>
-			<p className="text-sm font-medium text-slate-500">{title}</p>
-			<p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
-			<p className="mt-1 text-xs text-slate-500">{hint}</p>
+			<p className="pr-12 text-xs font-medium text-slate-500 sm:pr-14 sm:text-sm">{title}</p>
+			<p className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:mt-2 sm:text-3xl">{value}</p>
+			<p className="mt-1 text-[11px] text-slate-500 sm:text-xs">{hint}</p>
 		</div>
 	);
 }

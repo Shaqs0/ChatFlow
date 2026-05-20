@@ -16,7 +16,7 @@ export function ReportReasonCell({ reason }: { reason: string }) {
 			</span>
 		);
 	}
-	return <span className="text-sm text-slate-700">{r}</span>;
+	return <span className="text-sm font-medium text-slate-900">{r}</span>;
 }
 
 export function filterUserReportsBySearch(items: UserReportItem[], search: string): UserReportItem[] {

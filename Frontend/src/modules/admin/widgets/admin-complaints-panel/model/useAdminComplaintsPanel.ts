@@ -17,6 +17,7 @@ export function useAdminComplaintsPanel() {
 	const [apiStatus, setApiStatus] = useState<UserReportStatus | ''>('');
 	const [offset, setOffset] = useState(0);
 	const [review, setReview] = useState<UserReportItem | null>(null);
+	const [outcomeReport, setOutcomeReport] = useState<UserReportItem | null>(null);
 
 	const configOk = Boolean(adminApiUrl);
 
@@ -96,6 +97,8 @@ export function useAdminComplaintsPanel() {
 		setOffset,
 		review,
 		setReview,
+		outcomeReport,
+		setOutcomeReport,
 		listQuery,
 		filteredItems,
 		totalAll,
