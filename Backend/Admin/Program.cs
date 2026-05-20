@@ -183,9 +183,25 @@ builder.Services.AddScoped<AdminUserModerationService>();
 builder.Services.AddScoped<AdminSupportReadService>();
 builder.Services.AddScoped<AdminChatReadService>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:5173",
+                "http://localhost:4173",
+                "https://chatflowonline.ru"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseCors("AllowFrontend");
 
 app.UseCors("AdminPortal");
 
