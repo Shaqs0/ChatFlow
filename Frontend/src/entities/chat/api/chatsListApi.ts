@@ -1,3 +1,4 @@
+import { buildGroupMainPhotoUrl } from '@/entities/group/api/groupPhotosApi';
 import { api } from '@/shared/api/baseQuery';
 import type { ChatListItem, PrivateChatListItem } from '../model/chatList.types';
 
@@ -27,7 +28,7 @@ export async function fetchChatsList(): Promise<ChatListItem[]> {
 	const groupChats: ChatListItem[] = rawGroups.map((g) => ({
 		chatId: g.chatId,
 		title: g.title ?? '',
-		...(g.imageUrl ? { imageUrl: g.imageUrl } : {}),
+		...(g.imageUrl ? { imageUrl: buildGroupMainPhotoUrl(g.chatId, g.imageUrl) } : {}),
 	}));
 
 	const fallback = data?.chats ?? [];

@@ -80,7 +80,7 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 	const authPersonIdRef = useRef(session?.personId);
 	const readAckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	/** Актуальный открытый чат — чтобы отбросить ответ fetch после смены chatId / разлогина. */
+
 	const latestChatIdRef = useRef<string | undefined>(undefined);
 	latestChatIdRef.current = chatId;
 	const loadTicketRef = useRef(0);
@@ -107,21 +107,34 @@ export function useChatMessages(chatId?: string): UseChatMessagesReturn {
 			const me = authPersonIdRef.current;
 			if (!me) return;
 
-			const incoming = list.filter(
-				(m) =>
-					!m.pending &&
-					!m.serviceMessage &&
+
+			const ids: string[] = [];
+			const seen = new Set<string>();
+			for (const m of list) {
+				if (m.pending) continue;
+				if (seen.has(m.messageId)) continue;
+				if (m.serviceMessage) {
+					seen.add(m.messageId);
+					ids.push(m.messageId);
+					if (ids.length >= 80) break;
+					continue;
+				}
+				if (
 					typeof m.senderId === 'string' &&
 					m.senderId.length > 0 &&
-					m.senderId !== me,
-			);
-			const uniqueIds = [...new Set(incoming.map((m) => m.messageId))].slice(0, 80);
-			if (uniqueIds.length === 0) return;
+					m.senderId !== me
+				) {
+					seen.add(m.messageId);
+					ids.push(m.messageId);
+					if (ids.length >= 80) break;
+				}
+			}
+			if (ids.length === 0) return;
 
 			const chunkSize = 8;
 			const runChunks = async () => {
-				for (let i = 0; i < uniqueIds.length; i += chunkSize) {
-					const part = uniqueIds.slice(i, i + chunkSize);
+				for (let i = 0; i < ids.length; i += chunkSize) {
+					const part = ids.slice(i, i + chunkSize);
 					await Promise.allSettled(part.map((id) => postMarkMessageRead(chatId, id)));
 				}
 			};

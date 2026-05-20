@@ -119,7 +119,8 @@ export function useSettingsMutations() {
 	});
 
 	const uploadAvatarMutation = useMutation({
-		mutationFn: (file: File) => uploadMyAvatar(file),
+		mutationFn: (payload: { file: File; top: number; left: number }) =>
+			uploadMyAvatar(payload.file, payload.top, payload.left),
 		onSuccess: invalidateImages,
 	});
 

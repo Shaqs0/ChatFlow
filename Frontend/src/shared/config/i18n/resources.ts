@@ -52,6 +52,7 @@ export const resources = {
 				privacyCardTitle: 'Приватность',
 				privacyCardHint: 'Кто может писать вам, добавлять в группы и видеть фото профиля. Список блокировок.',
 				avatarPreviewTitle: 'Предпросмотр фото',
+				avatarCropHint: 'Перетащите рамку, чтобы выбрать область 500×500 px для аватара.',
 				upload: 'Загрузить',
 				toasts: {
 					profileUpdated: 'Профиль обновлён',
@@ -511,8 +512,8 @@ export const resources = {
 				deleteGroup: 'Удалить группу',
 				deleted: 'Группа удалена',
 				confirmDelete: 'Удалить группу безвозвратно?',
-				photosSection: 'Фото группы (JPEG)',
-				photosHint: 'Только JPG, до 4 МБ. Новое фото станет основным.',
+				photosSection: 'Фото группы',
+				photosHint: 'JPEG / PNG / WebP (на сервер — JPEG), до 4 МБ, минимум 500×500 px. Выберите область в окне.',
 				photosEmpty: 'Фото ещё не загружены',
 				photosLoadError: 'Не удалось загрузить список фото',
 				uploadPhoto: 'Загрузить фото',
@@ -521,6 +522,7 @@ export const resources = {
 				photoUploaded: 'Фото загружено',
 				photoDeleted: 'Фото удалено',
 				mainSet: 'Главное фото обновлено',
+				avatarCropTitle: 'Фото группы',
 			},
 			emptyChats: {
 				title: 'Чатов пока нет',
@@ -583,6 +585,7 @@ export const resources = {
 				privacyCardTitle: 'Privacy',
 				privacyCardHint: 'Who can message you, add you to groups, and see your profile photos. Block list.',
 				avatarPreviewTitle: 'Photo preview',
+				avatarCropHint: 'Drag the frame to choose the 500×500 px area used as the avatar.',
 				upload: 'Upload',
 				toasts: {
 					profileUpdated: 'Profile updated',
@@ -1040,8 +1043,8 @@ export const resources = {
 				deleteGroup: 'Delete group',
 				deleted: 'Group deleted',
 				confirmDelete: 'Delete this group permanently?',
-				photosSection: 'Group photos (JPEG)',
-				photosHint: 'JPG only, up to 4 MB. A new upload becomes the main photo.',
+				photosSection: 'Group photos',
+				photosHint: 'JPEG / PNG / WebP (sent as JPEG), up to 4 MB, min 500×500 px. Adjust the crop in the dialog.',
 				photosEmpty: 'No photos yet',
 				photosLoadError: 'Could not load photos',
 				uploadPhoto: 'Upload photo',
@@ -1050,6 +1053,7 @@ export const resources = {
 				photoUploaded: 'Photo uploaded',
 				photoDeleted: 'Photo deleted',
 				mainSet: 'Main photo updated',
+				avatarCropTitle: 'Group photo',
 			},
 			emptyChats: {
 				title: 'No chats yet',

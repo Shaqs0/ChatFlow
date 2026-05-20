@@ -1,4 +1,12 @@
 import { api } from '@/shared/api/baseQuery';
+import { BASE_URL } from '@/shared/config/env';
+
+export function buildGroupMainPhotoUrl(chatId: string, mainPhotoId?: string | null): string {
+	const base = BASE_URL.replace(/\/+$/, '');
+	const path = `${base}/groups/${encodeURIComponent(chatId)}/photos/main`;
+	if (mainPhotoId == null || mainPhotoId === '') return path;
+	return `${path}?v=${encodeURIComponent(mainPhotoId)}`;
+}
 
 type ApiEnvelope<T> = {
 	message: string;

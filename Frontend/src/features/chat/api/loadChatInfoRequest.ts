@@ -1,3 +1,4 @@
+import { buildGroupMainPhotoUrl } from '@/entities/group/api/groupPhotosApi';
 import { api } from '@/shared/api/baseQuery';
 import { getGroup } from '@/entities/group';
 import type { GroupDetails } from '@/entities/group';
@@ -7,10 +8,6 @@ import { router } from '@/app/providers/router.instance';
 import { getChatIdFromSearch } from '@/shared/lib/getChatIdFromSearch';
 import { publicKeysCache } from '@/entities/crypto/encryptForChat';
 
-/**
- * Бэк может прислать тип строкой ('SecretPrivate') или числом (индекс enum).
- * Возвращаем true только для секретных вариантов; иначе считаем чат обычным.
- */
 function backendTypeIsSecretPrivate(value: BackendChatType | number | undefined): boolean {
 	if (value === undefined || value === null) return false;
 	if (typeof value === 'string') return value === 'SecretPrivate';
@@ -46,6 +43,10 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 			if (details.typeGroup === 'Pri') {
 				publicKeysCache.invalidateGroup(chatId);
 			}
+			const mainPhotoId =
+				details.mainPhotoId ||
+				(details as { MainPhotoId?: string }).MainPhotoId ||
+				'';
 			return {
 				chatInfo: {
 					type: 'group',
@@ -56,7 +57,7 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 					secret: details.typeGroup === 'Pri',
 					chatId: details.chatId,
 					title: details.title,
-					imageUrl: '',
+					imageUrl: mainPhotoId ? buildGroupMainPhotoUrl(details.chatId, mainPhotoId) : '',
 				},
 				groupDetails: details,
 			};
@@ -93,13 +94,17 @@ export async function loadChatInfoRequest(params: LoadChatInfoParams): Promise<F
 				if (details.typeGroup === 'Pri') {
 					publicKeysCache.invalidateGroup(chatId);
 				}
+				const mainPhotoId =
+					details.mainPhotoId ||
+					(details as { MainPhotoId?: string }).MainPhotoId ||
+					'';
 				return {
 					chatInfo: {
 						type: 'group',
 						secret: details.typeGroup === 'Pri',
 						chatId: details.chatId,
 						title: details.title,
-						imageUrl: '',
+						imageUrl: mainPhotoId ? buildGroupMainPhotoUrl(details.chatId, mainPhotoId) : '',
 					},
 					groupDetails: details,
 				};

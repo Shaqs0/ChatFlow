@@ -100,10 +100,14 @@ export function ProfilePage() {
 		}
 	};
 
-	const handleConfirmAvatarUpload = async () => {
+	const handleConfirmAvatarUpload = async (crop: { top: number; left: number }) => {
 		if (!avatarCandidate) return;
 		try {
-			await uploadAvatarMutation.mutateAsync(avatarCandidate.file);
+			await uploadAvatarMutation.mutateAsync({
+				file: avatarCandidate.file,
+				top: crop.top,
+				left: crop.left,
+			});
 			showSuccess(t('settings.toasts.imageUploaded'));
 			URL.revokeObjectURL(avatarCandidate.previewUrl);
 			setAvatarCandidate(null);

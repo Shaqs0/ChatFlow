@@ -171,6 +171,20 @@ function invalidateGroupRelatedQueries(chatId: string): void {
 	void queryClient.invalidateQueries({ queryKey: chatQueryKeys.info(chatId, false) });
 }
 
+function serviceMessageChangesGroupAvatar(svc: ServiceMessagePayload | undefined): boolean {
+	if (!svc?.kind) return false;
+	const k = svc.kind.trim().toLowerCase().replace(/_/g, '');
+	return (
+		k === 'groupphotoadded' || k === 'groupmainphotochanged' || k === 'groupphotodeleted'
+	);
+}
+
+function invalidateChatsListIfGroupPhotoServiceMessage(svc: ServiceMessagePayload | undefined): void {
+	if (serviceMessageChangesGroupAvatar(svc)) {
+		void queryClient.invalidateQueries({ queryKey: chatQueryKeys.list() });
+	}
+}
+
 export const connectWsFx = createEffect(() =>
 	new Promise<WebSocket>((resolve, reject) => {
 		manualWsDisconnect = false;
@@ -299,6 +313,7 @@ export const connectWsFx = createEffect(() =>
 									keepLocalText: dec.encrypted && dec.failed,
 								});
 								refreshSidebarAfterWsMessage(chatId);
+								invalidateChatsListIfGroupPhotoServiceMessage(svc);
 							} else if (tempMessageId && tempMessageId === serverMessageId) {
 								updateMessage({
 									messageId: serverMessageId,
@@ -317,6 +332,7 @@ export const connectWsFx = createEffect(() =>
 									...(svc ? { serviceMessage: svc } : {}),
 								});
 								refreshSidebarAfterWsMessage(chatId);
+								invalidateChatsListIfGroupPhotoServiceMessage(svc);
 							} else if (!tempMessageId) {
 								/**
 								 * isMine === true бывает для:
@@ -341,6 +357,7 @@ export const connectWsFx = createEffect(() =>
 									...(svc ? { serviceMessage: svc } : {}),
 								});
 								refreshSidebarAfterWsMessage(chatId);
+								invalidateChatsListIfGroupPhotoServiceMessage(svc);
 							}
 						})().catch((err) => console.error('[WS] message decrypt error', err));
 						break;
