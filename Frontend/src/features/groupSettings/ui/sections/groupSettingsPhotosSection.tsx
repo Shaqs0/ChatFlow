@@ -50,12 +50,12 @@ export function GroupSettingsPhotosSection({ chatId, canManage }: Props) {
 		setUploadCandidate({ file: f, previewUrl: URL.createObjectURL(f) });
 	};
 
-	const handleConfirmCrop = async (crop: { top: number; left: number }) => {
+	const handleConfirmCrop = async ({ file }: { file: File }) => {
 		if (!uploadCandidate) return;
 		setUploadBusy(true);
 		try {
-			const file = await prepareProfilePhotoForUpload(uploadCandidate.file);
-			await uploadGroupPhoto(chatId, file, crop.top, crop.left);
+			const jpegFile = await prepareProfilePhotoForUpload(file);
+			await uploadGroupPhoto(chatId, jpegFile, 0, 0);
 			toast.success(t('groupSettings.photoUploaded'));
 			closeUploadModal();
 			await invalidate();

@@ -5,7 +5,7 @@ type AvatarUploadPreviewProps = {
 	previewUrl: string;
 	isLoading: boolean;
 	onCancel: () => void;
-	onConfirm: (crop: { top: number; left: number }) => void;
+	onConfirm: (result: { file: File }) => void | Promise<void>;
 };
 
 export function AvatarUploadPreview({

@@ -52,7 +52,9 @@ export const resources = {
 				privacyCardTitle: 'Приватность',
 				privacyCardHint: 'Кто может писать вам, добавлять в группы и видеть фото профиля. Список блокировок.',
 				avatarPreviewTitle: 'Предпросмотр фото',
-				avatarCropHint: 'Перетащите рамку, чтобы выбрать область 500×500 px для аватара.',
+				avatarCropHint:
+					'Фото на экране не меняет размер. Ползунок и колёсико над рамкой увеличивают белый квадрат — в него попадает больший фрагмент снимка; на сервер уходит квадрат 500×500 px.',
+				avatarCropSquareScale: 'Размер квадрата выбора (на снимке)',
 				upload: 'Загрузить',
 				toasts: {
 					profileUpdated: 'Профиль обновлён',
@@ -585,7 +587,9 @@ export const resources = {
 				privacyCardTitle: 'Privacy',
 				privacyCardHint: 'Who can message you, add you to groups, and see your profile photos. Block list.',
 				avatarPreviewTitle: 'Photo preview',
-				avatarCropHint: 'Drag the frame to choose the 500×500 px area used as the avatar.',
+				avatarCropHint:
+					'The photo stays the same size. The slider and wheel over the frame enlarge the white square — a larger part of the photo is included; the upload is always scaled to a 500×500 px square.',
+				avatarCropSquareScale: 'Selection square size (on photo)',
 				upload: 'Upload',
 				toasts: {
 					profileUpdated: 'Profile updated',
