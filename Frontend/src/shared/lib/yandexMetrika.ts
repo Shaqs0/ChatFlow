@@ -1,8 +1,4 @@
-/**
- * Яндекс.Метрика (tag.js). Счётчик из `VITE_YANDEX_METRIKA_ID`.
- * Загрузчик и параметры `init` совпадают с официальным сниппетом Метрики.
- * @see https://yandex.ru/support/metrica/code/counter-initialize.html
- */
+
 
 type YmFn = (id: number | string, method: string, ...args: unknown[]) => void;
 
@@ -12,6 +8,8 @@ declare global {
 		dataLayer?: unknown[];
 	}
 }
+
+const TAG_SRC = 'https://mc.yandex.ru/metrika/tag.js';
 
 let counterId: string | null = null;
 let initializedFor: string | null = null;
@@ -27,57 +25,23 @@ function appendNoscript(counter: string): void {
 	document.body.appendChild(ns);
 }
 
-function injectMetrikaTag(counter: string): void {
-	const r = `https://mc.yandex.ru/metrika/tag.js?id=${counter}`;
-	const i = 'ym';
-
-	(function (
-		m: Window,
-		e: Document,
-		t: string,
-		r: string,
-		ii: string,
-		k?: HTMLScriptElement,
-		a?: Element | null,
-	) {
-		type YmStub = ((...args: unknown[]) => void) & { a?: unknown[]; l?: number };
-		const w = m as Window & Record<string, unknown>;
-		w[ii] =
-			(w[ii] as YmStub) ||
-			function (...args: unknown[]) {
-				const stub = w[ii] as YmStub;
-				(stub.a = stub.a || []).push(args);
-			};
-		(w[ii] as YmStub).l = 1 * new Date().getTime();
-		for (let j = 0; j < e.scripts.length; j++) {
-			if (e.scripts[j].src === r) {
-				return;
-			}
-		}
-		k = e.createElement(t) as HTMLScriptElement;
-		a = e.getElementsByTagName(t)[0];
-		k.async = true;
-		k.src = r;
-		a?.parentNode?.insertBefore(k, a);
-	})(window, document, 'script', r, i);
+function hasMetrikaScript(): boolean {
+	return [...document.scripts].some((s) => s.src.includes('mc.yandex.ru/metrika/tag.js'));
 }
 
-export function initYandexMetrika(id: string | undefined): void {
-	if (typeof window === 'undefined' || typeof document === 'undefined') return;
-	const trimmed = id?.trim();
-	if (!trimmed || !/^\d+$/.test(trimmed)) return;
-	if (initializedFor === trimmed) return;
+function runInitWhenYmReady(idNum: number, attempt = 0): void {
+	if (typeof window.ym === 'function') {
+		runInit(idNum);
+		return;
+	}
+	if (attempt >= 40) return;
+	setTimeout(() => runInitWhenYmReady(idNum, attempt + 1), 50);
+}
 
-	initializedFor = trimmed;
-	counterId = trimmed;
-	const idNum = Number(trimmed);
-
-	injectMetrikaTag(trimmed);
-
+function runInit(idNum: number): void {
 	window.dataLayer = window.dataLayer || [];
 
 	window.ym?.(idNum, 'init', {
-		ssr: true,
 		webvisor: true,
 		clickmap: true,
 		ecommerce: 'dataLayer',
@@ -86,8 +50,49 @@ export function initYandexMetrika(id: string | undefined): void {
 		accurateTrackBounce: true,
 		trackLinks: true,
 	});
+}
+
+export function initYandexMetrika(id: string | undefined): void {
+	if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+	const trimmed = id?.trim();
+	if (!trimmed || !/^\d+$/.test(trimmed)) {
+		if (import.meta.env.DEV) {
+			console.info(
+				'[Yandex.Metrika] Счётчик не включён: добавьте в Frontend/.env строку VITE_YANDEX_METRIKA_ID=<номер> и перезапустите `npm run dev` / `pnpm dev`.',
+			);
+		}
+		return;
+	}
+
+	if (initializedFor === trimmed) return;
+	initializedFor = trimmed;
+	counterId = trimmed;
+	const idNum = Number(trimmed);
 
 	appendNoscript(trimmed);
+
+	if (hasMetrikaScript()) {
+		runInitWhenYmReady(idNum);
+		return;
+	}
+
+	const script = document.createElement('script');
+	script.async = true;
+	script.src = TAG_SRC;
+	script.onload = () => {
+		runInit(idNum);
+	};
+	script.onerror = () => {
+		if (import.meta.env.DEV) {
+			console.error(
+				'[Yandex.Metrika] Не удалось загрузить tag.js (сеть, блокировщик рекламы, расширение). Проверьте вкладку Network для',
+				TAG_SRC,
+			);
+		}
+	};
+	const first = document.getElementsByTagName('script')[0];
+	first?.parentNode?.insertBefore(script, first);
 }
 
 export function getYandexMetrikaCounterId(): string | null {
