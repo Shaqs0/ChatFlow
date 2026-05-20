@@ -12,6 +12,7 @@ import {
 } from '@/features/privacy';
 import { useOtherPersonData } from '@/entities/person/model/useOtherPersonData';
 import { closePersonInfo, $openedPersonId } from '../model/viewPersonStore';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { UserReportModal } from '@/features/reportUser/ui/userReportModal';
 
@@ -33,11 +34,7 @@ export function PersonInfoPanel() {
 
 	const displayName = formatPersonName(profile, '');
 	const avatarUrl =
-		profile?.images?.[0]?.url ??
-		photos?.[0]?.url ??
-		(displayName
-			? `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=E9EEF5&color=1D4ED8`
-			: undefined);
+		profile?.images?.[0]?.url ?? photos?.[0]?.url ?? (displayName ? buildUiAvatarsUrl(displayName) : undefined);
 	const displayTag = profile?.tag ? profile.tag : null;
 	const displayDescription = profile?.description?.trim() || null;
 	const gallery = photos?.length ? photos : profile?.images ?? [];

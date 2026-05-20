@@ -1,5 +1,6 @@
 import type { SearchResults } from '@/features/search/model/search';
 import { UserCardWithOpenChat } from '@/features/openChat/ui/userCardWithOpenChat';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import type { SearchFilter } from '../../model/searchPanel';
 import { GroupSearchResultItem } from './groupSearchResultItem';
@@ -27,7 +28,7 @@ export function SearchResultsList({
 					<UserCardWithOpenChat
 						variant="search"
 						personId={user.personId}
-						avatar={`https://ui-avatars.com/api/?name=${user.name}+${user.surname}`}
+						avatar={buildUiAvatarsUrl(formatPersonName({ name: user.name, surname: user.surname }))}
 						name={formatPersonName({ name: user.name, surname: user.surname })}
 						username={user.tag.replace('@', '')}
 					/>

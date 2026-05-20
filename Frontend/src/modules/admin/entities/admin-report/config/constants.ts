@@ -1,0 +1,1 @@
+export const ADMIN_REPORTS_PAGE_SIZE = 20;

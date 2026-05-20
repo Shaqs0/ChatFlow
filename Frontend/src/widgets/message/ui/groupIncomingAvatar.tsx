@@ -1,4 +1,5 @@
 import { usePerson } from '@/entities/person/model/usePerson';
+import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { openPersonInfo } from '@/features/viewPersonInfo/model/viewPersonStore';
 
@@ -9,9 +10,7 @@ type Props = {
 export function GroupIncomingAvatar({ personId }: Props) {
 	const person = usePerson(personId);
 	const fullName = formatPersonName(person, '');
-	const avatar =
-		person?.image?.url ||
-		`https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || '?')}&background=E9EEF5&color=1D4ED8`;
+	const avatar = person?.image?.url || buildUiAvatarsUrl(fullName || '?');
 
 	return (
 		<button
