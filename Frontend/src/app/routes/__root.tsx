@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute } from '@tanstack/react-router';
 import { ensureAuth } from '@/features/auth/model/ensureAuth';
 import { NotFoundPage } from '@/pages/notFound/notFoundPage';
+import { YandexMetrikaRouteTracker } from '@/shared/lib/yandexMetrikaRouteTracker';
 
 export const Route = createRootRoute({
 	beforeLoad: async () => {
@@ -13,6 +14,11 @@ export const Route = createRootRoute({
 
 		await ensureAuth();
 	},
-	component: () => <Outlet />,
+	component: () => (
+		<>
+			<YandexMetrikaRouteTracker />
+			<Outlet />
+		</>
+	),
 	notFoundComponent: () => <NotFoundPage />,
 });
