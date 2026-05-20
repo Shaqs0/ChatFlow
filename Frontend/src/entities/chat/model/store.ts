@@ -1,6 +1,7 @@
 import { queryClient } from '@/shared/api/queryClient';
 import { chatQueryKeys } from '@/entities/chat/api/chatQueryKeys';
 import { chatReadQueryKeys } from '@/entities/chat/api/chatReadQueryKeys';
+import type { ChatListItem } from '@/entities/chat/model/chatList.types';
 
 /** Принудительно подтянуть превью последнего сообщения в сайдбаре (общий queryKey для списка и сортировки). */
 export function refreshSidebarLastMessage(chatId: string) {
@@ -14,6 +15,20 @@ export function refreshSidebarLastMessage(chatId: string) {
 export function refreshSidebarForChat(chatId: string) {
 	refreshSidebarLastMessage(chatId);
 	void queryClient.invalidateQueries({ queryKey: chatReadQueryKeys.unread(chatId) });
+}
+
+/**
+ * После WS `message`: если чата ещё нет в кэше списка (первое сообщение от другого пользователя),
+ * перезагружаем список чатов. Иначе только превью и счётчик непрочитанных.
+ */
+export function refreshSidebarAfterWsMessage(chatId: string) {
+	const list = queryClient.getQueryData<ChatListItem[]>(chatQueryKeys.list());
+	const known = list?.some((c) => c.chatId === chatId) ?? false;
+	if (known) {
+		refreshSidebarForChat(chatId);
+	} else {
+		chatsRefreshed();
+	}
 }
 
 export function chatsRefreshed() {

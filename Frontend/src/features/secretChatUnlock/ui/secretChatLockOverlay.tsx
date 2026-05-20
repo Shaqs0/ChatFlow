@@ -4,33 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { unlockPrivateKey } from '@/entities/crypto/keyVault';
 import { $lastLogin } from '@/features/auth/model/lastLogin';
 import { Button } from '@/shared/ui/button/button';
+import { LockIcon } from '@/shared/ui/icons/actionIcons';
 
-/** Иконка-замок (повторяет inline-вариант из ChatHeader/CreateGroupForm). */
-function LockIcon({ className }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden
-		>
-			<rect x="4" y="11" width="16" height="9" rx="2" />
-			<path d="M8 11V8a4 4 0 0 1 8 0v3" />
-		</svg>
-	);
-}
-
-/**
- * Полноэкранный (внутри ChatArea) экран-блокиратор для секретных чатов,
- * пока приватный ключ устройства не разблокирован.
- *
- * Спрашивает пароль; разблокированный ключ живёт в памяти текущей сессии
- * (см. `entities/crypto/keyVault`). На refresh — спросим заново.
- */
 export function SecretChatLockOverlay() {
 	const { t } = useTranslation();
 	const lastLogin = useUnit($lastLogin);

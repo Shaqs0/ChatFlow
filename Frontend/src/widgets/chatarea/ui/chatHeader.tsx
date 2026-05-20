@@ -7,7 +7,7 @@ import { formatPresenceSubtitle, usePresenceQuery } from '@/entities/presence';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { useTranslation } from 'react-i18next';
 import { ROUTES } from '@/shared/config/routes';
-import { ChevronLeftIcon, MoreHorizontalIcon } from '@/shared/ui/icons/actionIcons';
+import { ChevronLeftIcon, MoreHorizontalIcon, LockIcon } from '@/shared/ui/icons/actionIcons';
 import { SearchIcon } from '@/shared/assets';
 import { ConfirmDialog } from '@/shared/ui/confirmDialog/confirmDialog';
 import { convertToSecretFx } from '@/features/chat/model/convertToSecretFx';
@@ -45,25 +45,6 @@ function getInitials(title: string): string {
 	if (parts.length === 0) return '?';
 	if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
 	return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
-}
-
-/** Иконка-замок для индикатора и пункта меню. Вне SVG-ассетов, чтобы не плодить файлы. */
-function LockIcon({ className }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden
-		>
-			<rect x="4" y="11" width="16" height="9" rx="2" />
-			<path d="M8 11V8a4 4 0 0 1 8 0v3" />
-		</svg>
-	);
 }
 
 export const ChatHeader = memo<ChatHeaderProps>(

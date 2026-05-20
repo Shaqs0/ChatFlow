@@ -1,38 +1,16 @@
 import { useMemo } from 'react';
-import { useSearchResults, type SearchResults } from '@/features/search/model/search';
+import { useSearchResults } from '@/features/search/model/search';
+import { buildSearchPanelResults } from '@/features/sidebar/lib/buildSearchPanelResults';
 
 export type SearchFilter = 'user' | 'group';
-
-const EMPTY_RESULTS: SearchResults = {
-	user: [],
-	group: [],
-	channel: [],
-};
 
 export function useSearchPanelResults(query: string, currentPersonId?: string) {
 	const { data, isLoading, isError } = useSearchResults(query);
 
-	const search = data?.data?.search;
-	const rawResults: SearchResults = {
-		user: Array.isArray(search?.user) ? search.user : EMPTY_RESULTS.user,
-		group: Array.isArray(search?.group) ? search.group : EMPTY_RESULTS.group,
-		channel: Array.isArray(search?.channel) ? search.channel : EMPTY_RESULTS.channel,
-	};
-	const filteredUsers = useMemo(
-		() => rawResults.user.filter((user) => user.personId !== currentPersonId),
-		[rawResults.user, currentPersonId],
+	const { results, hasResults } = useMemo(
+		() => buildSearchPanelResults(data?.data?.search, currentPersonId),
+		[data?.data?.search, currentPersonId],
 	);
-
-	const results = useMemo<SearchResults>(
-		() => ({
-			user: filteredUsers,
-			group: rawResults.group,
-			channel: [],
-		}),
-		[filteredUsers, rawResults.group],
-	);
-
-	const hasResults = results.user.length + results.group.length > 0;
 
 	return {
 		results,

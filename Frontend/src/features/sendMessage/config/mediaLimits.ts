@@ -1,5 +1,6 @@
-/** Лимиты backend: до 10 файлов, 500 MB на файл, 2 GB суммарно. */
-export const CHAT_MEDIA_MAX_FILES = 10;
+import { CHAT_MEDIA_MAX_FILES } from '@/shared/config/chatMediaConstants';
+
+export { CHAT_MEDIA_MAX_FILES };
 export const CHAT_MEDIA_MAX_FILE_BYTES = 500 * 1024 * 1024;
 export const CHAT_MEDIA_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
 

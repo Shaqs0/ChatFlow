@@ -7,6 +7,9 @@ export { default as UnpinIcon } from '@/shared/assets/actionIcons/unpin.svg?reac
 export { default as TrashIcon } from '@/shared/assets/actionIcons/trash.svg?react';
 export { default as ChevronDownIcon } from '@/shared/assets/actionIcons/chevronDown.svg?react';
 export { default as ChevronLeftIcon } from '@/shared/assets/actionIcons/chevronLeft.svg?react';
+export { default as ChevronRightIcon } from '@/shared/assets/actionIcons/chevronRight.svg?react';
+export { default as LockIcon } from '@/shared/assets/actionIcons/lock.svg?react';
+export { default as ForwardHeaderIcon } from '@/shared/assets/actionIcons/forwardHeader.svg?react';
 export { default as ChatBubbleIcon } from '@/shared/assets/actionIcons/chatBubble.svg?react';
 export { default as ClockIcon } from '@/shared/assets/actionIcons/clock.svg?react';
 export { default as MoreHorizontalIcon } from '@/shared/assets/actionIcons/moreHorizontal.svg?react';

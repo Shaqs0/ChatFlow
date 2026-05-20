@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { PhoneInput } from '@/shared/ui/phoneInput/phoneInput';
 import { Button } from '@/shared/ui/button/button';
 import { useSettingsMutations } from '../../model/useSettings';
+import { loginPasswordSchema, strongPasswordSchema } from '@/features/auth/model/authSchemas';
 
 export function AccountSection() {
 	const { t } = useTranslation();
@@ -24,7 +25,18 @@ export function AccountSection() {
 	};
 
 	const onChangePassword = async () => {
-		if (!oldPassword || !newPassword) return;
+		const oldParsed = loginPasswordSchema.safeParse(oldPassword);
+		if (!oldParsed.success) {
+			const msg = oldParsed.error.issues[0]?.message ?? 'settings.account.actionFailed';
+			toast.error(t(msg));
+			return;
+		}
+		const newParsed = strongPasswordSchema.safeParse(newPassword);
+		if (!newParsed.success) {
+			const msg = newParsed.error.issues[0]?.message ?? 'settings.account.actionFailed';
+			toast.error(t(msg));
+			return;
+		}
 		try {
 			await updatePasswordMutation.mutateAsync({ oldPassword, newPassword });
 			setOldPassword('');

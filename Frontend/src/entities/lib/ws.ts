@@ -7,7 +7,7 @@ import {
 	dropMessage,
 	clearChatMessages,
 } from '../../entities/message/model/store';
-import { chatsRefreshed, refreshSidebarForChat } from '../../entities/chat/model/store';
+import { chatsRefreshed, refreshSidebarAfterWsMessage, refreshSidebarForChat } from '../../entities/chat/model/store';
 import { router } from '../../app/providers/router.instance';
 import { $editingMessage } from '../../features/editMessage/model/editing';
 import {
@@ -25,6 +25,7 @@ import { presenceQueryKeys } from '@/entities/presence';
 import { publicKeysCache } from '@/entities/crypto/encryptForChat';
 import { decryptIncomingMessage, looksLikeEncryptedPayload } from '@/entities/crypto/messageCrypto';
 import { getCachedPrivateKey } from '@/entities/crypto/keyVault';
+import { normalizeAttachmentsFromPayload } from '@/entities/message/model/normalizeMessage';
 import i18n from 'i18next';
 
 export const connectWs = createEvent();
@@ -244,6 +245,11 @@ export const connectWsFx = createEffect(() =>
 								dec.encrypted && dec.failed && !isMine
 									? i18n.t('chat.secret.cannotDecrypt')
 									: dec.text;
+							const wsAttachments = normalizeAttachmentsFromPayload(payload);
+							const attachmentsPatch =
+								wsAttachments && wsAttachments.length > 0
+									? { attachments: wsAttachments }
+									: {};
 							/**
 							 * Свежее WS не должно «изменять» сообщение, если бэк не отметил его явно как Updated.
 							 * Сравнение строк case-insensitive: бэк WS-сериализует enum в camelCase ("updated"),
@@ -259,10 +265,11 @@ export const connectWsFx = createEffect(() =>
 									updated,
 									messageType: 'Updated',
 									...replyPatch,
+									...attachmentsPatch,
 									...(wsKeys ? { keys: wsKeys } : {}),
 									...(wsSignature ? { signature: wsSignature } : {}),
 								});
-								refreshSidebarForChat(chatId);
+								refreshSidebarAfterWsMessage(chatId);
 								return;
 							}
 
@@ -287,10 +294,11 @@ export const connectWsFx = createEffect(() =>
 									updated,
 									messageType: 'Send',
 									...(replyMessageIdWs ? { replyMessageId: replyMessageIdWs } : {}),
+									...attachmentsPatch,
 									editing: $editingMessage.getState(),
 									keepLocalText: dec.encrypted && dec.failed,
 								});
-								refreshSidebarForChat(chatId);
+								refreshSidebarAfterWsMessage(chatId);
 							} else if (tempMessageId && tempMessageId === serverMessageId) {
 								updateMessage({
 									messageId: serverMessageId,
@@ -303,11 +311,12 @@ export const connectWsFx = createEffect(() =>
 									error: false,
 									messageType: 'Send',
 									...replyPatch,
+									...attachmentsPatch,
 									...(wsKeys ? { keys: wsKeys } : {}),
 									...(wsSignature ? { signature: wsSignature } : {}),
 									...(svc ? { serviceMessage: svc } : {}),
 								});
-								refreshSidebarForChat(chatId);
+								refreshSidebarAfterWsMessage(chatId);
 							} else if (!tempMessageId) {
 								/**
 								 * isMine === true бывает для:
@@ -326,11 +335,12 @@ export const connectWsFx = createEffect(() =>
 									pending: false,
 									error: false,
 									...replyPatch,
+									...attachmentsPatch,
 									...(wsKeys ? { keys: wsKeys } : {}),
 									...(wsSignature ? { signature: wsSignature } : {}),
 									...(svc ? { serviceMessage: svc } : {}),
 								});
-								refreshSidebarForChat(chatId);
+								refreshSidebarAfterWsMessage(chatId);
 							}
 						})().catch((err) => console.error('[WS] message decrypt error', err));
 						break;

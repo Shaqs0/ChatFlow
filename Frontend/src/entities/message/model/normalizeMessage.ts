@@ -94,6 +94,12 @@ function normalizeAttachment(raw: AnyRecord): MessageAttachment {
 	};
 }
 
+export function normalizeAttachmentsFromPayload(msg: AnyRecord): MessageAttachment[] | undefined {
+	const rawAtt = msg.attachments ?? msg.Attachments;
+	if (!Array.isArray(rawAtt) || rawAtt.length === 0) return undefined;
+	return rawAtt.map((a) => normalizeAttachment(a as AnyRecord));
+}
+
 export function normalizeMessage(raw: Message | AnyRecord): Message {
 	const msg = raw as AnyRecord;
 	const senderId =

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Message } from '@/entities/message/types/message.types';
+import { normalizeChatMessageSearchMatches } from '@/widgets/chatarea/lib/normalizeChatMessageSearchMatches';
 
 type Ctx = {
 	chatId: string | undefined;
@@ -34,22 +35,6 @@ export type ChatHeaderMessageSearchBindings = {
 	loadingMessages: boolean;
 };
 
-function normalizeMatches(chatId: string | undefined, messages: Message[], query: string): Message[] {
-	const q = query.trim().toLowerCase();
-	if (!q || !chatId) return [];
-	return messages
-		.filter(
-			(m) =>
-				m.chatId === chatId &&
-				!m.serviceMessage &&
-				!m.pending &&
-				Boolean(m.text?.trim()) &&
-				m.text.toLowerCase().includes(q),
-		)
-		.sort((a, b) => new Date(a.created ?? 0).getTime() - new Date(b.created ?? 0).getTime());
-}
-
-/** Поиск по тексту среди уже загруженных сообщений + подгрузка истории через loadOlderChunk. */
 export function useChatMessageSearch({
 	chatId,
 	messages,
@@ -67,7 +52,7 @@ export function useChatMessageSearch({
 	const currentIdRef = useRef<string | null>(null);
 
 	const matches = useMemo(
-		() => normalizeMatches(chatId, messages, query),
+		() => normalizeChatMessageSearchMatches(chatId, messages, query),
 		[chatId, messages, query],
 	);
 

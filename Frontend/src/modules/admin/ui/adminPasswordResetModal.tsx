@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { CloseIcon, EyeIcon, KeyIcon } from '@/shared/ui/icons/actionIcons';
 import { Button } from '@/shared/ui/button/button';
+import { meetsPasswordComplexity } from '@/features/auth/lib/passwordPolicy';
+import { AUTH_PASSWORD_MAX_LENGTH } from '@/features/auth/config/constants';
 
 type Props = {
 	open: boolean;
@@ -10,9 +12,6 @@ type Props = {
 	onSubmit: (password: string) => Promise<void>;
 };
 
-const hintOk = (pwd: string) =>
-	pwd.length >= 8 && /[A-ZА-ЯЁ]/.test(pwd) && /[0-9]/.test(pwd);
-
 export function AdminPasswordResetModal({ open, onClose, displayName, email, onSubmit }: Props) {
 	const [pwd, setPwd] = useState('Temporary123!');
 	const [show, setShow] = useState(false);
@@ -21,7 +20,7 @@ export function AdminPasswordResetModal({ open, onClose, displayName, email, onS
 
 	if (!open) return null;
 
-	const valid = hintOk(pwd);
+	const valid = meetsPasswordComplexity(pwd);
 
 	const handleSubmit = async () => {
 		setErr(null);
@@ -84,6 +83,7 @@ export function AdminPasswordResetModal({ open, onClose, displayName, email, onS
 							onChange={(e) => setPwd(e.target.value)}
 							className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-11 text-sm outline-none ring-sky-500/30 focus:ring-2"
 							autoComplete="new-password"
+							maxLength={AUTH_PASSWORD_MAX_LENGTH}
 						/>
 						<button
 							type="button"
@@ -95,7 +95,7 @@ export function AdminPasswordResetModal({ open, onClose, displayName, email, onS
 						</button>
 					</div>
 					<span className="mt-1 block text-xs text-slate-500">
-						Минимум 8 символов, заглавная буква и цифра.
+						10–50 символов: буква, цифра и спецсимвол (как при смене пароля в мессенджере).
 					</span>
 				</label>
 

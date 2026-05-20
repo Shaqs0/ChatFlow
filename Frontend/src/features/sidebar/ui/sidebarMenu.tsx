@@ -62,7 +62,7 @@ export function SidebarMenu() {
 			{isOpen && (
 				<>
 					<motion.div
-						className="fixed inset-0 z-40 bg-black/40"
+						className="fixed inset-0 z-[60] bg-black/40"
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -70,7 +70,7 @@ export function SidebarMenu() {
 					/>
 
 					<motion.aside
-						className="fixed left-0 top-0 z-50 flex w-full max-w-full flex-col overflow-hidden border-slate-200/70 bg-white/95 shadow-2xl backdrop-blur dark:border-slate-600/50 dark:bg-slate-900/95 max-md:mt-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:rounded-none max-md:border-r-0 md:mt-[7vh] md:mr-1 md:h-[min(93dvh,100vh-7vh)] md:w-[min(100vw-0.5rem,308px)] md:max-w-[calc(100vw-0.5rem)] md:rounded-r-2xl md:border md:border-slate-200/70 dark:md:border-slate-600/50"
+						className="fixed left-0 top-0 z-[70] flex w-full max-w-full flex-col overflow-hidden border-slate-200/70 bg-white/95 shadow-2xl backdrop-blur dark:border-slate-600/50 dark:bg-slate-900/95 max-md:mt-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:rounded-none max-md:border-r-0 md:mt-[7vh] md:mr-1 md:h-[min(93dvh,100vh-7vh)] md:w-[min(100vw-0.5rem,308px)] md:max-w-[calc(100vw-0.5rem)] md:rounded-r-2xl md:border md:border-slate-200/70 dark:md:border-slate-600/50"
 						initial={{ x: '-100%' }}
 						animate={{ x: 0 }}
 						exit={{ x: '-100%' }}

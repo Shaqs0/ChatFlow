@@ -6,6 +6,7 @@ import { MESSAGE_BUBBLE_WIDTH_CLASSNAME } from './messageBubbleSizing';
 import type { Message, MessageAttachment } from '../types/message.types';
 import { MessageAttachments } from './messageAttachments';
 import type { ReactNode } from 'react';
+import { ForwardHeaderIcon } from '@/shared/ui/icons/actionIcons';
 
 export type MessageReplyQuoteVM = {
 	messageId: string;
@@ -18,20 +19,6 @@ export type MessageForwardedMetaVM = {
 	originalSenderId: string;
 	senderLabel: string;
 };
-
-function ForwardHeaderIcon({ className }: { className?: string }) {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
-			<path
-				d="M13 5h5v5M18 5l-7 7M5 19h6a4 4 0 004-4v-4"
-				stroke="currentColor"
-				strokeWidth="1.75"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			/>
-		</svg>
-	);
-}
 
 type Props = Pick<Message, 'text' | 'created' | 'updated' | 'pending' | 'error' | 'errorMessage' | 'messageType'> & {
 	isMine: boolean;
