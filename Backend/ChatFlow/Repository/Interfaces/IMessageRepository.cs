@@ -86,6 +86,11 @@ public interface  IMessageRepository
     /// <returns></returns>
     public Task<bool> UpdateMessageAsync(MessageData updatedMessage);
 
+    /// <summary>
+    /// Атомарно добавляет прочтение, если пользователь ещё не отмечен в Views.
+    /// </summary>
+    public Task<bool> TryAddReadReceiptAsync(string chatId, string messageId, ReadMessage readReceipt);
+
     public Task<bool> SetMessageAutoDeleteAtAsync(string chatId, string messageId, DateTime autoDeleteAt);
 
     public Task<List<MessageData>> GetExpiredAutoDeleteMessagesAsync(DateTime now, int limit);

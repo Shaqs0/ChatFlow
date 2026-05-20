@@ -320,7 +320,7 @@ public class MediaService : IMediaService
         if (message is null)
             return CreateErrorResponse<string, MediaDownloadResult>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
 
-        if (IsSecretChat(auth.Chat!.Type) && (message.Keys is null || !message.Keys.ContainsKey(auth.DeviceId!)))
+        if (IsSecretChat(auth.Chat!.Type) && !MessageDeviceKeys.HasKey(message.Keys, auth.DeviceId!))
             return CreateErrorResponse<string, MediaDownloadResult>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
 
         var attachment = message.Attachments?.FirstOrDefault(x => x.AttachmentId == attachmentId);
@@ -625,7 +625,7 @@ public class MediaService : IMediaService
 
         foreach (var device in cached.SelectMany(person => person.Keys))
         {
-            if (!keys.ContainsKey(device.DeviceId))
+            if (!MessageDeviceKeys.HasKey(keys, device.DeviceId))
                 return device.DeviceId;
         }
 

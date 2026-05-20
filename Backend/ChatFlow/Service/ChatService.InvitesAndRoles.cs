@@ -2,6 +2,7 @@ using ChatFlow.Enums;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Models.Requests;
 using ChatFlow.Models.Response;
+using ChatFlow.Service.Other;
 
 namespace ChatFlow.Service;
 
@@ -128,7 +129,7 @@ public partial class ChatService
         if (expires.HasValue && expires.Value < DateTime.UtcNow)
             return CreateErrorResponse<string, string>("Срок ссылки-приглашения истек", ResponseType.AccessDenied, 403, "Forbidden");
         
-        if (expires.HasValue && group.CurrentPersonInInvite >= group.MaxPersonInInvite)
+        if (InviteJoinRules.IsQuotaExhausted(group))
             return CreateErrorResponse<string, string>("Квота ссылки-приглашения закончена!", ResponseType.AccessDenied, 403, "Forbidden");
 
         if (group.Persons.Count >= 200)

@@ -165,7 +165,7 @@ public class MessageService: IMessageService
 
         if (message.MessageType != MessageStatus.Service
             && chat.Type is ChatType.SecretPrivate or ChatType.SecretGroup
-            && (message.Keys is null || !message.Keys.ContainsKey(dataToken.DeviceId)))
+            && !MessageDeviceKeys.HasKey(message.Keys, dataToken.DeviceId))
             return CreateErrorResponse<string, MessageData>("Сообщение не найдено!", ResponseType.MessageNotFound, 404, "Not Found");
         
         if (chat.Type is ChatType.Private or ChatType.Favorites or ChatType.Group)
@@ -333,10 +333,13 @@ public class MessageService: IMessageService
                 PersonId = dataToken.PersonId,
                 TimeStamp = DateTime.UtcNow
             };
-            message.Views.Add(readMessage);
-            await _messageRepository.UpdateMessageAsync(message);
-            await _manager.SendMessageViewMessage(chatId, messageId, chat.Persons.FirstOrDefault(p => p.PersonId == message.SenderId)!);
-            await ScheduleAutoDeleteAfterReadIfNeededAsync(message, chat, readMessage.TimeStamp);
+
+            var added = await _messageRepository.TryAddReadReceiptAsync(chatId, messageId, readMessage);
+            if (added)
+            {
+                await _manager.SendMessageViewMessage(chatId, messageId, chat.Persons.FirstOrDefault(p => p.PersonId == message.SenderId)!);
+                await ScheduleAutoDeleteAfterReadIfNeededAsync(message, chat, readMessage.TimeStamp);
+            }
         }
         
         return new BaseResponse<string, string>
@@ -785,7 +788,7 @@ public class MessageService: IMessageService
         var groupKeys = await GetGroupPublicKeysAsync(chat);
         foreach (var device in groupKeys.SelectMany(p => p.Keys))
         {
-            if (!keys.ContainsKey(device.DeviceId))
+            if (!MessageDeviceKeys.HasKey(keys, device.DeviceId))
                 return device.DeviceId;
         }
 

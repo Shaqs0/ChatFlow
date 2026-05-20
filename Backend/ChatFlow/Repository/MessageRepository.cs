@@ -2,6 +2,7 @@ using ChatFlow.Enums;
 using ChatFlow.Models.DB;
 using ChatFlow.Models.DB.Other;
 using ChatFlow.Repository.Interfaces;
+using ChatFlow.Scripts;
 using ChatFlow.Service.Interfaces;
 using ChatFlow.Service.Other;
 using MongoDB.Driver;
@@ -85,9 +86,7 @@ public class MessageRepository : IMessageRepository
             var chat = await GetChatAsync(chatId);
             chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
-            var deviceMessageFilter = Builders<MessageData>.Filter.Or(
-                Builders<MessageData>.Filter.Exists($"Keys.{deviceId}"),
-                Builders<MessageData>.Filter.Eq(x => x.MessageType, MessageStatus.Service));
+            var deviceMessageFilter = BuildDeviceKeysFilter(deviceId);
 
             var filter = Builders<MessageData>.Filter.And(
                 Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
@@ -157,9 +156,7 @@ public class MessageRepository : IMessageRepository
                     var chat = await GetChatAsync(chatId);
                     chat!.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt);
 
-                    var deviceMessageFilter = Builders<MessageData>.Filter.Or(
-                        Builders<MessageData>.Filter.Exists($"Keys.{deviceId}"),
-                        Builders<MessageData>.Filter.Eq(x => x.MessageType, MessageStatus.Service));
+                    var deviceMessageFilter = BuildDeviceKeysFilter(deviceId);
 
                     var filter = Builders<MessageData>.Filter.And(
                         Builders<MessageData>.Filter.Eq(x => x.ChatId, chatId),
@@ -302,7 +299,37 @@ public class MessageRepository : IMessageRepository
         // Сообщение появилось — устаревает кеш "последнего сообщения" и unread-счётчиков
         // для всех участников чата. SCAN-инвалидация по шаблону.
         await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{message.ChatId}:*");
-        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{message.ChatId}:*");
+        await InvalidateUnreadCachesForChatAsync(message.ChatId);
+    }
+
+    public async Task<bool> TryAddReadReceiptAsync(string chatId, string messageId, ReadMessage readReceipt)
+    {
+        try
+        {
+            var filter = Builders<MessageData>.Filter.And(
+                Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
+                Builders<MessageData>.Filter.Eq(m => m.MessageId, messageId),
+                Builders<MessageData>.Filter.Ne(m => m.SenderId, readReceipt.PersonId),
+                Builders<MessageData>.Filter.Not(
+                    Builders<MessageData>.Filter.ElemMatch(
+                        m => m.Views,
+                        v => v.PersonId == readReceipt.PersonId)));
+
+            var update = Builders<MessageData>.Update
+                .Push(m => m.Views, readReceipt)
+                .CurrentDate(m => m.Updated);
+
+            var result = await _messageCollections.UpdateOneAsync(filter, update);
+            if (result.ModifiedCount > 0)
+                await InvalidateReadReceiptCachesAsync(chatId, messageId);
+
+            return result.ModifiedCount > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при добавлении прочтения сообщения {MessageId}", messageId);
+            return false;
+        }
     }
 
     public async Task<int> GetCountMessageView(string chatId, string messageId)
@@ -331,9 +358,10 @@ public class MessageRepository : IMessageRepository
         if (cached.HasValue)
             return cached.Value;
 
+        var chat = await GetChatAsync(chatId);
+
         var filter = Builders<MessageData>.Filter.And(
             Builders<MessageData>.Filter.Eq(m => m.ChatId, chatId),
-            // Никогда не считаем собственные исходящие как "непрочитанные".
             Builders<MessageData>.Filter.Ne(m => m.SenderId, personId),
             Builders<MessageData>.Filter.Not(
                 Builders<MessageData>.Filter.ElemMatch(
@@ -342,6 +370,11 @@ public class MessageRepository : IMessageRepository
                 )
             )
         );
+
+        if (chat is not null
+            && chat.ClearedMessagesForUsers.TryGetValue(personId, out var clearedAt)
+            && clearedAt != default)
+            filter &= Builders<MessageData>.Filter.Gt(m => m.Created, clearedAt);
 
         var count = (int)await _messageCollections.CountDocumentsAsync(filter);
         await _cache.SetAsync<int?>(key, count, CacheTtl.UnreadCount);
@@ -356,14 +389,12 @@ public class MessageRepository : IMessageRepository
         {
             updatedMessage.Updated = DateTime.UtcNow;
             var result = await _messageCollections.ReplaceOneAsync(
-                m => m.MessageId == updatedMessage.MessageId,
+                m => m.ChatId == updatedMessage.ChatId && m.MessageId == updatedMessage.MessageId,
                 updatedMessage
             );
 
             if (result.ModifiedCount > 0)
             {
-                // Обновляем кеш самого сообщения и сбрасываем "последнее сообщение"
-                // (мог измениться текст превью).
                 await _cache.SetAsync(
                     CacheKeys.Message(updatedMessage.ChatId, updatedMessage.MessageId),
                     updatedMessage,
@@ -372,10 +403,7 @@ public class MessageRepository : IMessageRepository
                 await _cache.RemoveByPatternAsync(
                     $"{CacheKeys.Prefix}:msg:last:{updatedMessage.ChatId}:*");
 
-                // Просмотры (read receipts) влияют на счётчик непрочитанных — иначе кеш unread до TTL (~30с)
-                // отдаёт устаревшее значение после перезагрузки страницы.
-                await _cache.RemoveByPatternAsync(
-                    $"{CacheKeys.Prefix}:msg:unread:{updatedMessage.ChatId}:*");
+                await InvalidateReadReceiptCachesAsync(updatedMessage.ChatId, updatedMessage.MessageId);
             }
 
             return result.ModifiedCount > 0;
@@ -483,7 +511,7 @@ public class MessageRepository : IMessageRepository
                 });
 
                 await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
-                await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
+                await InvalidateUnreadCachesForChatAsync(chatId);
             }
 
             return deleted;
@@ -506,7 +534,7 @@ public class MessageRepository : IMessageRepository
             // Все ключи сообщений и метаданных этого чата — выкидываем через SCAN.
             await _cache.RemoveByPatternAsync(CacheKeys.MessagePatternForChat(chatId));
             await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
-            await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
+            await InvalidateUnreadCachesForChatAsync(chatId);
             await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:views:{chatId}:*");
 
             return result.DeletedCount > 0;
@@ -535,5 +563,30 @@ public class MessageRepository : IMessageRepository
             return messages;
 
         return messages.Where(m => m.Created > clearedAt).ToList();
+    }
+
+    private Task InvalidateUnreadCachesForChatAsync(string chatId) =>
+        _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:unread:{chatId}:*");
+
+    private async Task InvalidateReadReceiptCachesAsync(string chatId, string messageId)
+    {
+        await _cache.RemoveAsync(new[]
+        {
+            CacheKeys.Message(chatId, messageId),
+            CacheKeys.MessageViews(chatId, messageId)
+        });
+        await InvalidateUnreadCachesForChatAsync(chatId);
+        await _cache.RemoveByPatternAsync($"{CacheKeys.Prefix}:msg:last:{chatId}:*");
+    }
+
+    private static FilterDefinition<MessageData> BuildDeviceKeysFilter(string deviceId)
+    {
+        var keyFilters = MessageDeviceKeys.GetMongoKeyFieldCandidates(deviceId)
+            .Select(id => Builders<MessageData>.Filter.Exists($"Keys.{id}"))
+            .Cast<FilterDefinition<MessageData>>()
+            .ToList();
+
+        keyFilters.Add(Builders<MessageData>.Filter.Eq(x => x.MessageType, MessageStatus.Service));
+        return Builders<MessageData>.Filter.Or(keyFilters);
     }
 }
