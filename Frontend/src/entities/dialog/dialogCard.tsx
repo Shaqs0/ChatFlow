@@ -3,7 +3,15 @@ import { buildUiAvatarsUrl } from '@/shared/lib/buildUiAvatarsUrl';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { ChatListLastMessageLine } from './chatListLastMessageLine';
 
-export function DialogCard({ chatId, personId }: { chatId: string; personId: string }) {
+export function DialogCard({
+	chatId,
+	personId,
+	isSecret = false,
+}: {
+	chatId: string;
+	personId: string;
+	isSecret?: boolean;
+}) {
 	const person = usePerson(personId);
 
 	if (!person) {
@@ -29,7 +37,7 @@ export function DialogCard({ chatId, personId }: { chatId: string; personId: str
 				<span className="truncate text-sm font-medium text-gray-900 dark:text-slate-100">
 					{fullName}
 				</span>
-				<ChatListLastMessageLine chatId={chatId} />
+				<ChatListLastMessageLine chatId={chatId} isSecret={isSecret} />
 			</div>
 		</div>
 	);

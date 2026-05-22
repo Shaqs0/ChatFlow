@@ -13,7 +13,7 @@ export interface PinnedMessagesResponse {
 	messages: PinnedMessage[];
 }
 
-function normalizePinnedPayload(raw: unknown): PinnedMessagesResponse {
+export function normalizePinnedPayload(raw: unknown): PinnedMessagesResponse {
 	const root = raw as Record<string, unknown> | null;
 	const data =
 		(root?.data ?? root?.Data) as Record<string, unknown> | undefined;

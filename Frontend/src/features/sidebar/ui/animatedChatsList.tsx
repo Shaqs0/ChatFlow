@@ -101,7 +101,11 @@ const ChatItem = memo(function ChatItem({
 							<span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
 								{chat.title}
 							</span>
-							<ChatListLastMessageLine chatId={chat.chatId} isGroup />
+							<ChatListLastMessageLine
+								chatId={chat.chatId}
+								isGroup
+								isSecret={chat.secret === true}
+							/>
 						</motion.div>
 					</div>
 				) : (
@@ -111,24 +115,28 @@ const ChatItem = memo(function ChatItem({
 						transition={{ delay: index * 0.05 + 0.1, duration: 0.3 }}
 						className="w-full min-w-0"
 					>
-						<DialogCard chatId={chat.chatId} personId={chat.targetPersonId} />
+						<DialogCard
+							chatId={chat.chatId}
+							personId={chat.targetPersonId}
+							isSecret={chat.secret === true}
+						/>
 					</motion.div>
 				)}
-				</Link>
-				<button
-					type="button"
-					aria-label={t('chatMenu.openMenu')}
-					className="absolute right-1 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-slate-500 active:bg-slate-200/90 dark:text-slate-400 dark:active:bg-slate-700 md:hidden"
-					onClick={(e) => {
-						e.preventDefault();
-						e.stopPropagation();
-						onOpenRowMenu(chat.chatId, e.currentTarget.getBoundingClientRect());
-					}}
-				>
-					<MoreHorizontalIcon className="h-5 w-5" aria-hidden />
-				</button>
-				<ChatUnreadBadge chatId={chat.chatId} />
-			</motion.div>
+			</Link>
+			<button
+				type="button"
+				aria-label={t('chatMenu.openMenu')}
+				className="absolute right-1 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-slate-500 active:bg-slate-200/90 dark:text-slate-400 dark:active:bg-slate-700 md:hidden"
+				onClick={(e) => {
+					e.preventDefault();
+					e.stopPropagation();
+					onOpenRowMenu(chat.chatId, e.currentTarget.getBoundingClientRect());
+				}}
+			>
+				<MoreHorizontalIcon className="h-5 w-5" aria-hidden />
+			</button>
+			<ChatUnreadBadge chatId={chat.chatId} />
+		</motion.div>
 	);
 });
 

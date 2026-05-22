@@ -15,7 +15,7 @@ function looksLikeRawMessageRecord(o: Record<string, unknown>): boolean {
 	return typeof id === 'string' && id.trim().length > 0;
 }
 
-function unwrapMessage(root: ApiRoot): Message {
+export function unwrapMessage(root: ApiRoot): Message {
 	const inner =
 		root?.data != null && typeof root.data === 'object' && !Array.isArray(root.data)
 			? (root.data as Record<string, unknown>)

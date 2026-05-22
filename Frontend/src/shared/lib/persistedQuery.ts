@@ -12,7 +12,9 @@ export const chatListQueryPersister =
 export function shouldPersistChatSidebarQuery(query: { queryKey: readonly unknown[] }): boolean {
 	const k = query.queryKey;
 	if (!Array.isArray(k) || k[0] !== 'chats') return false;
-	return k[1] === 'list' || k[1] === 'lastMessage';
+	if (k[1] === 'list') return true;
+	if (k[1] === 'lastMessage' && k[3] === 'e2e') return false;
+	return k[1] === 'lastMessage';
 }
 
 export async function clearPersistedQueryClient(): Promise<void> {

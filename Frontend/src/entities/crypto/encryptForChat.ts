@@ -26,11 +26,6 @@ function mergeRecipientsUnique(
 	return out;
 }
 
-/**
- * 5 минут — кэш по умолчанию для публичных ключей.
- * После добавления нового устройства/участника бэк должен прислать WS-событие,
- * по которому мы инвалидируем кэш (доделаем при появлении конкретного события).
- */
 const PUBLIC_KEYS_STALE_TIME_MS = 5 * 60 * 1000;
 
 function toRecipients(items: DevicePublicKey[]): RecipientPublicKey[] {
@@ -66,24 +61,16 @@ export type EncryptForChatParams =
 		kind: 'group';
 		chatId: string;
 		plaintext: string;
-		/** Ключи своих устройств подмешиваем всегда — иначе при сбое ответа группы или пустых списках участников шифрование невозможно, хотя личные ключи уже есть. */
+
 		myPersonId: string;
 	};
 
-/**
- * Собирает список публичных ключей всех получателей и шифрует текст.
- * Бросает понятное Error при сетевой/ключевой проблеме — сверху ловится тостом.
- */
 export async function encryptForChat(params: EncryptForChatParams): Promise<EncryptedMessagePayload> {
 	let recipients: RecipientPublicKey[];
 
 	if (params.kind === 'private') {
 		const [peerKeys, myKeys] = await Promise.all([
 			fetchUserKeysCached(params.peerPersonId),
-			/**
-			 * Шифруем и для своих устройств тоже: иначе с других своих сессий
-			 * (или после refresh) не сможем прочитать собственные сообщения.
-			 */
 			fetchUserKeysCached(params.myPersonId),
 		]);
 		recipients = [...toRecipients(peerKeys), ...toRecipients(myKeys)];
