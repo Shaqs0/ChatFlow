@@ -380,7 +380,7 @@ export const resources = {
 				title: 'Политика конфиденциальности',
 				back: 'Ко входу',
 				backHome: 'На главную',
-				updated: 'Актуальная редакция: май 2026. Сервис: Chatflow.',
+				updated: 'Редакция от 12.01.2026',
 			},
 			auth: {
 				validation: {
@@ -929,7 +929,7 @@ export const resources = {
 				title: 'Privacy policy',
 				back: 'Back to sign in',
 				backHome: 'Home',
-				updated: 'Last updated: May 2026. Service: Chatflow.',
+				updated: 'Version of March 25, 2025. Informative English summary; the full legal text is in Russian.',
 			},
 			auth: {
 				validation: {
