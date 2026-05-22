@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 
-const POLICY_URL = 'https://chatflowonline.ru/privacy-policy';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
@@ -25,8 +24,8 @@ function RussianPolicyBody() {
 				<p>
 					<strong>1.1. Сервис</strong> — сервис «ChatFlow», доступный Пользователю через приложение для
 					мобильных устройств, персональные компьютеры и веб-версию в сети «Интернет» по адресу{' '}
-					<a href={POLICY_URL} className="text-sky-600 underline underline-offset-2 dark:text-sky-400">
-						{POLICY_URL}
+					<a href={'https://chatflowonline.ru'} className="text-sky-600 underline underline-offset-2 dark:text-sky-400">
+						{'https://chatflowonline.ru'}
 					</a>
 					, через который Пользователю предоставляется техническая возможность использования Приложения
 					Разработчика в соответствующих разделах Сервиса.
@@ -68,8 +67,8 @@ function RussianPolicyBody() {
 				<p>
 					<strong>2.4.</strong> Действующая редакция Политики, являющаяся публичным документом, разработана
 					Компанией и доступна любому пользователю сети Интернет при переходе по ссылке:{' '}
-					<a href={POLICY_URL} className="text-sky-600 underline underline-offset-2 dark:text-sky-400">
-						{POLICY_URL}
+					<a href={'https://chatflowonline.ru/privacy-policy'} className="text-sky-600 underline underline-offset-2 dark:text-sky-400">
+						{'https://chatflowonline.ru/privacy-policy'}
 					</a>
 					. Настоящая Политика может быть изменена Разработчиками в одностороннем порядке путём публикации
 					изменений и/или новой редакции Политики по указанной выше ссылке. Любые изменения в Политике
@@ -204,8 +203,8 @@ function EnglishPolicySummary() {
 			<p className="rounded-xl border border-amber-200/80 bg-amber-50/90 p-4 text-sm leading-relaxed text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100">
 				The complete binding privacy policy for ChatFlow is published in <strong>Russian</strong> (version of
 				March&nbsp;25,&nbsp;2025) at{' '}
-				<a href={POLICY_URL} className="font-medium text-sky-700 underline dark:text-sky-300">
-					{POLICY_URL}
+				<a href={'https://chatflowonline.ru'} className="font-medium text-sky-700 underline dark:text-sky-300">
+					{'https://chatflowonline.ru'}
 				</a>
 				. The sections below are an informative English summary; in case of discrepancy, the Russian text
 				prevails.
@@ -214,8 +213,8 @@ function EnglishPolicySummary() {
 			<Section title="1. Key definitions">
 				<p>
 					<strong>Service</strong> — the «ChatFlow» service available at{' '}
-					<a href={POLICY_URL} className="text-sky-600 underline dark:text-sky-400">
-						{POLICY_URL}
+					<a href={'https://chatflowonline.ru/privacy-policy'} className="text-sky-600 underline dark:text-sky-400">
+						{'https://chatflowonline.ru/privacy-policy'}
 					</a>
 					; <strong>Developer</strong> — the party operating the application on the Service;{' '}
 					<strong>Application</strong> — the software offered by the Developer; <strong>User</strong> — a
