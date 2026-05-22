@@ -1,7 +1,8 @@
 export type PersonSummary = {
-  name: string;
-  surname: string;
-  image?: {
+	name: string;
+	surname: string;
+	tag?: string;
+	image?: {
     imageId: string;
     url: string;
   };

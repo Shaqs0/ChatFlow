@@ -136,7 +136,10 @@ export function ProfilePage() {
 		setAvatarCandidate(null);
 	};
 
-	const { title: localizedConfirmTitle, text: localizedConfirmText } = getConfirmMeta(confirmState, t);
+	const { title: localizedConfirmTitle, description: localizedConfirmDescription } = getConfirmMeta(
+		confirmState,
+		t,
+	);
 
 	const isActionPending = deleteImageMutation.isPending;
 
@@ -200,7 +203,7 @@ export function ProfilePage() {
 			<ConfirmDialog
 				isOpen={Boolean(confirmState)}
 				title={localizedConfirmTitle}
-				description={localizedConfirmText}
+				description={localizedConfirmDescription}
 				onCancel={() => setConfirmState(null)}
 				onConfirm={handleConfirmAction}
 				isLoading={isActionPending}

@@ -5,23 +5,22 @@ import {
 	PRIVACY_POLICIES,
 	type PrivacyPolicy,
 	type PrivacyUpdatePayload,
+	privacyPairForPolicy,
 	usePrivacySettingsQuery,
 	useUnblockPersonMutation,
 	useUpdatePrivacyMutation,
 	BlockedUserRow,
+	PrivacyUserPicker,
 } from '@/features/privacy';
 import { Sidebar } from '@/widgets/sidebar/ui/sidebar';
 import { MobileBackToChatsHeader } from '@/widgets/sidebar/ui/mobileBackToChatsHeader';
 
-function idsToText(ids: string[]): string {
-	return ids.join('\n');
+function policyUsesAllowList(policy: PrivacyPolicy): boolean {
+	return policy === 'AllowList';
 }
 
-function textToIds(text: string): string[] {
-	return text
-		.split('\n')
-		.map((s) => s.trim())
-		.filter(Boolean);
+function policyUsesDenyList(policy: PrivacyPolicy): boolean {
+	return policy === 'Everyone' || policy === 'DenyList';
 }
 
 type PolicyField = 'directMessagesPolicy' | 'groupInvitesPolicy' | 'profilePhotosPolicy';
@@ -35,50 +34,53 @@ export function PrivacyPage() {
 	const [directMessagesPolicy, setDirectMessagesPolicy] = useState<PrivacyPolicy>('Everyone');
 	const [groupInvitesPolicy, setGroupInvitesPolicy] = useState<PrivacyPolicy>('Everyone');
 	const [profilePhotosPolicy, setProfilePhotosPolicy] = useState<PrivacyPolicy>('Everyone');
-	const [dmAllow, setDmAllow] = useState('');
-	const [dmDeny, setDmDeny] = useState('');
-	const [giAllow, setGiAllow] = useState('');
-	const [giDeny, setGiDeny] = useState('');
-	const [ppAllow, setPpAllow] = useState('');
-	const [ppDeny, setPpDeny] = useState('');
+	const [dmAllowIds, setDmAllowIds] = useState<string[]>([]);
+	const [dmDenyIds, setDmDenyIds] = useState<string[]>([]);
+	const [giAllowIds, setGiAllowIds] = useState<string[]>([]);
+	const [giDenyIds, setGiDenyIds] = useState<string[]>([]);
+	const [ppAllowIds, setPpAllowIds] = useState<string[]>([]);
+	const [ppDenyIds, setPpDenyIds] = useState<string[]>([]);
 
 	useEffect(() => {
 		if (!data) return;
 		setDirectMessagesPolicy(data.directMessagesPolicy);
 		setGroupInvitesPolicy(data.groupInvitesPolicy);
 		setProfilePhotosPolicy(data.profilePhotosPolicy);
-		setDmAllow(idsToText(data.directMessagesAllowList));
-		setDmDeny(idsToText(data.directMessagesDenyList));
-		setGiAllow(idsToText(data.groupInvitesAllowList));
-		setGiDeny(idsToText(data.groupInvitesDenyList));
-		setPpAllow(idsToText(data.profilePhotosAllowList));
-		setPpDeny(idsToText(data.profilePhotosDenyList));
+		setDmAllowIds([...data.directMessagesAllowList]);
+		setDmDenyIds([...data.directMessagesDenyList]);
+		setGiAllowIds([...data.groupInvitesAllowList]);
+		setGiDenyIds([...data.groupInvitesDenyList]);
+		setPpAllowIds([...data.profilePhotosAllowList]);
+		setPpDenyIds([...data.profilePhotosDenyList]);
 	}, [data]);
 
 	const payload: PrivacyUpdatePayload | null = useMemo(() => {
 		if (!data) return null;
+		const dm = privacyPairForPolicy(directMessagesPolicy, dmAllowIds, dmDenyIds);
+		const gi = privacyPairForPolicy(groupInvitesPolicy, giAllowIds, giDenyIds);
+		const pp = privacyPairForPolicy(profilePhotosPolicy, ppAllowIds, ppDenyIds);
 		return {
 			directMessagesPolicy,
 			groupInvitesPolicy,
 			profilePhotosPolicy,
-			directMessagesAllowList: textToIds(dmAllow),
-			directMessagesDenyList: textToIds(dmDeny),
-			groupInvitesAllowList: textToIds(giAllow),
-			groupInvitesDenyList: textToIds(giDeny),
-			profilePhotosAllowList: textToIds(ppAllow),
-			profilePhotosDenyList: textToIds(ppDeny),
+			directMessagesAllowList: dm.allow,
+			directMessagesDenyList: dm.deny,
+			groupInvitesAllowList: gi.allow,
+			groupInvitesDenyList: gi.deny,
+			profilePhotosAllowList: pp.allow,
+			profilePhotosDenyList: pp.deny,
 		};
 	}, [
 		data,
 		directMessagesPolicy,
 		groupInvitesPolicy,
 		profilePhotosPolicy,
-		dmAllow,
-		dmDeny,
-		giAllow,
-		giDeny,
-		ppAllow,
-		ppDeny,
+		dmAllowIds,
+		dmDenyIds,
+		giAllowIds,
+		giDenyIds,
+		ppAllowIds,
+		ppDenyIds,
 	]);
 
 	const handleSave = async () => {
@@ -119,34 +121,13 @@ export function PrivacyPage() {
 		</label>
 	);
 
-	const listArea = (
-		id: string,
-		label: string,
-		hint: string,
-		value: string,
-		onChange: (v: string) => void,
-	) => (
-		<label className="flex flex-col gap-1.5" htmlFor={id}>
-			<span className="text-xs font-medium text-slate-600 dark:text-slate-400">{label}</span>
-			<span className="text-[11px] leading-snug text-slate-500 dark:text-slate-500">{hint}</span>
-			<textarea
-				id={id}
-				value={value}
-				onChange={(e) => onChange(e.target.value)}
-				rows={4}
-				className="resize-y rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 py-2 font-mono text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/15 dark:border-slate-600/50 dark:bg-slate-950/50 dark:text-slate-200 dark:placeholder:text-slate-600"
-				placeholder={t('privacy.listsPlaceholder')}
-			/>
-		</label>
-	);
-
 	const sectionCard = (
 		title: string,
 		policyField: PolicyField,
-		allow: string,
-		setAllow: (s: string) => void,
-		deny: string,
-		setDeny: (s: string) => void,
+		allowIds: string[],
+		setAllowIds: (next: string[]) => void,
+		denyIds: string[],
+		setDenyIds: (next: string[]) => void,
 	) => {
 		const policy =
 			policyField === 'directMessagesPolicy'
@@ -160,22 +141,43 @@ export function PrivacyPage() {
 				: policyField === 'groupInvitesPolicy'
 					? setGroupInvitesPolicy
 					: setProfilePhotosPolicy;
-		const prefix =
-			policyField === 'directMessagesPolicy' ? 'dm' : policyField === 'groupInvitesPolicy' ? 'gi' : 'pp';
+		const showAllow = policyUsesAllowList(policy);
+		const showDeny = policyUsesDenyList(policy);
+		const nobody = policy === 'Nobody';
 
 		return (
 			<section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-slate-900/50 dark:shadow-lg dark:shadow-black/10">
 				<h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
 				<div className="flex flex-col gap-4">
 					{policySelect(policy, setPolicy, t('privacy.policyLabel'))}
-					{listArea(
-						`${prefix}-allow`,
-						t('privacy.allowList'),
-						t('privacy.allowListHint'),
-						allow,
-						setAllow,
+					{nobody ? (
+						<p className="text-sm text-slate-600 dark:text-slate-400">{t('privacy.listsNotUsedNobody')}</p>
+					) : (
+						<>
+							{showAllow ? (
+								<div className="flex flex-col gap-1.5">
+									<span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+										{t('privacy.allowList')}
+									</span>
+									<span className="text-[11px] leading-snug text-slate-500 dark:text-slate-500">
+										{t('privacy.allowListHint')}
+									</span>
+									<PrivacyUserPicker value={allowIds} onChange={setAllowIds} />
+								</div>
+							) : null}
+							{showDeny ? (
+								<div className="flex flex-col gap-1.5">
+									<span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+										{t('privacy.denyList')}
+									</span>
+									<span className="text-[11px] leading-snug text-slate-500 dark:text-slate-500">
+										{t('privacy.denyListHint')}
+									</span>
+									<PrivacyUserPicker value={denyIds} onChange={setDenyIds} />
+								</div>
+							) : null}
+						</>
 					)}
-					{listArea(`${prefix}-deny`, t('privacy.denyList'), t('privacy.denyListHint'), deny, setDeny)}
 				</div>
 			</section>
 		);
@@ -198,6 +200,9 @@ export function PrivacyPage() {
 							<p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
 								{t('privacy.intro')}
 							</p>
+							<p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-500">
+								{t('privacy.apiHint')}
+							</p>
 						</header>
 
 						{isLoading && <p className="text-slate-500 dark:text-slate-400">{t('privacy.loading')}</p>}
@@ -208,26 +213,26 @@ export function PrivacyPage() {
 								{sectionCard(
 									t('privacy.sectionDirect'),
 									'directMessagesPolicy',
-									dmAllow,
-									setDmAllow,
-									dmDeny,
-									setDmDeny,
+									dmAllowIds,
+									setDmAllowIds,
+									dmDenyIds,
+									setDmDenyIds,
 								)}
 								{sectionCard(
 									t('privacy.sectionGroups'),
 									'groupInvitesPolicy',
-									giAllow,
-									setGiAllow,
-									giDeny,
-									setGiDeny,
+									giAllowIds,
+									setGiAllowIds,
+									giDenyIds,
+									setGiDenyIds,
 								)}
 								{sectionCard(
 									t('privacy.sectionPhotos'),
 									'profilePhotosPolicy',
-									ppAllow,
-									setPpAllow,
-									ppDeny,
-									setPpDeny,
+									ppAllowIds,
+									setPpAllowIds,
+									ppDenyIds,
+									setPpDenyIds,
 								)}
 
 								<section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-700/60 dark:bg-slate-900/50">

@@ -26,6 +26,17 @@ export type PrivacySettings = {
 	blockedUsers: string[];
 };
 
+export function privacyPairForPolicy(
+	policy: PrivacyPolicy,
+	allowRaw: string[],
+	denyRaw: string[],
+): { allow: string[]; deny: string[] } {
+	const uniq = (xs: string[]) => [...new Set(xs.map((x) => String(x).trim()).filter(Boolean))];
+	if (policy === 'AllowList') return { allow: uniq(allowRaw), deny: [] };
+	if (policy === 'Everyone' || policy === 'DenyList') return { allow: [], deny: uniq(denyRaw) };
+	return { allow: [], deny: [] };
+}
+
 export type PrivacyUpdatePayload = Omit<PrivacySettings, 'blockedUsers'>;
 
 export type DirectMessageStatus = {

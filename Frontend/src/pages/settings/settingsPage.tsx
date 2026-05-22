@@ -35,11 +35,10 @@ export function SettingsPage() {
 		deleteSessionMutation,
 	} = useSettingsMutations();
 
-	const sessions = sessionsQuery.data ?? [];
-	const sessionsSorted = useMemo(
-		() => [...sessions].sort((a, b) => Number(b.isYou) - Number(a.isYou)),
-		[sessions]
-	);
+	const sessionsSorted = useMemo(() => {
+		const list = sessionsQuery.data ?? [];
+		return [...list].sort((a, b) => Number(b.isYou) - Number(a.isYou));
+	}, [sessionsQuery.data]);
 
 	const isLoading = sessionsQuery.isLoading;
 
@@ -71,7 +70,11 @@ export function SettingsPage() {
 		}
 	};
 
-	const { title: localizedConfirmTitle, text: localizedConfirmText } = getConfirmMeta(confirmState, t);
+	const { title: localizedConfirmTitle, description: localizedConfirmDescription } = getConfirmMeta(
+		confirmState,
+		t,
+		{ formatDate, sessions: sessionsSorted },
+	);
 
 	const isActionPending = deleteOtherSessionsMutation.isPending || deleteSessionMutation.isPending;
 
@@ -85,52 +88,52 @@ export function SettingsPage() {
 				<MobileBackToChatsHeader />
 				<div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-100 px-3 py-4 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 sm:px-4 sm:py-6">
 					<div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4">
-					<header className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-600/50 dark:bg-slate-900/70">
-						<h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
-							{t('settings.title')}
-						</h1>
-					</header>
+						<header className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-600/50 dark:bg-slate-900/70">
+							<h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100 sm:text-xl">
+								{t('settings.title')}
+							</h1>
+						</header>
 
-					<LanguageSection />
+						<LanguageSection />
 
-					<AccountSection />
+						<AccountSection />
 
-					<SupportTicketSection />
+						<SupportTicketSection />
 
-					<Link
-						to={ROUTES.privacy}
-						className="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/50 hover:shadow-md dark:border-slate-600/50 dark:bg-slate-900/70 dark:hover:border-sky-500/30"
-					>
-						<h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-							{t('settings.privacyCardTitle')}
-						</h2>
-						<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-							{t('settings.privacyCardHint')}
-						</p>
-					</Link>
+						<Link
+							to={ROUTES.privacy}
+							className="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/50 hover:shadow-md dark:border-slate-600/50 dark:bg-slate-900/70 dark:hover:border-sky-500/30"
+						>
+							<h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+								{t('settings.privacyCardTitle')}
+							</h2>
+							<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+								{t('settings.privacyCardHint')}
+							</p>
+						</Link>
 
-					<Link
-						to={ROUTES.privacyPolicy}
-						className="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/50 hover:shadow-md dark:border-slate-600/50 dark:bg-slate-900/70 dark:hover:border-sky-500/30"
-					>
-						<h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-							{t('legalPolicy.title')}
-						</h2>
-						<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t('settings.legalDocHint')}</p>
-					</Link>
+						<Link
+							to={ROUTES.privacyPolicy}
+							className="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/50 hover:shadow-md dark:border-slate-600/50 dark:bg-slate-900/70 dark:hover:border-sky-500/30"
+						>
+							<h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+								{t('legalPolicy.title')}
+							</h2>
+							<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t('settings.legalDocHint')}</p>
+						</Link>
 
-					{isLoading ? (
-						<p className="text-slate-500 dark:text-slate-400">{t('settings.loadingSettings')}</p>
-					) : (
-						<SessionsSection
-							sessions={sessionsSorted}
-							formatDate={formatDate}
-							onDeleteAllOthers={() => setConfirmState({ type: 'deleteAllOtherSessions' })}
-							onDeleteSession={(sessionId) => setConfirmState({ type: 'deleteSession', sessionId })}
-						/>
-					)}
+						{isLoading ? (
+							<p className="text-slate-500 dark:text-slate-400">{t('settings.loadingSettings')}</p>
+						) : (
+							<SessionsSection
+								sessions={sessionsSorted}
+								formatDate={formatDate}
+								onDeleteAllOthers={() => setConfirmState({ type: 'deleteAllOtherSessions' })}
+								onDeleteSession={(sessionId) => setConfirmState({ type: 'deleteSession', sessionId })}
+							/>
+						)}
 
-					<LogoutSection onLogoutRequest={() => setConfirmState({ type: 'logout' })} />
+						<LogoutSection onLogoutRequest={() => setConfirmState({ type: 'logout' })} />
 					</div>
 				</div>
 			</div>
@@ -138,7 +141,7 @@ export function SettingsPage() {
 			<ConfirmDialog
 				isOpen={Boolean(confirmState)}
 				title={localizedConfirmTitle}
-				description={localizedConfirmText}
+				description={localizedConfirmDescription}
 				onCancel={() => setConfirmState(null)}
 				onConfirm={handleConfirmAction}
 				isLoading={isActionPending}

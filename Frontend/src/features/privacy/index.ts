@@ -9,6 +9,7 @@ export {
 	blockPerson,
 	unblockPerson,
 	fetchDirectMessageStatus,
+	privacyPairForPolicy,
 } from './api/privacyApi';
 export { privacyQueryKeys } from './model/privacyQueryKeys';
 export {
@@ -19,3 +20,5 @@ export {
 	useUnblockPersonMutation,
 } from './model/usePrivacyQueries';
 export { BlockedUserRow } from './ui/blockedUserRow';
+export { PrivacyUserPicker } from './ui/privacyUserPicker';
+export { privacyAtHandle } from './lib/privacyAtHandle';

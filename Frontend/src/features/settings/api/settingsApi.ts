@@ -25,10 +25,38 @@ export type SessionInfo = {
 	isYou: boolean;
 };
 
+/** Как в ответе `GET /sessions` (`DataSession` на бэке): один объект с `count` и `sessions`. */
 export type SessionListGroup = {
 	count: number;
 	sessions: SessionInfo[];
 };
+
+function asRecord(value: unknown): Record<string, unknown> {
+	return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function toIsoString(value: unknown): string {
+	if (value == null) return '';
+	if (typeof value === 'string') return value;
+	if (typeof value === 'number' && Number.isFinite(value)) return new Date(value).toISOString();
+	return String(value);
+}
+
+export function normalizeSessionInfo(raw: unknown): SessionInfo {
+	const r = asRecord(raw);
+	return {
+		ipAddress: String(r.ipAddress ?? r.IpAddress ?? ''),
+		city: String(r.city ?? r.City ?? ''),
+		country: String(r.country ?? r.Country ?? ''),
+		device: String(r.device ?? r.Device ?? ''),
+		os: String(r.os ?? r.Os ?? ''),
+		browser: String(r.browser ?? r.Browser ?? ''),
+		createAt: toIsoString(r.createAt ?? r.CreateAt),
+		lastUsedAt: toIsoString(r.lastUsedAt ?? r.LastUsedAt),
+		sessionId: String(r.sessionId ?? r.SessionId ?? ''),
+		isYou: Boolean(r.isYou ?? r.IsYou),
+	};
+}
 
 export type UserImage = {
 	imageId: string;
@@ -37,13 +65,11 @@ export type UserImage = {
 
 export type ProfileUpdatePayload = Pick<Profile, 'name' | 'surname' | 'tag' | 'description'>;
 
-/** GET /v1/profiles — полный профиль текущего пользователя */
 export async function getMyProfile(): Promise<Profile> {
 	const { data } = await api.get<ApiResponse<Profile>>('/profiles');
 	return data.data;
 }
 
-/** GET /v1/profiles/me/summary — краткая карточка (имя, фамилия, аватар) */
 export async function getMyProfileSummary(): Promise<PersonSummary> {
 	const { data } = await api.get<ApiResponse<PersonSummary>>('/profiles/me/summary');
 	return data.data;
@@ -53,7 +79,6 @@ export async function updateMyProfile(payload: ProfileUpdatePayload): Promise<vo
 	await api.put('/profiles', payload);
 }
 
-/** GET /v1/profiles/me/images — все фото пользователя */
 export async function getMyImages(): Promise<UserImage[]> {
 	const { data } = await api.get<ApiResponse<UserImage[]>>('/profiles/me/images');
 	return data.data ?? [];
@@ -78,9 +103,34 @@ export async function deleteMyImage(imageId: string): Promise<void> {
 }
 
 export async function getSessions(): Promise<SessionInfo[]> {
-	const { data } = await api.get<ApiResponse<SessionListGroup[]>>('/sessions');
-	const sessions = data.data?.flatMap((group) => group.sessions ?? []) ?? [];
-	return sessions;
+	const { data } = await api.get<ApiResponse<unknown>>('/sessions');
+	if (!data.successfully) {
+		const errType = String((data as { type?: string }).type ?? '');
+		if (errType.includes('SessionNotFound') || data.status === 404) {
+			return [];
+		}
+		throw new Error(data.message || 'sessions load failed');
+	}
+	if (data.data == null) return [];
+
+	const body = data.data;
+	const groups: unknown[] = Array.isArray(body) ? body : [body];
+	const merged: SessionInfo[] = [];
+	for (const g of groups) {
+		const gr = asRecord(g);
+		const arr = gr.sessions ?? gr.Sessions;
+		if (!Array.isArray(arr)) continue;
+		for (const item of arr) {
+			merged.push(normalizeSessionInfo(item));
+		}
+	}
+
+	const seen = new Set<string>();
+	return merged.filter((s) => {
+		if (!s.sessionId || seen.has(s.sessionId)) return false;
+		seen.add(s.sessionId);
+		return true;
+	});
 }
 
 export async function deleteOtherSessions(): Promise<void> {
