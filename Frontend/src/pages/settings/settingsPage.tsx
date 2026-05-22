@@ -109,6 +109,16 @@ export function SettingsPage() {
 						</p>
 					</Link>
 
+					<Link
+						to={ROUTES.privacyPolicy}
+						className="block rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:border-sky-300/50 hover:shadow-md dark:border-slate-600/50 dark:bg-slate-900/70 dark:hover:border-sky-500/30"
+					>
+						<h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+							{t('legalPolicy.title')}
+						</h2>
+						<p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{t('settings.legalDocHint')}</p>
+					</Link>
+
 					{isLoading ? (
 						<p className="text-slate-500 dark:text-slate-400">{t('settings.loadingSettings')}</p>
 					) : (

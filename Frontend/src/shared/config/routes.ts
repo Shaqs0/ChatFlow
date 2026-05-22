@@ -8,6 +8,7 @@ export const ROUTES = {
 	favorites: '/favorites',
 	settings: '/settings',
 	privacy: '/privacy',
+	privacyPolicy: '/privacy-policy',
 	joinInvite: '/join/$inviteCode',
 	inviteByPublicUrl: '/invites/$inviteCode',
 	adminLogin: '/admin/login',

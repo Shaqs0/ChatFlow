@@ -9,10 +9,6 @@ import type {
 	GroupMemberRole,
 } from '../model/types';
 
-/**
- * GET /groups/{id} отдаёт `ChatData`: есть `type` (`Group` | `SecretGroup`), часто без `typeGroup`.
- * Приватная (секретная) группа на бэке — `ChatType.SecretGroup` ⇔ `GroupTypeChat.Pri`.
- */
 function normalizeGroupDetails(raw: unknown): GroupDetails {
 	if (raw == null || typeof raw !== 'object') {
 		return raw as GroupDetails;

@@ -9,7 +9,6 @@ type ApiEnvelope<T> = {
 	data: T;
 };
 
-/** Совпадает с `SupportTicketKind` на бэке: ForgotPassword=0, Help=1, Other=2 */
 export type SupportTicketKind = 0 | 1 | 2;
 
 export type CreateSupportTicketBody = {

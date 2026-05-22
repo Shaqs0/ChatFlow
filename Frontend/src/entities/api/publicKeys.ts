@@ -1,17 +1,11 @@
 import axios from 'axios';
 import { api } from '@/shared/api/baseQuery';
 
-/**
- * Совпадает с `Models/Response/PublicKeyResponse.cs` на бэке.
- */
 export type DevicePublicKey = {
 	deviceId: string;
 	publicKey: string;
 };
 
-/**
- * Совпадает с `Models/Response/GroupPublicKeyResponse.cs`.
- */
 export type GroupMemberPublicKeys = {
 	personId: string;
 	keys: DevicePublicKey[];
@@ -45,12 +39,6 @@ function mapMemberKeys(raw: unknown): GroupMemberPublicKeys | null {
 	return { personId, keys };
 }
 
-/**
- * Активные публичные ключи пользователя — по одному на каждое его устройство.
- * `GET /v1/users/{personId}/public-keys`.
- *
- * Бэк отдаёт **404** (`KeysNotFound`), если ключей нет — для фронта это пустой список, без шума в консоли.
- */
 export async function getUserPublicKeys(personId: string): Promise<DevicePublicKey[]> {
 	try {
 		const { data } = await api.get<ApiEnvelope<unknown[]>>(
@@ -66,10 +54,6 @@ export async function getUserPublicKeys(personId: string): Promise<DevicePublicK
 	}
 }
 
-/**
- * Все публичные ключи всех участников секретной группы.
- * Endpoint: `GET /v1/groups/{chatId}/public-keys`.
- */
 export async function getGroupPublicKeys(chatId: string): Promise<GroupMemberPublicKeys[]> {
 	const { data: body } = await api.get<Record<string, unknown>>(
 		`/groups/${encodeURIComponent(chatId)}/public-keys`,

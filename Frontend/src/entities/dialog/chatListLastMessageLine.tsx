@@ -40,6 +40,7 @@ export function ChatListLastMessageLine({ chatId, isGroup = false }: Props) {
 		queryKey: chatQueryKeys.lastMessage(chatId),
 		queryFn: () => fetchChatLastMessage(chatId),
 		staleTime: 60_000,
+		gcTime: 1000 * 60 * 60 * 24,
 	});
 
 	const senderId = msg?.senderId && msg.senderId !== me ? msg.senderId : null;

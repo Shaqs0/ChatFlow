@@ -51,6 +51,7 @@ export const resources = {
 				logoutButton: 'Выйти',
 				privacyCardTitle: 'Приватность',
 				privacyCardHint: 'Кто может писать вам, добавлять в группы и видеть фото профиля. Список блокировок.',
+				legalDocHint: 'Документ об обработке данных и cookie.',
 				avatarPreviewTitle: 'Предпросмотр фото',
 				avatarCropHint:
 					'Фото на экране не меняет размер. Ползунок и колёсико над рамкой увеличивают белый квадрат — в него попадает больший фрагмент снимка; на сервер уходит квадрат 500×500 px.',
@@ -88,7 +89,7 @@ export const resources = {
 					phoneHint: 'После смены номера может потребоваться повторный вход на других устройствах.',
 					savePhone: 'Сохранить номер',
 					oldPassword: 'Текущий пароль',
-					newPassword: 'Новый пароль (10–50 символов: буквы, цифры, спецсимвол)',
+					newPassword: 'Новый пароль (от 10 символов)',
 					changePassword: 'Сменить пароль',
 					deleteTitle: 'Удалить аккаунт',
 					deleteHint: 'Безвозвратно. Потребуется текущий пароль.',
@@ -367,6 +368,20 @@ export const resources = {
 				confirmDeleteForMe: 'Удалить чат только для себя?',
 				delete: 'Удалить',
 			},
+			cookies: {
+				bannerAria: 'Согласие на использование cookie',
+				bannerText:
+					'Мы используем файлы cookie и локальное хранилище браузера для входа, настроек и ускорения загрузки списка чатов. Аналитические cookie подключаются только с вашего согласия.',
+				privacyLink: 'Политика конфиденциальности',
+				essentialOnly: 'Только необходимые',
+				acceptAll: 'Принять все',
+			},
+			legalPolicy: {
+				title: 'Политика конфиденциальности',
+				back: 'Ко входу',
+				backHome: 'На главную',
+				updated: 'Актуальная редакция: май 2026. Сервис: Chatflow.',
+			},
 			auth: {
 				validation: {
 					maxLength: 'Превышена максимальная длина поля',
@@ -392,7 +407,7 @@ export const resources = {
 					surnamePlaceholder: 'Фамилия',
 					namePlaceholder: 'Имя',
 					phonePlaceholder: '+7 (900) 000-00-00',
-					passwordPlaceholder: 'Пароль (10–50: буквы, цифры, спецсимвол)',
+					passwordPlaceholder: 'Пароль (от 10 символов)',
 					confirmPasswordPlaceholder: 'Повтор пароля',
 					submit: 'Зарегистрироваться',
 					success: 'Регистрация успешна!',
@@ -586,6 +601,7 @@ export const resources = {
 				logoutButton: 'Sign out',
 				privacyCardTitle: 'Privacy',
 				privacyCardHint: 'Who can message you, add you to groups, and see your profile photos. Block list.',
+				legalDocHint: 'Legal information on data processing and cookies.',
 				avatarPreviewTitle: 'Photo preview',
 				avatarCropHint:
 					'The photo stays the same size. The slider and wheel over the frame enlarge the white square — a larger part of the photo is included; the upload is always scaled to a 500×500 px square.',
@@ -673,7 +689,7 @@ export const resources = {
 					unlock: {
 						title: 'Unlock secret chats',
 						description:
-							"Enter your account password to decrypt this device's key. The password is never sent or stored.",
+							'Enter your account password to decrypt this device\'s key. The password is never sent or stored.',
 						passwordLabel: 'Password',
 						submit: 'Unlock',
 						errorEmpty: 'Please enter your password',
@@ -901,6 +917,20 @@ export const resources = {
 				confirmDeleteForMe: 'Delete chat only for you?',
 				delete: 'Delete',
 			},
+			cookies: {
+				bannerAria: 'Cookie consent',
+				bannerText:
+					'We use cookies and browser storage for sign-in, preferences, and faster chat list loading. Analytics cookies load only if you agree.',
+				privacyLink: 'Privacy policy',
+				essentialOnly: 'Essential only',
+				acceptAll: 'Accept all',
+			},
+			legalPolicy: {
+				title: 'Privacy policy',
+				back: 'Back to sign in',
+				backHome: 'Home',
+				updated: 'Last updated: May 2026. Service: Chatflow.',
+			},
 			auth: {
 				validation: {
 					maxLength: 'Maximum field length exceeded',
@@ -911,7 +941,7 @@ export const resources = {
 					passwordPlaceholder: 'Password',
 					submit: 'Sign in',
 					success: 'Successfully signed in!',
-					toastTitle: "You're signed in",
+					toastTitle: 'You\'re signed in',
 					toastSubtitle: 'Opening your chats…',
 					noAccount: 'Dont have an account?',
 					validation: {

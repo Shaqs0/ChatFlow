@@ -1,4 +1,5 @@
-
+import { hasAnalyticsConsent } from '@/shared/lib/cookieConsent';
+import { yandexMetrikaId } from '@/shared/config/env';
 
 type YmFn = (id: number | string, method: string, ...args: unknown[]) => void;
 
@@ -102,4 +103,9 @@ export function getYandexMetrikaCounterId(): string | null {
 export function yandexMetrikaHit(fullUrl: string): void {
 	if (!counterId || typeof window.ym !== 'function') return;
 	window.ym(Number(counterId), 'hit', fullUrl);
+}
+
+export function initYandexMetrikaIfConsented(): void {
+	if (!hasAnalyticsConsent()) return;
+	initYandexMetrika(yandexMetrikaId);
 }

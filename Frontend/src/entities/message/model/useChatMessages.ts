@@ -21,7 +21,6 @@ import { refreshSidebarLastMessage } from '@/entities/chat/model/store';
 
 const LIMIT = 30;
 
-/** После fetch offset=0 не теряем сообщения, уже пришедшие по WS, пока ответ API ещё без них. */
 function mergeFetchedMessagesWithExistingForChat(
 	chatId: string,
 	decrypted: Message[],

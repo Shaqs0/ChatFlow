@@ -15,11 +15,10 @@ import { refreshTokenApi } from '@/features/auth/api/authApi';
 import { NotFoundPage } from '@/pages/notFound/notFoundPage';
 import '@/features/pinMessage/model/invalidatePinnedCache';
 import { registerSW } from 'virtual:pwa-register';
-import { initYandexMetrika } from '@/shared/lib/yandexMetrika';
-import { yandexMetrikaId } from '@/shared/config/env';
+import { initYandexMetrikaIfConsented } from '@/shared/lib/yandexMetrika';
 
 registerSW({ immediate: true });
-initYandexMetrika(yandexMetrikaId);
+initYandexMetrikaIfConsented();
 
 const router = createRouter({
 	routeTree,

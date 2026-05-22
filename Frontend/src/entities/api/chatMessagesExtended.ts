@@ -8,15 +8,32 @@ type ApiRoot = {
 	successfully?: boolean;
 };
 
+function looksLikeRawMessageRecord(o: Record<string, unknown>): boolean {
+	if (o.message != null && typeof o.message === 'object') return false;
+	if (o.Message != null && typeof o.Message === 'object') return false;
+	const id = o.messageId ?? o.MessageId;
+	return typeof id === 'string' && id.trim().length > 0;
+}
+
 function unwrapMessage(root: ApiRoot): Message {
-	const inner = root?.data && typeof root.data === 'object' ? (root.data as Record<string, unknown>) : null;
-	const raw =
-		inner?.message ??
-		inner?.Message ??
-		(root?.data as { message?: unknown } | undefined)?.message ??
-		(root?.data as { Message?: unknown } | undefined)?.Message ??
-		root?.message;
-	if (!raw || typeof raw !== 'object') {
+	const inner =
+		root?.data != null && typeof root.data === 'object' && !Array.isArray(root.data)
+			? (root.data as Record<string, unknown>)
+			: null;
+
+	let raw: unknown;
+	if (inner) {
+		const nested = inner.message ?? inner.Message;
+		if (nested != null && typeof nested === 'object' && !Array.isArray(nested)) {
+			raw = nested;
+		} else if (looksLikeRawMessageRecord(inner)) {
+			raw = inner;
+		}
+	}
+	if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
+		raw = root?.message;
+	}
+	if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
 		throw new Error('API response without message');
 	}
 	return normalizeMessage(raw as Record<string, unknown>);

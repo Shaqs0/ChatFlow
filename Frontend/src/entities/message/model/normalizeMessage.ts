@@ -2,10 +2,8 @@ import type { Message, MessageAttachment } from '../types/message.types';
 
 type AnyRecord = Record<string, unknown>;
 
-/** Бэк может отдавать MessageType строкой в разном регистре, числом или нестандартным значением. */
 function normalizeMessageType(raw: unknown): Message['messageType'] {
 	if (typeof raw === 'number' && Number.isFinite(raw)) {
-		// Частые схемы: 0 Send, 1 Receive, 2 Updated (если иначе — безопасный дефолт Send).
 		if (raw === 2) return 'Updated';
 		if (raw === 1) return 'Receive';
 		return 'Send';

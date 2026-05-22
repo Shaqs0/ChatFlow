@@ -5,6 +5,8 @@ import { clearLastLogin } from './lastLogin';
 import { disconnectWs } from '@/entities/lib/ws';
 import { lockPrivateKey } from '@/entities/crypto/keyVault';
 import { markLoggedOut } from './logoutSessionFlag';
+import { queryClient } from '@/shared/api/queryClient';
+import { clearPersistedQueryClient } from '@/shared/lib/persistedQuery';
 
 
 export async function logoutUser(): Promise<void> {
@@ -16,12 +18,11 @@ export async function logoutUser(): Promise<void> {
 	try {
 		await postAccountExit();
 	} catch {
-		// fallback: снимаем текущую сессию по id
 		if (sessionId) {
 			try {
 				await api.delete(`/sessions/${sessionId}`);
 			} catch {
-				// игнорируем
+				// ignore
 			}
 		}
 	}
@@ -31,4 +32,6 @@ export async function logoutUser(): Promise<void> {
 	clearLastLogin();
 	lockPrivateKey();
 	disconnectWs();
+	void clearPersistedQueryClient();
+	queryClient.clear();
 }

@@ -33,7 +33,8 @@ export function usePinnedMessagesQuery(
 		staleTime: staleTimeMs,
 		select: (data) => {
 			const messages = data.messages || [];
-			return { count: messages.length, messages };
+			const count = data.countPinnedMessage ?? messages.length;
+			return { count, messages };
 		},
 	});
 }

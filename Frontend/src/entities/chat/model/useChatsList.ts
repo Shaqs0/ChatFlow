@@ -9,6 +9,7 @@ export function useChatsList() {
 		queryKey: chatQueryKeys.list(),
 		queryFn: fetchChatsList,
 		staleTime: staleTimeMs,
+		gcTime: 1000 * 60 * 60 * 24,
 		placeholderData: keepPreviousData,
 	});
 }
